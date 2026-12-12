@@ -1,0 +1,37 @@
+import type { Category, ProductImage, Subcategory } from "@/data/types";
+
+export type ActionResult = { ok: true } | { ok: false; error: string };
+
+export interface ProductInput {
+  id?: string;
+  slug?: string;
+  name: string;
+  localName: string;
+  scientificName: string;
+  category: Category;
+  subcategory: Subcategory | null;
+  shortDescription: string;
+  description: string;
+  care: { sunlight: string; water: string; season: string; height: string };
+  images: ProductImage[];
+  options: { key: string; price: number; inStock: boolean }[];
+  inStock: boolean;
+  featured: boolean;
+  plantOfTheMonth: boolean;
+}
+
+export interface FaqInput { q: { en: string; ne: string }; a: { en: string; ne: string } }
+export interface TestimonialInput { name: string; text: { en: string; ne: string } }
+
+export interface SettingsInput {
+  whatsapp: string;
+  phone: string;
+  email: string;
+  address: string;
+  mapQuery: string;
+  hours: { en: string; ne: string };
+  social: { facebook: string; instagram: string; tiktok: string };
+  faq: FaqInput[];
+  offer: { enabled: boolean; text: { en: string; ne: string } };
+  testimonials: TestimonialInput[];
+}

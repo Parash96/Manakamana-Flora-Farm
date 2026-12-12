@@ -1,0 +1,27 @@
+import { notFound } from "next/navigation";
+import { getStore } from "@/data/store";
+import { PLANT_OPTIONS, type Product } from "@/data/types";
+import { ProductForm } from "../../../_components/ProductForm";
+
+export const dynamic = "force-dynamic";
+
+function blankProduct(): Product {
+  return {
+    id: "", slug: "", name: "", localName: "", scientificName: "", category: "perennials", subcategory: null,
+    shortDescription: "", description: "", care: { sunlight: "", water: "", season: "", height: "" },
+    images: [], options: PLANT_OPTIONS.map((o) => ({ key: o.key, label: o.label, price: 0, inStock: true })),
+    inStock: true, featured: false, plantOfTheMonth: false, sortOrder: 0, priceIsReference: false, createdAt: "", updatedAt: "",
+  };
+}
+
+export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const product = id === "new" ? blankProduct() : await getStore().getProductById(id);
+  if (!product) notFound();
+  return (
+    <div className="space-y-4">
+      <h1 className="text-3xl font-semibold">{id === "new" ? "Add product" : product.name}</h1>
+      <ProductForm product={product} isNew={id === "new"} />
+    </div>
+  );
+}

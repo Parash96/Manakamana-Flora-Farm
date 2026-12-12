@@ -57,7 +57,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Dense clusters of small star-shaped flowers in fiery colours.",
     description: "Ixora is a compact evergreen shrub with rounded clusters of small tubular flowers in red, orange, yellow or pink, set against dark glossy leaves. It prefers slightly acidic soil.",
     care: { sunlight: "Full sun to partial shade", water: "Keep soil lightly moist", season: "Blooms most of the year in warmth", height: "0.6-1.5 m" },
-    basePrice: 350, imageQuery: "Ixora coccinea flowers", imageAlt: "Cluster of orange-red ixora flowers",
+    basePrice: 350, imageQuery: "Ixora coccinea flowers", imageAlt: "Clusters of pink-red ixora flowers",
   },
   {
     name: "Lavender", localName: "ल्याभेन्डर", scientificName: "Lavandula angustifolia",
@@ -89,7 +89,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Classic scented flowers in many colours.",
     description: "Garden roses are woody shrubs grown for their layered, often scented flowers, available in red, pink, yellow, white and many blends. Regular pruning keeps them flowering well.",
     care: { sunlight: "At least 6 hours of sun", water: "Deep watering at the base", season: "Blooms spring and autumn", height: "0.6-1.5 m" },
-    basePrice: 400, imageQuery: "Rosa hybrid tea rose flower garden", imageAlt: "Pink rose flower in full bloom", featured: true,
+    basePrice: 400, imageQuery: "Rosa hybrid tea rose flower garden", imageAlt: "Peach and orange roses in bloom", featured: true,
   },
   {
     name: "Gardenia", localName: "गार्डेनिया", scientificName: "Gardenia jasminoides",
@@ -105,7 +105,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Frangipani with sweetly scented, waxy flowers.",
     description: "Plumeria, also called frangipani, is a small tree with thick succulent branches and clusters of waxy, fragrant flowers in white, yellow, pink or red. It drops its leaves in the cool season.",
     care: { sunlight: sun, water: "Water sparingly, let it dry out", season: "Blooms in warm months", height: "2-5 m" },
-    basePrice: 600, imageQuery: "Plumeria rubra flowers", imageAlt: "Pink and yellow plumeria flowers on a branch",
+    basePrice: 600, imageQuery: "Plumeria rubra flowers", imageAlt: "White plumeria flowers with pink edges",
   },
 
   // B) Seasonal flowers - winter
@@ -115,7 +115,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Bright orange and yellow pom-pom blooms.",
     description: "Marigold is a quick-growing annual with dense, ruffled orange and yellow flowers. It is widely used for garlands and offerings, and is easy to grow in a sunny bed or pot.",
     care: { sunlight: sun, water: "Water when top soil is dry", season: "Cool season, autumn to winter", height: "30-90 cm" },
-    basePrice: 70, imageQuery: "Tagetes erecta marigold flower", imageAlt: "Orange marigold flowers in bloom", featured: true,
+    basePrice: 70, imageQuery: "Tagetes erecta marigold flower", imageAlt: "Deep red marigold flower", featured: true,
   },
   {
     name: "Petunia", localName: "पेटुनिया", scientificName: "Petunia hybrida",
@@ -123,15 +123,15 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Trumpet flowers in pink, purple, red and white.",
     description: "Petunias are free-flowering annuals with soft, trumpet-shaped blooms in many colours. They suit hanging baskets, window boxes and beds.",
     care: { sunlight: sun, water: "Water regularly, avoid soggy soil", season: "Cool season", height: "20-40 cm" },
-    basePrice: 80, imageQuery: "Petunia hybrida flowers", imageAlt: "Purple and pink petunia flowers",
+    basePrice: 80, imageQuery: "Petunia hybrida flowers", imageAlt: "Pink petunia flowers",
   },
   {
-    name: "Pansy", localName: "प्यान्जी", scientificName: "Viola tricolor hortensis",
+    name: "Pansy", localName: "प्यान्जी", scientificName: "Viola × wittrockiana",
     category: "seasonal", subcategory: "winter",
     shortDescription: "Cheerful face-like flowers for cool weather.",
     description: "Pansies are low annuals with velvety, face-like flowers in purple, yellow, white, blue and blends. They thrive in cool weather and suit pots and borders.",
     care: { sunlight: "Full sun to partial shade", water: "Keep soil lightly moist", season: "Winter", height: "15-25 cm" },
-    basePrice: 70, imageQuery: "Viola wittrockiana pansy flowers", imageAlt: "Purple and yellow pansy flowers",
+    basePrice: 70, imageQuery: "Viola wittrockiana pansy flowers", imageFile: "File:Viola x wittrockiana (Pansy).jpg", imageAlt: "Yellow and dark purple pansy flower",
   },
   {
     name: "Calendula", localName: "क्यालेन्डुला", scientificName: "Calendula officinalis",
@@ -147,7 +147,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Fringed, lightly clove-scented flowers on neat clumps.",
     description: "Dianthus forms compact tufts of narrow blue-green leaves topped with fringed flowers in pink, red and white, often with a light clove scent. It suits borders and pots.",
     care: { sunlight: sun, water: "Moderate, good drainage", season: "Winter to early spring", height: "15-40 cm" },
-    basePrice: 80, imageQuery: "Dianthus chinensis flowers", imageAlt: "Pink dianthus flowers with fringed petals",
+    basePrice: 80, imageQuery: "Dianthus chinensis flowers", imageAlt: "Red and white dianthus flower with fringed petals",
   },
   {
     name: "Snapdragon", localName: "स्न्यापड्रागन", scientificName: "Antirrhinum majus",
@@ -163,7 +163,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Full, many-petalled blooms in autumn colours.",
     description: "Chrysanthemums are autumn-flowering perennials with full, many-petalled blooms in yellow, white, pink, bronze and purple. They are popular in pots and as cut flowers.",
     care: { sunlight: sun, water: "Keep evenly moist", season: "Autumn to winter", height: "30-90 cm" },
-    basePrice: 130, imageQuery: "Chrysanthemum morifolium flowers", imageAlt: "Yellow chrysanthemum flowers in bloom", featured: true,
+    basePrice: 130, imageQuery: "Chrysanthemum morifolium flowers", imageAlt: "Red chrysanthemum flower covered in dew drops", featured: true,
   },
   {
     name: "Dahlia", localName: "डालिया", scientificName: "Dahlia pinnata",
@@ -171,7 +171,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Large, richly layered blooms from tuberous plants.",
     description: "Dahlias grow from tubers and produce large, intricately layered flowers in nearly every colour except true blue. Regular deadheading encourages more blooms.",
     care: { sunlight: sun, water: "Deep watering, avoid wet leaves", season: "Late summer to early winter", height: "40-150 cm" },
-    basePrice: 150, imageQuery: "Dahlia pinnata flower", imageAlt: "Pink dahlia flower with layered petals",
+    basePrice: 150, imageQuery: "Dahlia pinnata flower", imageAlt: "Purple and white dahlia flower with a yellow centre",
   },
 
   // B) Seasonal flowers - summer
@@ -181,7 +181,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Bold daisy-like flowers that thrive in heat.",
     description: "Zinnias are fast-growing annuals with bold, daisy-like flowers in nearly every colour. They love heat and sun and attract butterflies.",
     care: { sunlight: sun, water: "Moderate, water at the base", season: "Summer", height: "30-90 cm" },
-    basePrice: 70, imageQuery: "Zinnia elegans flowers", imageAlt: "Red and orange zinnia flowers",
+    basePrice: 70, imageQuery: "Zinnia elegans flowers", imageAlt: "Pink zinnia flower with a bumblebee",
   },
   {
     name: "Cosmos", localName: "कस्मोस", scientificName: "Cosmos bipinnatus",
@@ -213,7 +213,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Upright spikes of vivid red tubular flowers.",
     description: "Salvia splendens forms upright spikes of vivid scarlet tubular flowers that attract hummingbirds and bees. It suits borders and large pots.",
     care: { sunlight: "Full sun to light shade", water: "Regular watering", season: "Summer to autumn", height: "30-60 cm" },
-    basePrice: 80, imageQuery: "Salvia splendens red flowers", imageAlt: "Spikes of red salvia flowers",
+    basePrice: 80, imageQuery: "Salvia splendens red flowers", imageFile: "File:Salvia splendens in Dalat city (2).JPG", imageAlt: "Bed of red salvia flower spikes",
   },
   {
     name: "Vinca", localName: "सदाबहार", scientificName: "Catharanthus roseus",
@@ -247,7 +247,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Feathery, arching fronds for bright rooms.",
     description: "Areca palm forms a clump of slender stems with feathery, arching fronds. It suits bright rooms and prefers evenly moist soil.",
     care: { sunlight: bright, water: "Keep evenly moist", season: "All year", height: "1-3 m indoors" },
-    basePrice: 900, imageQuery: "Dypsis lutescens areca palm", imageFile: "File:Dypsis lutescens 2024-01-20 Malaga 03.jpg", imageAlt: "Areca palm with feathery yellow-green fronds",
+    basePrice: 900, imageQuery: "Dypsis lutescens areca palm", imageFile: "File:Dypsis lutescens 02.jpg", imageAlt: "Areca palm in a white pot",
   },
   {
     name: "Monstera Deliciosa", localName: "मोन्स्टेरा", scientificName: "Monstera deliciosa",
@@ -263,7 +263,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "White spathes above dark glossy leaves.",
     description: "Peace lily has dark, glossy leaves and white, hood-like spathes. It tolerates lower light and droops when thirsty, then recovers after watering.",
     care: { sunlight: "Low to medium indirect light", water: "Keep lightly moist", season: "All year", height: "40-90 cm" },
-    basePrice: 700, imageQuery: "Spathiphyllum wallisii peace lily", imageAlt: "Peace lily with white flower and dark green leaves",
+    basePrice: 700, imageQuery: "Spathiphyllum wallisii peace lily", imageAlt: "White peace lily flower",
   },
   {
     name: "ZZ Plant", localName: "जेजे प्लान्ट", scientificName: "Zamioculcas zamiifolia",
@@ -271,7 +271,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Glossy, waxy leaves; thrives on neglect.",
     description: "The ZZ plant has thick, glossy leaflets on arching stems and stores water in underground rhizomes, so it tolerates low light and missed waterings.",
     care: { sunlight: "Low to bright indirect light", water: "Water every 2-3 weeks", season: "All year", height: "45-90 cm" },
-    basePrice: 900, imageQuery: "Zamioculcas zamiifolia ZZ plant", imageAlt: "ZZ plant with glossy dark green leaflets",
+    basePrice: 900, imageQuery: "Zamioculcas zamiifolia ZZ plant", imageAlt: "ZZ plants in pots",
   },
   {
     name: "Rubber Plant", localName: "रबर प्लान्ट", scientificName: "Ficus elastica",
@@ -279,7 +279,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Bold, glossy oval leaves on a sturdy stem.",
     description: "Ficus elastica has large, thick, glossy oval leaves, often deep green or burgundy. It grows into an upright indoor tree in bright light.",
     care: { sunlight: bright, water: "Water when top soil is dry", season: "All year", height: "1-2.5 m indoors" },
-    basePrice: 800, imageQuery: "Ficus elastica rubber plant leaves", imageFile: "File:Ficus elastica 3.jpg", imageAlt: "Young rubber plant with large dark green leaves",
+    basePrice: 800, imageQuery: "Ficus elastica rubber plant leaves", imageFile: "File:Ficus elastica 10zz.jpg", imageAlt: "Healthy rubber plant with large glossy dark leaves",
   },
   {
     name: "Fiddle Leaf Fig", localName: "फिडल लिफ फिग", scientificName: "Ficus lyrata",
@@ -287,7 +287,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Large violin-shaped leaves on a statement tree.",
     description: "Ficus lyrata has large, veined, violin-shaped leaves on an upright stem. It prefers bright light and a steady spot away from drafts.",
     care: { sunlight: bright, water: "Water when top inch is dry", season: "All year", height: "1-2 m indoors" },
-    basePrice: 1300, imageQuery: "Ficus lyrata fiddle leaf fig", imageAlt: "Fiddle leaf fig tree with large violin-shaped leaves",
+    basePrice: 1300, imageQuery: "Ficus lyrata fiddle leaf fig", imageFile: "File:Fiddle leaf fig 2.jpg", imageAlt: "Fiddle leaf fig in a terracotta pot",
   },
   {
     name: "Croton", localName: "क्रोटन", scientificName: "Codiaeum variegatum",
@@ -311,7 +311,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Striped leaves that fold up at night.",
     description: "Calatheas have boldly patterned leaves that fold upward at night. They prefer indirect light, humidity and soft water.",
     care: { sunlight: "Medium indirect light", water: "Keep evenly moist", season: "All year", height: "30-80 cm" },
-    basePrice: 750, imageQuery: "Calathea ornata leaves", imageAlt: "Calathea with pink-striped dark green leaves",
+    basePrice: 750, imageQuery: "Calathea ornata leaves", imageAlt: "Calathea leaf with white stripes on dark green",
   },
   {
     name: "Ferns", localName: "फर्न", scientificName: "Nephrolepis exaltata",
@@ -319,7 +319,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Lush, arching fronds that suit hanging baskets.",
     description: "Boston fern has lush, arching green fronds and suits hanging baskets and shaded corners. It prefers humidity and constant moisture.",
     care: { sunlight: "Bright indirect to partial shade", water: "Keep moist, never dry out", season: "All year", height: "40-90 cm" },
-    basePrice: 450, imageQuery: "Nephrolepis exaltata Boston fern", imageAlt: "Boston fern with arching green fronds",
+    basePrice: 450, imageQuery: "Nephrolepis exaltata Boston fern", imageAlt: "Fern clump growing on a forest floor",
   },
   {
     name: "Succulents & Cacti", localName: "सकुलेन्ट र क्याक्टस", scientificName: "Echeveria elegans",
@@ -335,7 +335,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "A miniature tree shaped through pruning and training.",
     description: "Bonsai is the art of growing a tree in a shallow pot and shaping it by pruning. Ficus microcarpa is a popular, forgiving choice with a thick trunk and small leaves.",
     care: { sunlight: bright, water: "Water when top soil is dry", season: "All year", height: "20-50 cm" },
-    basePrice: 2500, imageQuery: "Ficus microcarpa bonsai", imageAlt: "Ficus bonsai tree with thick trunk in a shallow pot",
+    basePrice: 2500, imageQuery: "Ficus microcarpa bonsai", imageFile: "File:Ficus microcarpa bonsai Kiev.jpg", imageAlt: "Ficus bonsai tree with aerial roots on a stand",
   },
 
   // D) Fruit plants
@@ -345,7 +345,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Tropical fruit tree with sweet, juicy summer fruit.",
     description: "Mango is a large evergreen tree producing sweet, juicy fruit in summer. It needs warmth, full sun and deep soil, and grafted saplings fruit sooner.",
     care: { sunlight: sun, water: "Regular while young", season: "Plant in monsoon", height: "Up to 10 m, can be pruned" },
-    basePrice: 600, imageQuery: "Mangifera indica mango tree fruit", imageFile: "File:Mangoes during the end of Autumn season in Hyderabad (2).jpg", imageAlt: "Green mangoes hanging on a mango tree", featured: true,
+    basePrice: 600, imageQuery: "Mangifera indica mango tree fruit", imageFile: "File:Mallika (mango).jpg", imageAlt: "Green mango hanging from a branch", featured: true,
   },
   {
     name: "Lemon", localName: "कागती", scientificName: "Citrus limon",
@@ -361,7 +361,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Sweet citrus fruit ripening in winter.",
     description: "Orange trees are evergreen citrus with glossy leaves, fragrant blossom and sweet fruit that ripens in the cool season. Good drainage and full sun are important.",
     care: { sunlight: sun, water: "Regular, well-drained", season: "Plant in spring or monsoon", height: "2-5 m" },
-    basePrice: 550, imageQuery: "Citrus sinensis orange tree fruit", imageFile: "File:Ambersweet oranges.jpg", imageAlt: "Whole and halved oranges in a bowl",
+    basePrice: 550, imageQuery: "Citrus sinensis orange tree fruit", imageFile: "File:RIPING ORANGE.jpg", imageAlt: "Green oranges ripening on a branch",
   },
   {
     name: "Guava", localName: "अम्बा", scientificName: "Psidium guajava",
@@ -369,7 +369,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Hardy tree with fragrant, vitamin-rich fruit.",
     description: "Guava is a hardy small tree with fragrant fruit rich in vitamin C. It tolerates a range of soils and fruits within a few years.",
     care: { sunlight: sun, water: "Moderate", season: "Plant in monsoon", height: "3-6 m" },
-    basePrice: 450, imageQuery: "Psidium guajava guava fruit tree", imageAlt: "Green guava fruits on a branch",
+    basePrice: 450, imageQuery: "Psidium guajava guava fruit tree", imageFile: "File:Close up of Fresh Guava Fruit on the Tree.jpg", imageAlt: "Green guava fruits on the tree",
   },
   {
     name: "Pomegranate", localName: "अनार", scientificName: "Punica granatum",
@@ -393,7 +393,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Vigorous vine bearing fuzzy, tangy green fruit.",
     description: "Kiwi is a vigorous deciduous vine with fuzzy brown fruit and tangy green flesh. It needs a strong support and, usually, both male and female plants for fruiting.",
     care: { sunlight: "Full sun, shelter from wind", water: "Regular, never dry", season: "Plant in winter or early spring", height: "Climbs 4-8 m" },
-    basePrice: 1200, imageQuery: "Actinidia deliciosa kiwifruit vine", imageAlt: "Kiwi fruits hanging from a vine",
+    basePrice: 1200, imageQuery: "Actinidia deliciosa kiwifruit vine", imageFile: "File:Green kiwifruit on vines - almost ready for harvesting.jpg", imageAlt: "Kiwifruit hanging on the vine",
   },
   {
     name: "Litchi", localName: "लिची", scientificName: "Litchi chinensis",
@@ -401,7 +401,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Tropical tree with red, sweet, translucent-fleshed fruit.",
     description: "Litchi is an evergreen tree bearing clusters of rough red-skinned fruit with sweet, juicy white flesh. It does best in warm, humid areas with deep soil.",
     care: { sunlight: sun, water: "Regular, keep moist", season: "Plant in monsoon", height: "5-10 m" },
-    basePrice: 900, imageQuery: "Litchi chinensis lychee fruit tree", imageAlt: "Red litchi fruits in a cluster on a tree",
+    basePrice: 900, imageQuery: "Litchi chinensis lychee fruit tree", imageFile: "File:Litchi chinensis190714mx.jpg", imageAlt: "Cluster of red lychee fruits",
   },
   {
     name: "Papaya", localName: "मेवा", scientificName: "Carica papaya",
@@ -417,7 +417,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Climbing cactus with striking pink fruit.",
     description: "Dragon fruit is a climbing cactus with large night-blooming flowers and pink-skinned fruit with speckled flesh. It needs a post or trellis for support.",
     care: { sunlight: sun, water: "Light; avoid waterlogging", season: "Plant in spring or monsoon", height: "Climbs 2-4 m" },
-    basePrice: 700, imageQuery: "Selenicereus undatus dragon fruit pitaya", imageFile: "File:Hylocereus undatus 004.JPG", imageAlt: "Dragon fruit cactus climbing a wall", featured: true,
+    basePrice: 700, imageQuery: "Selenicereus undatus dragon fruit pitaya", imageFile: "File:Hylocereus undatus no Boqueirão de Regino, Paratinga, janeiro de 2023.jpg", imageAlt: "Dragon fruit cactus with open flowers", featured: true,
   },
   {
     name: "Banana", localName: "केरा", scientificName: "Musa acuminata",
@@ -425,7 +425,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Large-leaved plant bearing sweet hanging fruit.",
     description: "Banana is a fast-growing herbaceous plant with huge paddle-shaped leaves. It fruits once per stem and sends up new suckers around the base.",
     care: { sunlight: sun, water: "Plenty of water", season: "Plant in monsoon", height: "2-5 m" },
-    basePrice: 400, imageQuery: "Musa acuminata banana plant bunch", imageAlt: "Banana plant with a hanging bunch of fruit",
+    basePrice: 400, imageQuery: "Musa acuminata banana plant bunch", imageFile: "File:Starr-121108-1126-Musa x paradisiaca-Dwarf Namwa bunch on tree-Pali o Waipio-Maui (24901200700).jpg", imageAlt: "Bunch of green bananas on the plant",
   },
   {
     name: "Persimmon", localName: "हलुवाबेद", scientificName: "Diospyros kaki",

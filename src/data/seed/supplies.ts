@@ -61,7 +61,7 @@ export const SUPPLIES: SeedSupply[] = [
     shortDescription: "Small hand digging tool for planting and potting.",
     description: "A small hand digging tool for planting, transplanting and potting.",
     options: [{ key: "standard", label: standard, price: 250 }],
-    imageQuery: "garden hand trowel", imageAlt: "Garden hand trowel in soil",
+    imageQuery: "garden hand trowel", imageAlt: "Two garden hand trowels on paving stones",
   },
   {
     name: "Pruning Shears", localName: "छाँटने कैँची",

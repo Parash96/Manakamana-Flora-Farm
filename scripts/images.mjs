@@ -48,6 +48,22 @@ async function getBuffer(url) {
 
 const strip = (s) => (s ?? "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/\s+/g, " ").trim();
 
+/** Reduce a Commons "Artist" blurb to a plain name: no emails, URLs, notes or contact requests. */
+export function cleanAuthor(raw) {
+  let a = String(raw ?? "")
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/\(?www\.[^\s)]+\)?/g, "")
+    .replace(/^(this photo was taken by|photo by( and)?|taken by|by)\s+/i, "")
+    .replace(/\(c\)\s*\d{4}\s*/gi, "")
+    .replace(/\s+(at|from)\s.*$/i, "")
+    .replace(/(\.(?=\s+(Feel|Please|Location|Photo|This|All|Licen|Taken))|,|;| - |Feel free|Please).*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (a.length > 60) a = a.slice(0, 60).replace(/\s\S*$/, "");
+  return a || "Unknown";
+}
+
 function licenceOk(name) {
   const n = (name ?? "").trim();
   if (/\b(NC|ND)\b/i.test(n)) return false;
@@ -68,7 +84,7 @@ function accept(page) {
   if (!licenceOk(license)) return null;
   return {
     title: page.title,
-    author: strip(md.Artist?.value) || "Unknown",
+    author: cleanAuthor(strip(md.Artist?.value)),
     license,
     licenseUrl: md.LicenseUrl?.value ?? "",
     source: ii.descriptionurl,
@@ -99,6 +115,7 @@ async function findImage(item) {
 async function main() {
   await fs.mkdir(OUT, { recursive: true });
   const records = JSON.parse(await fs.readFile(JSON_PATH, "utf8").catch(() => "{}"));
+  for (const r of Object.values(records)) r.author = cleanAuthor(r.author);
   const items = [...PLANTS, ...SUPPLIES].map((x) => ({ ...x, slug: slugify(x.name) }));
   for (const item of items) {
     if (only && !only.has(item.slug)) continue;
@@ -124,4 +141,4 @@ async function main() {
     await sleep(2500);
   }
 }
-main();
+if (import.meta.url === `file://${process.argv[1]}`) main();

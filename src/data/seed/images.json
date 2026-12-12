@@ -88,12 +88,12 @@
     "blur": "data:image/webp;base64,UklGRswAAABXRUJQVlA4IMAAAACQBACdASoQABgAPu1iqU2ppaOiMAgBMB2JbACdMoKOOcQLcEXsBFpFOMUEpAAA/oNkM6wuKG415nQxc5CT3TNmi457o+3CrVR0eqx2sjvTkyLVwB77VStPk+pOFvJX2habfrTOFd5VFFZ8fkgXY9pCdn0CqdsoZebdsRKG6WhIR1CT2/Xq6Q2zOtOLn0kji7rMbdteD9BZ+idle0H7hcFDfl9ut5d18fUbS0wExLVFnAmtUo2HuJv3tl0vaeAAAAA="
   },
   "pansy": {
-    "title": "File:Yellow Pansy Flower Raindrops Ooty Sep26 A7CR 13223-71 zsp.jpg",
-    "author": "This Photo was taken by Timothy A. Gonsalves. Feel free to use my photos, but please mention me as the author. I would much appreciate if you send me an email tagooty@yahoo.com or write on my talk page, for my information. Please contact me before commercial use. Please do not upload an edited image here without consulting me. I would like to make corrections only at my own source to ensure that the changes improve the image and are preserved.Otherwise you may upload an edited image with a new name. Please use one of the templates derivative or extract.",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Yellow_Pansy_Flower_Raindrops_Ooty_Sep26_A7CR_13223-71_zsp.jpg",
-    "blur": "data:image/webp;base64,UklGRqYAAABXRUJQVlA4IJoAAABwAgCdASoQAA0AA4BaJbACdDBKyI5I5sk759hAAP7tHbs2zHHKs2fCidmAswSGJknDJqd3pcMszTNXsuXZ3sO9Tb8yNdSZaJbZHXZvYRzOZvaMVMIacYlcd8TFPtXWMADTvCJqrwaC99jmkvF2gsZqNunCzP6ksZXzKS/fe/n7f8CNdyFUyOg6CyWZJgR2KK4FROGUG1HHtgAA"
+    "title": "File:Viola x wittrockiana (Pansy).jpg",
+    "author": "MrPanyGoff",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Viola_x_wittrockiana_(Pansy).jpg",
+    "blur": "data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAABQAgCdASoQAA4AA4BaJbACdAYv1gf3d6eJgsgA/vaTvf71pIQLd6THmD1xafLF+Ly/K50A+qLww1AhGs6w4GnDGye/RpOiB0WV9jsbtVZaIGepkWcJcWcEgpM/SUw5ga+Q0LjVqp85hqALcibkmsm4S2PbeVWwAAA="
   },
   "calendula": {
     "title": "File:Calendula officinalis 12012015.jpg",
@@ -168,12 +168,12 @@
     "blur": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAABQAgCdASoQAAsAA4BaJbACsAEXb3Owm8sahIAA/vEharcIMBBb+rvHaa2TWvKTeZZ3yZeQ09kKrxA4AmFVL/4EWA+hXmUoT39SloA3xBmonv6ih51I8pEx7OM6FdBr4AA="
   },
   "salvia": {
-    "title": "File:Salvia-splendens-close-up-spike-red-flowers.jpg",
-    "author": "Hopea",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Salvia-splendens-close-up-spike-red-flowers.jpg",
-    "blur": "data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAADwAQCdASoQAAwAA4BaJagCdAYuauDr9hAA/vM1exFfvcJFfnCm/vaQ/IPZn37Z9m8bKDnbQ/NkxqEM8zXkJUdw3FgCpxP5D7dIJ2lV6w0G3HKmHB33CzB75hUlywFu/uplF2Me9fyQRoMxuyYZ1wU4SJxMAAAA"
+    "title": "File:Salvia splendens in Dalat city (2).JPG",
+    "author": "Hungda",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Salvia_splendens_in_Dalat_city_(2).JPG",
+    "blur": "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAABQAgCdASoQAAwAA4BaJbACdAdwBsR/viaCoAAA/qEWvGei1ezql97Tn2XvraSA9gJhodL2xi8ezcwwBRZGi7S2QIiDKfXoQUcrvZAA4Nkim5HHhCh5s6WIVd2I7LkXyBI9VwgA"
   },
   "vinca": {
     "title": "File:Catharanthus roseus 08806.JPG",
@@ -193,19 +193,19 @@
   },
   "snake-plant": {
     "title": "File:Sansevieria trifasciata Plant 3264px.jpg",
-    "author": "Photo by and (c)2006 Derek Ramsey (Ram-Man). Location credit to the Chanticleer Garden.",
+    "author": "Derek Ramsey (Ram-Man)",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
     "source": "https://commons.wikimedia.org/wiki/File:Sansevieria_trifasciata_Plant_3264px.jpg",
     "blur": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAABQAgCdASoQAAwAA4BaJbACdAYqNyZL/0crMAAA/pUPT/MxMtrfPzi/Fo2t/IS1C2ZUIEkqouUZR0ZKNXy6wXAtdwZJiM8bhjemmakdROYRj04rlQW6v/2Pd3VAd5bjgtwAAA=="
   },
   "areca-palm": {
-    "title": "File:Dypsis lutescens 2024-01-20 Malaga 03.jpg",
-    "author": "Agnieszka Kwiecień, Nova",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Dypsis_lutescens_2024-01-20_Malaga_03.jpg",
-    "blur": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAACwAQCdASoQAAwAA4BaJbACdAEe5CgAAPKDaaiIAGu/OlqQjnPO/NES2efO+prDjrSTWGRXZER7PRBHiL5u2f/icebm+tje4YBgAA=="
+    "title": "File:Dypsis lutescens 02.jpg",
+    "author": "Digigalos",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dypsis_lutescens_02.jpg",
+    "blur": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAAAQAgCdASoQAAwAA4BaJYgCdADwf0ETVs+AAM10ULMddAYwAE6KIqBKK2zCRn0h4wkzhbvYILaOfAUft+Y433pATrne5VVr7cwAAA=="
   },
   "monstera-deliciosa": {
     "title": "File:Monstera deliciosa DSC02605.jpg",
@@ -232,20 +232,20 @@
     "blur": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAACwAQCdASoQAAkAA4BaJbACdACm6csAAPeCBjo19J+3uywgYyNguxdtLs5HtuWB5TR8u7HN0rZuQ+eafZlBDwPzpPo3GofW9y0VgL6Io9+7VAAA"
   },
   "rubber-plant": {
-    "title": "File:Ficus elastica 3.jpg",
-    "author": "Nativeplants garden",
+    "title": "File:Ficus elastica 10zz.jpg",
+    "author": "David J. Stang",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Ficus_elastica_3.jpg",
-    "blur": "data:image/webp;base64,UklGRpAAAABXRUJQVlA4IIQAAADwAwCdASoQABUAPu1iqU2ppaOiMAgBMB2JYwAAXyNxON+OPZxx6u0AAP68O9j6UYSaxNzFMvPFQ/asCdCNmjv2EJVcvVQ64eTKlKHixmvQPqnWfE0zuG8Dl3HvtJ1zWTyi9JmzACTArSZI+37NoCPPA74v/4dA1YO2/lOTgfsyJ0SQAAA="
+    "source": "https://commons.wikimedia.org/wiki/File:Ficus_elastica_10zz.jpg",
+    "blur": "data:image/webp;base64,UklGRqoAAABXRUJQVlA4IJ4AAADQAwCdASoQABgAPu1iqU2ppaOiMAgBMB2JQBibAzkyOyjFOQE+bYAAzA1z6dM4OeWy7lFe6MOwPgevQKcc+2hE+vKBYQT4g9b64zb06H7vwlTNUbM3MKLCOrJ7vXAkE1BW7rUMNzxvSS5xDGW0w/xNhAj59xXYuK6cszRj7h+N2suTdlIbRHzbC58k0/k8PLndOX3pFKmt5eSzyxOAAA=="
   },
   "fiddle-leaf-fig": {
-    "title": "File:Ficus lyrata 348073320.jpg",
-    "author": "Agnes Trekker",
-    "license": "CC0",
-    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-    "source": "https://commons.wikimedia.org/wiki/File:Ficus_lyrata_348073320.jpg",
-    "blur": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAABQAgCdASoQAAsAA4BaJYgCdAYs3qn9/Xn8u7AA/my9/TrjdS+fU/6MmL9l69pHXxfZRkOze7h3AVhb/K0+q/58wKjdD94WAm7JLXV6LLEOopYTzsoTQFWTCQlAO0sQAAA="
+    "title": "File:Fiddle leaf fig 2.jpg",
+    "author": "Mokkie",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Fiddle_leaf_fig_2.jpg",
+    "blur": "data:image/webp;base64,UklGRpoAAABXRUJQVlA4II4AAAAwBACdASoQABQAPu1iqU2ppaOiMAgBMB2JbACdAB0k+OSokcYhLEhhDWgA9rXwYyR/mfYk5WP/lLkTi2yaN2RgFQ15XdWibIZmfAQqc66gVmLIcpb3fOnizFyOLhVTjgnx+yzGvAZHTlh+IcggZF/5ia4IDe20JHKzVpNWS/iO+rZj84MkVmctJqld4AAA"
   },
   "croton": {
     "title": "File:Croton (Codiaeum variegatum) 5.jpg",
@@ -265,7 +265,7 @@
   },
   "calathea": {
     "title": "File:Calathea ornata 'Sanderiana' Kalatea 2010-08-01 04.jpg",
-    "author": "Agnieszka Kwiecień, Nova",
+    "author": "Agnieszka Kwiecień",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Calathea_ornata_%27Sanderiana%27_Kalatea_2010-08-01_04.jpg",
@@ -288,20 +288,20 @@
     "blur": "data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAABwAgCdASoQABAAA4BaJbACdAYtVyZeGpd8QmB4AP7pq6PAl8rMYYSgpB0NErh2qlG5C+byx9re9iUrO8/p2lLRkiUe4193gEMlSQQrn8FK/L8ipfGqOu1mN5SFBn55LfWw9Y4+XbfN58++FijywSzIHOWfu/sdLR1ngAAA"
   },
   "bonsai": {
-    "title": "File:Bonsai Adam and Eve (PPL2-Enhanced) julesvernex2.jpg",
-    "author": "Jules Verne Times Two",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Bonsai_Adam_and_Eve_(PPL2-Enhanced)_julesvernex2.jpg",
-    "blur": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAAAQAgCdASoQAAsAA4BaJZwAD4zQd1FG+jkAAP70Ema3YM2rvnXpuFeWF/l3vC7AuCB234v8F46FfRc87Rd+Q48VNyDEfEi5VRM/D+5UzcLH2VhAAAA="
+    "title": "File:Ficus microcarpa bonsai Kiev.jpg",
+    "author": "Аимаина хикари",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ficus_microcarpa_bonsai_Kiev.jpg",
+    "blur": "data:image/webp;base64,UklGRqgAAABXRUJQVlA4IJwAAABQBACdASoQABUAPu1iqU2ppaOiMAgBMB2JQAB8yTDT/DqSt3nuBaQiTmwAAP7e4zx2FeXF8vVKw+Z+u72wwwrcXLCrNfEQWHpdINCFEdbRGHPECCy2myG1Ic1TkdZytCn+lodJ1O9jeB76jzys6UBLyJVWrXvFPcJznUJ+lcMhM7qhOX8SggtBtWT0HfXhf/m/EH/xZAlYNGaAAAA="
   },
   "mango": {
-    "title": "File:Mangoes during the end of Autumn season in Hyderabad (2).jpg",
-    "author": "iMahesh",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Mangoes_during_the_end_of_Autumn_season_in_Hyderabad_(2).jpg",
-    "blur": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAACwAQCdASoQAAsAA4BaJQAAUoOcgtAAAP7sLj/EvUCAc0Sa4UXpfArIngxafWMPediTTxZtWyLgWyXWQA1T33Pwrz98GdxZcMvd+SSiwAA="
+    "title": "File:Mallika (mango).jpg",
+    "author": "Karthik Rangappa",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mallika_(mango).jpg",
+    "blur": "data:image/webp;base64,UklGRsYAAABXRUJQVlA4ILoAAAAwBACdASoQABgAPu1iqU2ppaOiMAgBMB2JagCdMoAltAfsIeh2fZDrUAAA/rttb18HvZ2Pnid2UFZeRUGwhktu0sh26Qvy4aws53J+RdBqXw3aXhlk5hiv1pebtMz7jiI3TaKt26FPmgiI24a4J6opFlNXKJeYsFn5r4rO64+0Y7SyWg+92XP/zvLmCD5Lb79j+VGq0uZhpsVpKTrKqZc4DgKM2eYtxocIUqmKYv7PLcDTW4vtGtLoAAA="
   },
   "lemon": {
     "title": "File:Lemon tree full of Lemons, Burj Bhalaike.jpg",
@@ -312,24 +312,24 @@
     "blur": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAABQBACdASoQABQAPu1iqU2ppaOiMAgBMB2JZAC1CExCbd2zjwhz8yNK8/DgAPxcxK/4/1Ys0OXB8KhIZEp9y/j1ELmqhIurZ4Jb+5HqklMF0XXLQ4Sd0pdSDj8AYnM8ZMEr5y0Ucdh7ZhLCVHyYH4AA"
   },
   "orange": {
-    "title": "File:Ambersweet oranges.jpg",
-    "author": "Unknown",
-    "license": "Public domain",
-    "licenseUrl": "",
-    "source": "https://commons.wikimedia.org/wiki/File:Ambersweet_oranges.jpg",
-    "blur": "data:image/webp;base64,UklGRrwAAABXRUJQVlA4ILAAAAAQBQCdASoQABIAPu1iqU2ppaOiMAgBMB2JbACdMoRwHaAFQB7q0XQPshBcAfwI4vwAAP7xhU2OTZ/EXBVtemzx+ozpOoq1qq7QV4/tKz2ZzYZ0eKddu8H25iY1paNSIZDgvtlVOzhMpyo1D7647TB4aRFF2olvluVPCG+1uiBSuftn6vOaPGix1GuGc0YrRPTth9xgW6dyCR3DNXYiThqIRP6qTyVb4rVzfQUG93YAAA=="
+    "title": "File:RIPING ORANGE.jpg",
+    "author": "Tyler1555",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:RIPING_ORANGE.jpg",
+    "blur": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAADQAQCdASoQAAsAA4BaJZgCdADpB54mAAD+3L6PQaP9ydLp3CSUoGFDJSNQ8/xoe8JZEqbnFfzTZSbhVuhMzNO1ckfqqe7x2YKUju4vscLdpLynZlED3hxAAAA="
   },
   "guava": {
-    "title": "File:Guava - Psidium guajava fruit of Cuba.jpg",
-    "author": "Sarang",
-    "license": "Public domain",
-    "licenseUrl": "",
-    "source": "https://commons.wikimedia.org/wiki/File:Guava_-_Psidium_guajava_fruit_of_Cuba.jpg",
-    "blur": "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAAAwAgCdASoQAAwAA4BaJbACdAED/ZrWoDl4AAD+6Fbt05APRIbGqyziygT+cedh9MWTDi55xGWEHRYdg8V+k+CWkq4qMdxFeL0tm+hVMOeSIGiaI5rnU4cGDAPjW18bilZOZnSn0AA="
+    "title": "File:Close up of Fresh Guava Fruit on the Tree.jpg",
+    "author": "Abbie David",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Close_up_of_Fresh_Guava_Fruit_on_the_Tree.jpg",
+    "blur": "data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAACwAwCdASoQABUAPu1iqU2ppaOiMAgBMB2JbACdABDtxyf4wPlqwAD627Sx7GXrbLFFPo/jJiKOKmuIzMMPyDfsOBn/whz4mD3urNgd4Eqb6DH287EfnnZ6Wcb2D6ANsc12iU+qSiR0dRcYr3uD4SG3vfXYjWLllmRXAAAA"
   },
   "pomegranate": {
     "title": "File:Punica granatum (pomegranate), pomegranate shrub with an orange-red flower and rounding fruits (SaatPilot).jpg",
-    "author": "Steffen Bauer (www.saatpilot.de)",
+    "author": "Steffen Bauer",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Punica_granatum_(pomegranate),_pomegranate_shrub_with_an_orange-red_flower_and_rounding_fruits_(SaatPilot).jpg",
@@ -344,20 +344,20 @@
     "blur": "data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAABQBACdASoQABQAPu1iqU2ppaOiMAgBMB2JZgC7LwArgBFuyeIa249q87OgAPdKi3CCOImH4rUEUGycAZF/7XIsVab7O5gvzFhvtgvmD4TP7u7b6+HP+v8d7r7r7W0Rr9dG73ysXwwcobh1P6ySc/YMUN2kdxonHUej8AAHctMFLp9FnmDllwiAAAA="
   },
   "kiwi": {
-    "title": "File:Kiwi (Actinidia chinensis) 1 Luc Viatour.jpg",
-    "author": "Luc Viatour",
-    "license": "CC BY-SA 2.5",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
-    "source": "https://commons.wikimedia.org/wiki/File:Kiwi_(Actinidia_chinensis)_1_Luc_Viatour.jpg",
-    "blur": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAABwAgCdASoQAAsAA4BaJbACdBPAKjrtnhIT+xpiAP7oi/w/WR+XtfneDlfCaz92KEKsllDAOxk1386ROWa15lIrLZLySIlgAypM9YxjvPU9Qso8vXg7Xw0Np00/S/i+zED7R1qEGxlEZFGQ+ckULuizgAA="
+    "title": "File:Green kiwifruit on vines - almost ready for harvesting.jpg",
+    "author": "Pseudopanax",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Green_kiwifruit_on_vines_-_almost_ready_for_harvesting.jpg",
+    "blur": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAADQAQCdASoQAAsAA4BaJbACdABswnDGQAD+n+8Nby7LM8px/9KkyRC4UnIznLoSo5Raf7/mNX7LLF/h2TZSdIpRCfyckv5OQlpZwBROiVwBTNIAIkJLAAAA"
   },
   "litchi": {
-    "title": "File:Litchi chinensis (2463773852).jpg",
-    "author": "Dinesh Valke from Thane, India",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Litchi_chinensis_(2463773852).jpg",
-    "blur": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAADQAQCdASoQAAwAA4BaJZAAAjW6D2BhAAD+hMnD+zE+fzHv2ge/GO6RwgmbFR03fZNElZlIhmDJyIQL+zdapQooNpnni4B3lqv4lh3w7b7LOZtl/9FbiMAA"
+    "title": "File:Litchi chinensis190714mx.jpg",
+    "author": "Carlos Valenzuela",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Litchi_chinensis190714mx.jpg",
+    "blur": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAAAQAgCdASoQAAsAA4BaJZACdADw1ojDfTxgAP72E0TD701AHwHKUjzhh5HZM8kIUnsiukogPZngm3ayZz7oC1+P0At+MCh4yEBG4LnbaLqSanCxpx6QAA=="
   },
   "papaya": {
     "title": "File:Carica papaya 14 7 2012.jpg",
@@ -368,20 +368,20 @@
     "blur": "data:image/webp;base64,UklGRrwAAABXRUJQVlA4ILAAAABQBACdASoQABYAPu1iqU2ppaOiMAgBMB2JagCdMoAluhIygx929sc+J73cAP4t3bTHwXvZOxYrwsyjgdWEKLuwtR86KJNvVICZthLu/YOp29sZzjX1ki0LEjn0e/EKQ0zs/OPWZlcn5H1DDzh0k3MIwOvgnuExd8ya+zZ+77tq8+JeE9KeO3RnHReZtBOiqDdT0tbzdOyKuJO2rILniAhtvEUH/+QCP4EAg7ZNH8gAAA=="
   },
   "dragon-fruit": {
-    "title": "File:Hylocereus undatus 004.JPG",
-    "author": "H. Zell",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Hylocereus_undatus_004.JPG",
-    "blur": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAADQAQCdASoQAAoAA4BaJaACdADvBv0aoAD+jUH0LU6vGPVaelo29pEd+x+j1AavGhl+lQpeAKjzoXRrZaEJLFRH7q0ddV8JWW0i6ydt2+at0zBiruaicv3yCX0AAA=="
+    "title": "File:Hylocereus undatus no Boqueirão de Regino, Paratinga, janeiro de 2023.jpg",
+    "author": "Fronteira",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hylocereus_undatus_no_Boqueir%C3%A3o_de_Regino,_Paratinga,_janeiro_de_2023.jpg",
+    "blur": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAAAQAgCdASoQAAwAA4BaJbACdAEWtV49yHBgAOJ9dV82AY1rqoDtA8yLEtElQOkfju93z1Erf8JQan96K8+o8gFXeX57PBE0vZ9Sm160uWlHmonyAwCfTlTRjgVsLSZTldYR7ZHF9AAAAA=="
   },
   "banana": {
-    "title": "File:Starr-130214-1552-Musa acuminata-Cv Rose bunch-Waihee-Maui (24838054229).jpg",
+    "title": "File:Starr-121108-1126-Musa x paradisiaca-Dwarf Namwa bunch on tree-Pali o Waipio-Maui (24901200700).jpg",
     "author": "Forest and Kim Starr",
     "license": "CC BY 3.0 us",
     "licenseUrl": "https://creativecommons.org/licenses/by/3.0/us/deed.en",
-    "source": "https://commons.wikimedia.org/wiki/File:Starr-130214-1552-Musa_acuminata-Cv_Rose_bunch-Waihee-Maui_(24838054229).jpg",
-    "blur": "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAAAQAgCdASoQAAwAA4BaJYgCdAYulL8q/j4AAP7mA2fKPJy+QFjqhqY83sLr2hz95uolKKIAIke/rzvl63NyMdDtm2e+XvaardaDVGwpboW2pT6Q5i8E5eNVKKFb3KJsXMcwwAAA"
+    "source": "https://commons.wikimedia.org/wiki/File:Starr-121108-1126-Musa_x_paradisiaca-Dwarf_Namwa_bunch_on_tree-Pali_o_Waipio-Maui_(24901200700).jpg",
+    "blur": "data:image/webp;base64,UklGRqwAAABXRUJQVlA4IKAAAACQBACdASoQABUAPu1iqU2ppaOiMAgBMB2JYgCdMoCiABnzyG1wV3Fg6XHzrwAA/XduVcygmmfT4mP8iY6Wz85qE59VW6pHGf3Lb2OnGYQG2z0aZovBi9P5b+8aM+nAjizy0/IM6v2novArxprPslTYqD9DrhWNkWkbYH24l0rqh9L29dCFKaFCv+atqQ6zZvzGULBzBBKGjHfIhEm4gAAA"
   },
   "persimmon": {
     "title": "File:Diospyros kaki 20261004.jpg",
@@ -425,7 +425,7 @@
   },
   "watering-can": {
     "title": "File:MetalwateringcansDec08.jpg",
-    "author": "Bas Leenders at https://www.flickr.com/photos/basl/",
+    "author": "Bas Leenders",
     "license": "CC BY-SA 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
     "source": "https://commons.wikimedia.org/wiki/File:MetalwateringcansDec08.jpg",

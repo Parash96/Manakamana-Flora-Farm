@@ -64,6 +64,32 @@ describe("POST /api/leads", () => {
     expect((await ctx.store.listLeads())[0].productId).toBeUndefined();
   });
 
+  it("413 for a chunked body without content-length, cancelling the stream early", async () => {
+    let pulled = 0;
+    const chunk = new TextEncoder().encode("x".repeat(10_000));
+    const stream = new ReadableStream<Uint8Array>({
+      pull(c) {
+        pulled++;
+        if (pulled > 100) c.close();
+        else c.enqueue(chunk);
+      },
+    }, { highWaterMark: 0 });
+    const req = new Request("http://localhost/api/leads", {
+      method: "POST",
+      body: stream,
+      duplex: "half",
+    } as RequestInit);
+    expect((await POST(req)).status).toBe(413);
+    expect(pulled).toBeLessThan(20);
+  });
+
+  it("413 for a Devanagari body over 64 KB bytes but under 64K chars", async () => {
+    const big = lead({ question: "नमस्ते".repeat(5000) }); // ~30K chars, ~90 KB
+    const noHeader = new Request("http://localhost/api/leads", { method: "POST", body: JSON.stringify(big) });
+    noHeader.headers.delete("content-length");
+    expect((await POST(noHeader)).status).toBe(413);
+  });
+
   it("202 for elapsedMs under 3000", async () => {
     expect((await POST(post("/api/leads", lead({ elapsedMs: 1000 })))).status).toBe(202);
     expect(await ctx.store.listLeads()).toHaveLength(0);

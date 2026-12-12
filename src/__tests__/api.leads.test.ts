@@ -17,7 +17,7 @@ const lead = (over: Record<string, unknown> = {}) => ({
   transcript: [{ role: "user", text: "hi" }],
   lang: "en",
   hp: "",
-  startedAt: Date.now() - 10_000,
+  elapsedMs: 10_000,
   ...over,
 });
 
@@ -55,6 +55,18 @@ describe("POST /api/leads", () => {
     tg.mockResolvedValue({ ok: false });
     expect((await POST(post("/api/leads", lead()))).status).toBe(201);
     expect((await ctx.store.listLeads())[0].telegramSent).toBe(false);
+  });
+
+  it("413 when too large; 422 for over-long productId; unknown productId is not stored", async () => {
+    expect((await POST(post("/api/leads", lead({ pad: "x".repeat(70_000) })))).status).toBe(413);
+    expect((await POST(post("/api/leads", lead({ productId: "p".repeat(65) })))).status).toBe(422);
+    expect((await POST(post("/api/leads", lead({ productId: "nope" })))).status).toBe(201);
+    expect((await ctx.store.listLeads())[0].productId).toBeUndefined();
+  });
+
+  it("202 for elapsedMs under 3000", async () => {
+    expect((await POST(post("/api/leads", lead({ elapsedMs: 1000 })))).status).toBe(202);
+    expect(await ctx.store.listLeads()).toHaveLength(0);
   });
 
   it("202 for honeypot, 429 after 10 per hour", async () => {

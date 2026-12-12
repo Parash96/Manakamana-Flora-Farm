@@ -22,7 +22,7 @@ function body(over: Record<string, unknown> = {}, customer: Record<string, unkno
     },
     lang: "en",
     hp: "",
-    startedAt: Date.now() - 10_000,
+    elapsedMs: 10_000,
     ...over,
   };
 }
@@ -105,10 +105,37 @@ describe("POST /api/orders", () => {
     const r1 = await POST(post("/api/orders", body({ hp: "bot" })));
     expect(r1.status).toBe(202);
     expect(await r1.json()).toEqual({ id: null });
-    const r2 = await POST(post("/api/orders", body({ startedAt: Date.now() - 500 })));
+    const r2 = await POST(post("/api/orders", body({ elapsedMs: 500 })));
     expect(r2.status).toBe(202);
     expect(await ctx.store.listOrders()).toHaveLength(0);
     expect(tg).not.toHaveBeenCalled();
+  });
+
+  it("elapsedMs 5000 saves regardless of client clock; 1000 gives 202; a missing elapsedMs is not a bot", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() - 3 * 3600_000); // server clock far from any client clock
+    try {
+      expect((await POST(post("/api/orders", body({ elapsedMs: 5000 })))).status).toBe(201);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect((await POST(post("/api/orders", body({ elapsedMs: 1000 })))).status).toBe(202);
+    const { elapsedMs: _omit, ...noField } = body();
+    expect((await POST(post("/api/orders", noField))).status).toBe(201);
+    expect(await ctx.store.listOrders()).toHaveLength(2);
+  });
+
+  it("413 for an oversized body (header or not); 422 for an over-long productId", async () => {
+    const big = { ...body(), pad: "x".repeat(70_000) };
+    expect((await POST(post("/api/orders", big))).status).toBe(413);
+    const noHeader = new Request("http://localhost/api/orders", { method: "POST", body: JSON.stringify(big) });
+    expect((await POST(noHeader)).status).toBe(413);
+    const long = "p".repeat(65);
+    const res = await POST(
+      post("/api/orders", body({}, {}, [{ productId: long, slug: "x", optionKey: "pot-big", qty: 1, unitPrice: 1 }])),
+    );
+    expect(res.status).toBe(422);
+    expect((await res.json()).errors.lines).toBeTruthy();
   });
 
   it("429 on the 6th order from one IP within an hour", async () => {

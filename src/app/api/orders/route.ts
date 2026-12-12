@@ -5,6 +5,7 @@ import { reprice } from "@/cart/reprice";
 import { orderAlert, orderMessage } from "@/lib/orderMessage";
 import { waUrl } from "@/lib/whatsapp";
 import { sendTelegram } from "@/lib/telegram";
+import { readJsonBody } from "@/lib/readBody";
 import { clientIp } from "@/lib/clientIp";
 import { allow, looksLikeBot } from "@/lib/rateLimit";
 
@@ -13,17 +14,12 @@ export const dynamic = "force-dynamic";
 const json = (body: unknown, status: number) => Response.json(body, { status });
 
 export async function POST(req: Request): Promise<Response> {
-  let body: Record<string, unknown>;
-  try {
-    const parsed = await req.json();
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
-    body = parsed as Record<string, unknown>;
-  } catch {
-    return json({ error: "bad-json" }, 400);
-  }
+  const read = await readJsonBody(req);
+  if (!read.ok) return json({ error: read.error }, read.status);
+  const body = read.body;
 
   const now = new Date();
-  if (looksLikeBot(body, now.getTime())) return json({ id: null }, 202);
+  if (looksLikeBot(body)) return json({ id: null }, 202);
 
   const store = getStore();
   if (!(await allow(`orders:${clientIp(req)}`, 5, now))) return json({ error: "too-many" }, 429);

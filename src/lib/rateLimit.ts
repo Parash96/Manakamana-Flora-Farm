@@ -4,11 +4,13 @@ import { getStore } from "@/data/store";
 export const HOUR_MS = 3_600_000;
 export const MIN_FILL_MS = 3000;
 
-/** Honeypot filled, or form submitted faster than a human could. */
-export function looksLikeBot(body: { hp?: unknown; startedAt?: unknown }, now: number): boolean {
+/**
+ * Honeypot filled, or the form was filled faster than a human could. `elapsedMs` is computed
+ * on the client's own clock (immune to clock skew); missing/non-numeric is NOT treated as a bot.
+ */
+export function looksLikeBot(body: { hp?: unknown; elapsedMs?: unknown }): boolean {
   if (typeof body.hp === "string" ? body.hp !== "" : body.hp != null) return true;
-  const started = Number(body.startedAt);
-  return !Number.isFinite(started) || now - started < MIN_FILL_MS;
+  return typeof body.elapsedMs === "number" && body.elapsedMs < MIN_FILL_MS;
 }
 
 /** true = allowed (and counted). */

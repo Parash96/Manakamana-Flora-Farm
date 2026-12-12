@@ -124,8 +124,8 @@ const phoneField = z
   });
 
 export const cartLineSchema = z.object({
-  productId: z.string().min(1),
-  slug: z.string(),
+  productId: z.string().min(1).max(64),
+  slug: z.string().max(64),
   optionKey: z.string().min(1),
   qty: z.number().int().min(1).max(99),
   unitPrice: z.number().int().min(0),
@@ -163,7 +163,7 @@ export const orderRequestSchema = (now: Date) =>
 export const leadRequestSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(80, "Name is too long"),
   phone: phoneField,
-  productId: z.string().optional(),
+  productId: z.string().max(64).optional(),
   topic: z.string().max(200).default(""),
   question: z.string().trim().max(1000).default(""),
   transcript: z

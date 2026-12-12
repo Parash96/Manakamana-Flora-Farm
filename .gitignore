@@ -1,2 +1,29 @@
 .superpowers/
 .DS_Store
+
+# dependencies
+node_modules/
+/.pnp
+.pnp.*
+
+# next.js
+.next/
+out/
+build/
+coverage/
+
+# env
+.env*
+!.env.example
+
+# local data
+.data/
+public/uploads/
+.taste-skill/
+
+# misc
+*.pem
+npm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
+.vercel

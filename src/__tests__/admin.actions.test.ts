@@ -126,12 +126,27 @@ describe("saveProduct", () => {
     expect(p.options.find((o) => o.key === "pot-big")!.price).toBe(555);
     expect(p.options.find((o) => o.key === "pot-small")!.label.en).toBe("Small pot");
   });
-  it("keeps priceIsReference when no price changed", async () => {
+  it("any form save clears priceIsReference, even with unchanged prices", async () => {
     await signIn();
     expect(await actions.saveProduct(await input({ name: "Rose Renamed" }))).toMatchObject({ ok: true });
     const p = (await ctx.store.getProductById("p1"))!;
-    expect(p.priceIsReference).toBe(true);
+    expect(p.priceIsReference).toBe(false);
     expect(p.name).toBe("Rose Renamed");
+  });
+  it("inline stock toggles do not clear priceIsReference", async () => {
+    await signIn();
+    await actions.toggleStock("p1", "pot-big", false);
+    expect((await ctx.store.getProductById("p1"))!.priceIsReference).toBe(true);
+  });
+  it("a new product never overwrites an existing one after a slug rename", async () => {
+    await signIn();
+    await actions.saveProduct(await input({ slug: "rose-red" }));
+    const r = await actions.saveProduct(await input({ id: undefined, slug: "", name: "Rose", localName: "new" }));
+    expect(r).toMatchObject({ ok: true, slug: "rose" });
+    const orig = (await ctx.store.getProductById("p1"))!;
+    expect(orig.slug).toBe("rose-red");
+    expect(orig.localName).toBe("गुलाफ");
+    expect((await ctx.store.listProducts()).filter((p) => p.name === "Rose")).toHaveLength(2);
   });
   it("creates a product with an auto, unique slug", async () => {
     await signIn();

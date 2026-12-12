@@ -113,7 +113,7 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
 
       <section className={`${card} space-y-3`}>
         <h2 className="text-xl font-semibold">Stock and prices</h2>
-        {p.priceIsReference && <p className="text-sm text-base/70">These are reference prices. Saving a changed price marks it as confirmed.</p>}
+        {p.priceIsReference && <p className="text-sm text-base/70">These are reference prices. Saving this product confirms the prices shown.</p>}
         <div className="flex items-center justify-between rounded-xl bg-cream/60 pl-3">
           <span className="font-medium">Plant is in stock</span>
           <Switch checked={p.inStock} onChange={(v) => set("inStock", v)} label="Plant is in stock" />

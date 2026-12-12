@@ -91,12 +91,9 @@ export async function saveProduct(
     return s ? { ...t, price: Math.round(Number(s.price)), inStock: !!s.inStock } : t;
   });
 
-  const priceChanged = existing
-    ? options.some((o) => o.price !== existing.options.find((e) => e.key === o.key)?.price)
-    : true;
   const now = new Date().toISOString();
   const candidate: Product = {
-    id: existing?.id ?? slug,
+    id: existing?.id ?? crypto.randomUUID(),
     slug,
     name: input.name.trim(),
     localName: input.localName.trim(),
@@ -112,7 +109,7 @@ export async function saveProduct(
     featured: !!input.featured,
     plantOfTheMonth: !!input.plantOfTheMonth,
     sortOrder: existing?.sortOrder ?? (await store.listProducts()).length,
-    priceIsReference: priceChanged ? false : (existing?.priceIsReference ?? false),
+    priceIsReference: false, // saving the form confirms every price it shows
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   };

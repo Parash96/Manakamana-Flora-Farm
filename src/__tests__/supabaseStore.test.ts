@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { SupabaseStore } from "@/data/supabaseStore";
+import { makeProduct } from "./fixtures";
+
+type Filter = { op: "eq" | "gte" | "lt"; col: string; val: unknown };
+
+/** Minimal in-memory fake of the supabase-js query builder. */
+function fakeClient() {
+  const tables: Record<string, Record<string, unknown>[]> = {};
+  const seq: Record<string, number> = {};
+  const rpcCalls: Array<[string, unknown]> = [];
+  const t = (n: string) => (tables[n] ??= []);
+  const pk = (n: string) => (n === "settings" ? "id" : n === "rate_hits" ? "__none" : "id");
+
+  function from(table: string) {
+    let mode: "select" | "update" | "delete" = "select";
+    let patch: Record<string, unknown> = {};
+    let head = false;
+    let orderBy: { col: string; asc: boolean } | null = null;
+    const filters: Filter[] = [];
+    const match = (r: Record<string, unknown>) =>
+      filters.every((f) =>
+        f.op === "eq" ? r[f.col] === f.val : f.op === "gte" ? String(r[f.col]) >= String(f.val) : String(r[f.col]) < String(f.val),
+      );
+    const exec = () => {
+      let rows = t(table).filter(match);
+      if (mode === "delete") {
+        tables[table] = t(table).filter((r) => !match(r));
+        return { data: null, error: null };
+      }
+      if (mode === "update") {
+        rows.forEach((r) => Object.assign(r, patch));
+        return { data: null, error: null };
+      }
+      if (orderBy) {
+        const { col, asc } = orderBy;
+        rows = [...rows].sort((a, b) => (String(a[col]) < String(b[col]) ? -1 : 1) * (asc ? 1 : -1));
+      }
+      return head ? { data: null, count: rows.length, error: null } : { data: rows, error: null };
+    };
+    const b: Record<string, unknown> = {
+      select(_c?: string, o?: { head?: boolean }) { head = !!o?.head; return b; },
+      eq(col: string, val: unknown) { filters.push({ op: "eq", col, val }); return b; },
+      gte(col: string, val: unknown) { filters.push({ op: "gte", col, val }); return b; },
+      lt(col: string, val: unknown) { filters.push({ op: "lt", col, val }); return b; },
+      order(col: string, o: { ascending: boolean }) { orderBy = { col, asc: o.ascending }; return b; },
+      maybeSingle() { const r = exec(); return Promise.resolve({ data: (r.data as unknown[] | null)?.[0] ?? null, error: null }); },
+      insert(row: Record<string, unknown>) { t(table).push({ ...row }); return Promise.resolve({ error: null }); },
+      upsert(row: Record<string, unknown>) {
+        const k = pk(table);
+        const i = t(table).findIndex((r) => r[k] === row[k]);
+        if (i >= 0) t(table)[i] = { ...row }; else t(table).push({ ...row });
+        return Promise.resolve({ error: null });
+      },
+      update(p: Record<string, unknown>) { mode = "update"; patch = p; return b; },
+      delete() { mode = "delete"; return b; },
+      then(res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) { return Promise.resolve(exec()).then(res, rej); },
+    };
+    return b;
+  }
+  const client = {
+    from,
+    rpc(name: string, args: { p_day: string }) {
+      rpcCalls.push([name, args]);
+      seq[args.p_day] = (seq[args.p_day] ?? 0) + 1;
+      return Promise.resolve({ data: seq[args.p_day], error: null });
+    },
+  };
+  return { client: client as unknown as SupabaseClient, tables, rpcCalls };
+}
+
+describe("SupabaseStore (mocked client)", () => {
+  it("round-trips products and maps setStock", async () => {
+    const { client, tables } = fakeClient();
+    const s = new SupabaseStore(client);
+    await s.upsertProduct(makeProduct());
+    expect(tables.products[0]).toMatchObject({ id: "p1", slug: "rose", category: "perennials" });
+    expect((await s.getProduct("rose"))?.id).toBe("p1");
+    await s.setStock("p1", "pot-big", false);
+    const p = (await s.getProductById("p1"))!;
+    expect(p.options.find((o) => o.key === "pot-big")!.inStock).toBe(false);
+    expect(p.options.find((o) => o.key === "pot-small")!.inStock).toBe(true);
+    expect(await s.setStock("nope", null, false)).toBeNull();
+    await s.deleteProduct("p1");
+    expect(await s.listProducts()).toEqual([]);
+  });
+
+  it("createOrder uses next_order_seq with the Nepal day key", async () => {
+    const { client, rpcCalls } = fakeClient();
+    const s = new SupabaseStore(client);
+    const base = {
+      name: "A", phone: "+9779812345678", address: "x", area: "Kathmandu" as const, deliveryDate: "d",
+      payment: "eSewa" as const, items: [], subtotal: 0, delivery: "by-distance" as const,
+      status: "new" as const, telegramSent: false, lang: "en" as const,
+    };
+    const o1 = await s.createOrder(base, new Date("2026-12-13T18:20:00Z"));
+    const o2 = await s.createOrder(base, new Date("2026-12-13T18:21:00Z"));
+    expect(rpcCalls[0]).toEqual(["next_order_seq", { p_day: "20261214" }]);
+    expect([o1.id, o2.id]).toEqual(["MFF-20261214-0001", "MFF-20261214-0002"]);
+    await s.setOrderStatus(o1.id, "delivered");
+    await s.markTelegram("order", o1.id, true);
+    const list = await s.listOrders();
+    expect(list.find((o) => o.id === o1.id)).toMatchObject({ status: "delivered", telegramSent: true });
+  });
+
+  it("settings default and round-trip; hit limits", async () => {
+    const { client } = fakeClient();
+    const s = new SupabaseStore(client);
+    const d = await s.getSettings();
+    expect(d.faq).toEqual([]);
+    await s.saveSettings({ ...d, phone: "01-555" });
+    expect((await s.getSettings()).phone).toBe("01-555");
+    const now = new Date("2026-12-13T06:00:00Z");
+    for (let i = 0; i < 5; i++) expect(await s.hit("b", 5, 3600_000, now)).toBe(true);
+    expect(await s.hit("b", 5, 3600_000, now)).toBe(false);
+  });
+});

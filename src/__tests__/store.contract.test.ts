@@ -1,0 +1,132 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { LocalStore } from "@/data/localStore";
+import { defaultSettings } from "@/data/store";
+import type { DataStore } from "@/data/store";
+import { productSchema } from "@/data/schemas";
+import type { Order } from "@/data/types";
+import { makeProduct } from "./fixtures";
+
+const orderInput: Omit<Order, "id" | "createdAt"> = {
+  name: "A",
+  phone: "+9779812345678",
+  address: "x",
+  area: "Kathmandu",
+  deliveryDate: "2026-12-20",
+  payment: "Cash on Delivery",
+  items: [{ productId: "p1", name: "Rose", optionKey: "pot-big", optionLabel: "Big pot", unitPrice: 100, qty: 1, lineTotal: 100 }],
+  subtotal: 100,
+  delivery: "by-distance",
+  status: "new",
+  telegramSent: false,
+  lang: "en",
+};
+
+describe("LocalStore contract", () => {
+  let dir: string;
+  let store: DataStore;
+  beforeEach(async () => {
+    dir = await mkdtemp(path.join(tmpdir(), "mff-"));
+    store = new LocalStore({ dir });
+  });
+  afterEach(() => rm(dir, { recursive: true, force: true }));
+
+  it("20 concurrent createOrder calls give distinct sequential IDs", async () => {
+    const now = new Date("2026-12-13T06:00:00Z");
+    const orders = await Promise.all(Array.from({ length: 20 }, () => store.createOrder(orderInput, now)));
+    const ids = orders.map((o) => o.id);
+    expect(new Set(ids).size).toBe(20);
+    const seqs = ids.map((i) => Number(i.split("-")[2])).sort((a, b) => a - b);
+    expect(seqs).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    expect((await store.listOrders()).length).toBe(20);
+  });
+
+  it("restarts the sequence on a new Nepal day", async () => {
+    await store.createOrder(orderInput, new Date("2026-12-13T06:00:00Z"));
+    const o = await store.createOrder(orderInput, new Date("2026-12-13T18:20:00Z"));
+    expect(o.id).toBe("MFF-20261214-0001");
+  });
+
+  it("setStock changes only the named option, or the whole plant for null", async () => {
+    await store.upsertProduct(makeProduct());
+    await store.setStock("p1", "pot-big", false);
+    let p = (await store.getProduct("rose"))!;
+    expect(p.options.map((o) => [o.key, o.inStock])).toEqual([
+      ["pot-small", true], ["pot-big", false], ["bag-small", true], ["bag-big-7in", true],
+    ]);
+    expect(p.inStock).toBe(true);
+    await store.setStock("p1", null, false);
+    p = (await store.getProductById("p1"))!;
+    expect(p.inStock).toBe(false);
+  });
+
+  it("lists, filters and deletes products", async () => {
+    await store.upsertProduct(makeProduct());
+    await store.upsertProduct(makeProduct({ id: "p2", slug: "mango", name: "Mango", category: "fruit", sortOrder: -1 }));
+    expect((await store.listProducts()).map((p) => p.id)).toEqual(["p2", "p1"]);
+    expect((await store.listProducts({ category: "fruit" })).length).toBe(1);
+    await store.deleteProduct("p2");
+    expect(await store.getProduct("mango")).toBeNull();
+  });
+
+  it("hit allows 5 then denies the 6th within the window, then recovers", async () => {
+    const now = new Date("2026-12-13T06:00:00Z");
+    for (let i = 0; i < 5; i++) expect(await store.hit("ip:1", 5, 3600_000, now)).toBe(true);
+    expect(await store.hit("ip:1", 5, 3600_000, now)).toBe(false);
+    expect(await store.hit("ip:2", 5, 3600_000, now)).toBe(true);
+    expect(await store.hit("ip:1", 5, 3600_000, new Date(now.getTime() + 3600_001))).toBe(true);
+  });
+
+  it("settings default then round-trip", async () => {
+    const d = await store.getSettings();
+    expect(d).toEqual(defaultSettings());
+    expect(d.faq).toEqual([]);
+    expect(d.offer.enabled).toBe(false);
+    const s = { ...d, whatsapp: "9779812345678", offer: { enabled: true, text: { en: "Sale", ne: "छुट" } } };
+    await store.saveSettings(s);
+    expect(await store.getSettings()).toEqual(s);
+  });
+
+  it("order status, leads and telegram flags", async () => {
+    const o = await store.createOrder(orderInput, new Date());
+    await store.setOrderStatus(o.id, "confirmed");
+    await store.markTelegram("order", o.id, true);
+    const got = (await store.listOrders())[0];
+    expect(got.status).toBe("confirmed");
+    expect(got.telegramSent).toBe(true);
+    const l = await store.createLead(
+      { name: "B", phone: "+9779812345678", topic: "t", question: "q", transcript: [], status: "new", telegramSent: false, lang: "ne" },
+      new Date(),
+    );
+    await store.setLeadStatus(l.id, "handled");
+    await store.markTelegram("lead", l.id, true);
+    const [lead] = await store.listLeads();
+    expect(lead).toMatchObject({ status: "handled", telegramSent: true });
+  });
+});
+
+describe("productSchema", () => {
+  it("accepts a valid plant", () => {
+    expect(productSchema.safeParse(makeProduct()).success).toBe(true);
+  });
+  it("rejects an option key outside the four for a plant", () => {
+    const p = makeProduct();
+    p.options[0] = { ...p.options[0], key: "pot-huge" };
+    expect(productSchema.safeParse(p).success).toBe(false);
+  });
+  it("rejects missing or duplicate plant keys", () => {
+    expect(productSchema.safeParse(makeProduct({ options: makeProduct().options.slice(0, 3) })).success).toBe(false);
+    const dup = makeProduct();
+    dup.options[1] = { ...dup.options[0] };
+    expect(productSchema.safeParse(dup).success).toBe(false);
+  });
+  it("allows free-form keys for supplies", () => {
+    const p = makeProduct({
+      category: "supplies",
+      options: [{ key: "5kg", label: { en: "5 kg", ne: "५ केजी" }, price: 300, inStock: true }],
+    });
+    expect(productSchema.safeParse(p).success).toBe(true);
+  });
+});

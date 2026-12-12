@@ -1,0 +1,141 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
+import type { DataStore } from "./store";
+import { applyStock, defaultSettings, matchesFilter, sortProducts } from "./helpers";
+import { nepalDateKey, orderIdFor } from "@/lib/orderId";
+import type { Lead, Order, Product, Settings } from "./types";
+
+type Row<T> = { data: T };
+
+function fail(op: string, error: { message: string } | null): void {
+  if (error) throw new Error(`supabase ${op}: ${error.message}`);
+}
+
+export class SupabaseStore implements DataStore {
+  constructor(private db: SupabaseClient) {}
+
+  async listProducts(filter?: Parameters<DataStore["listProducts"]>[0]) {
+    const { data, error } = await this.db.from("products").select("data");
+    fail("listProducts", error);
+    const all = ((data ?? []) as Row<Product>[]).map((r) => r.data);
+    return sortProducts(all.filter((p) => matchesFilter(p, filter)));
+  }
+
+  private async findProduct(col: "slug" | "id", value: string): Promise<Product | null> {
+    const { data, error } = await this.db.from("products").select("data").eq(col, value).maybeSingle();
+    fail("getProduct", error);
+    return (data as Row<Product> | null)?.data ?? null;
+  }
+  getProduct(slug: string) {
+    return this.findProduct("slug", slug);
+  }
+  getProductById(id: string) {
+    return this.findProduct("id", id);
+  }
+
+  async upsertProduct(p: Product) {
+    const { error } = await this.db
+      .from("products")
+      .upsert({ id: p.id, slug: p.slug, category: p.category, sort_order: p.sortOrder, data: p });
+    fail("upsertProduct", error);
+    return p;
+  }
+
+  async deleteProduct(id: string) {
+    const { error } = await this.db.from("products").delete().eq("id", id);
+    fail("deleteProduct", error);
+  }
+
+  async setStock(id: string, optionKey: string | null, inStock: boolean) {
+    const p = await this.getProductById(id);
+    if (!p) return null;
+    return this.upsertProduct(applyStock(p, optionKey, inStock));
+  }
+
+  async createOrder(o: Omit<Order, "id" | "createdAt">, now: Date) {
+    const { data: n, error } = await this.db.rpc("next_order_seq", { p_day: nepalDateKey(now) });
+    fail("next_order_seq", error);
+    const order: Order = { ...o, id: orderIdFor(now, Number(n)), createdAt: now.toISOString() };
+    const { error: e2 } = await this.db
+      .from("orders")
+      .insert({ id: order.id, created_at: order.createdAt, data: order });
+    fail("createOrder", e2);
+    return order;
+  }
+
+  async listOrders() {
+    const { data, error } = await this.db.from("orders").select("data").order("created_at", { ascending: false });
+    fail("listOrders", error);
+    return ((data ?? []) as Row<Order>[]).map((r) => r.data);
+  }
+
+  private async patch<T extends { id: string }>(table: "orders" | "leads", id: string, change: Partial<T>) {
+    const { data, error } = await this.db.from(table).select("data").eq("id", id).maybeSingle();
+    fail(`${table} read`, error);
+    const cur = (data as Row<T> | null)?.data;
+    if (!cur) return;
+    const { error: e2 } = await this.db.from(table).update({ data: { ...cur, ...change } }).eq("id", id);
+    fail(`${table} update`, e2);
+  }
+
+  setOrderStatus(id: string, status: Order["status"]) {
+    return this.patch<Order>("orders", id, { status });
+  }
+
+  markTelegram(kind: "order" | "lead", id: string, sent: boolean) {
+    return kind === "order"
+      ? this.patch<Order>("orders", id, { telegramSent: sent })
+      : this.patch<Lead>("leads", id, { telegramSent: sent });
+  }
+
+  async createLead(l: Omit<Lead, "id" | "createdAt">, now: Date = new Date()) {
+    const lead: Lead = { ...l, id: `L-${randomUUID()}`, createdAt: now.toISOString() };
+    const { error } = await this.db.from("leads").insert({ id: lead.id, created_at: lead.createdAt, data: lead });
+    fail("createLead", error);
+    return lead;
+  }
+
+  async listLeads() {
+    const { data, error } = await this.db.from("leads").select("data").order("created_at", { ascending: false });
+    fail("listLeads", error);
+    return ((data ?? []) as Row<Lead>[]).map((r) => r.data);
+  }
+
+  setLeadStatus(id: string, status: Lead["status"]) {
+    return this.patch<Lead>("leads", id, { status });
+  }
+
+  async getSettings(): Promise<Settings> {
+    const { data, error } = await this.db.from("settings").select("data").eq("id", 1).maybeSingle();
+    fail("getSettings", error);
+    return { ...defaultSettings(), ...((data as Row<Partial<Settings>> | null)?.data ?? {}) };
+  }
+
+  async saveSettings(s: Settings) {
+    const { error } = await this.db.from("settings").upsert({ id: 1, data: s });
+    fail("saveSettings", error);
+  }
+
+  async hit(bucket: string, limit: number, windowMs: number, now: Date) {
+    const since = new Date(now.getTime() - windowMs).toISOString();
+    const { count, error } = await this.db
+      .from("rate_hits")
+      .select("id", { count: "exact", head: true })
+      .eq("bucket", bucket)
+      .gte("at", since);
+    fail("hit count", error);
+    if ((count ?? 0) >= limit) return false;
+    const { error: e2 } = await this.db.from("rate_hits").insert({ bucket, at: now.toISOString() });
+    fail("hit insert", e2);
+    // opportunistic cleanup of this bucket's expired rows
+    await this.db.from("rate_hits").delete().eq("bucket", bucket).lt("at", since);
+    return true;
+  }
+}
+
+export function createSupabaseStore(): SupabaseStore {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_KEY;
+  if (!url || !key) throw new Error("SUPABASE_URL and SUPABASE_SERVICE_KEY are required when DATA_STORE=supabase");
+  return new SupabaseStore(createClient(url, key, { auth: { persistSession: false } }));
+}

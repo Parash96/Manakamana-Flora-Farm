@@ -1,0 +1,142 @@
+import type { Lang } from "@/i18n/t";
+
+export type Bilingual = { en: string; ne: string };
+
+export const CATEGORIES = ["perennials", "seasonal", "indoor", "fruit", "supplies"] as const;
+export type Category = (typeof CATEGORIES)[number];
+export type Subcategory = "winter" | "summer";
+
+export const PLANT_OPTION_KEYS = ["pot-small", "pot-big", "bag-small", "bag-big-7in"] as const;
+export type PlantOptionKey = (typeof PLANT_OPTION_KEYS)[number];
+
+/** The four fixed plant options with their EN/NE labels, in display order. */
+export const PLANT_OPTIONS: ReadonlyArray<{ key: PlantOptionKey; label: Bilingual }> = [
+  { key: "pot-small", label: { en: "Small pot", ne: "सानो गमला" } },
+  { key: "pot-big", label: { en: "Big pot", ne: "ठूलो गमला" } },
+  { key: "bag-small", label: { en: "Small grow bag", ne: "सानो प्लास्टिक झोला" } },
+  { key: "bag-big-7in", label: { en: "Big grow bag (7 inch)", ne: "ठूलो प्लास्टिक झोला (७ इन्च)" } },
+];
+
+export interface ProductOption {
+  key: string;
+  label: Bilingual;
+  price: number;
+  inStock: boolean;
+}
+
+export interface ProductImage {
+  url: string;
+  alt: string;
+  credit?: string;
+}
+
+export interface Product {
+  id: string;
+  slug: string;
+  name: string;
+  localName: string;
+  scientificName: string;
+  category: Category;
+  subcategory: Subcategory | null;
+  shortDescription: string;
+  description: string;
+  care: { sunlight: string; water: string; season: string; height: string };
+  images: ProductImage[];
+  options: ProductOption[];
+  inStock: boolean;
+  featured: boolean;
+  plantOfTheMonth: boolean;
+  sortOrder: number;
+  priceIsReference: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const ORDER_AREAS = ["Kathmandu", "Lalitpur", "Bhaktapur", "Other"] as const;
+export type OrderArea = (typeof ORDER_AREAS)[number];
+export const PAYMENT_METHODS = ["Cash on Delivery", "eSewa", "Khalti", "Bank Transfer"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export type OrderStatus = "new" | "confirmed" | "delivered" | "cancelled";
+
+export interface OrderItem {
+  productId: string;
+  name: string;
+  optionKey: string;
+  optionLabel: string;
+  unitPrice: number;
+  qty: number;
+  lineTotal: number;
+}
+
+export interface Order {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+  address: string;
+  area: OrderArea;
+  deliveryDate: string;
+  payment: PaymentMethod;
+  notes?: string;
+  items: OrderItem[];
+  subtotal: number;
+  delivery: "by-distance";
+  status: OrderStatus;
+  telegramSent: boolean;
+  createdAt: string;
+  lang: Lang;
+}
+
+export type LeadStatus = "new" | "handled";
+
+export interface TranscriptLine {
+  role: "user" | "bot";
+  text: string;
+}
+
+export interface Lead {
+  id: string;
+  name: string;
+  phone: string;
+  productId?: string;
+  topic: string;
+  question: string;
+  transcript: TranscriptLine[];
+  status: LeadStatus;
+  telegramSent: boolean;
+  createdAt: string;
+  lang: Lang;
+}
+
+export interface FaqEntry {
+  id: string;
+  q: Bilingual;
+  a: Bilingual;
+}
+
+export interface Testimonial {
+  id: string;
+  name: string;
+  text: Bilingual;
+}
+
+export interface Settings {
+  whatsapp: string;
+  phone: string;
+  email: string;
+  address: string;
+  mapQuery: string;
+  hours: Bilingual;
+  social: { facebook: string; instagram: string; tiktok: string };
+  faq: FaqEntry[];
+  offer: { enabled: boolean; text: Bilingual };
+  testimonials: Testimonial[];
+}
+
+export interface ProductFilter {
+  category?: Category;
+  subcategory?: Subcategory;
+  featured?: boolean;
+  inStock?: boolean;
+  q?: string;
+}

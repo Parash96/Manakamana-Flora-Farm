@@ -89,8 +89,9 @@ export class LocalStore implements DataStore {
       const order: Order = { ...o, id: orderIdFor(now, seq[day]), createdAt: now.toISOString() };
       const orders = await this.read<Order[]>("orders.json", []);
       orders.push(order);
-      await this.write("orders.json", orders);
+      // Sequence first: a crash between writes leaves a gap, never a reused id.
       await this.write("order_seq.json", seq);
+      await this.write("orders.json", orders);
       return order;
     });
   }

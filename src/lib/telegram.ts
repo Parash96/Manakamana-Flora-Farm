@@ -1,4 +1,4 @@
-// Note: no `import "server-only"` (package not installed). Only import this from server code.
+import "server-only";
 
 type Deps = { fetch?: typeof fetch; token?: string; chatId?: string };
 

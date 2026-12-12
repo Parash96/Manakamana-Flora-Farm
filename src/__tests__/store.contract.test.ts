@@ -43,6 +43,16 @@ describe("LocalStore contract", () => {
     expect((await store.listOrders()).length).toBe(20);
   });
 
+  it("a failed orders write never reuses an id (sequence is written first)", async () => {
+    const { mkdir } = await import("node:fs/promises");
+    const blocker = path.join(dir, `orders.json.${process.pid}.tmp`);
+    await mkdir(blocker, { recursive: true });
+    await expect(store.createOrder(orderInput, new Date("2026-12-14T06:00:00Z"))).rejects.toThrow();
+    await rm(blocker, { recursive: true, force: true });
+    const o = await store.createOrder(orderInput, new Date("2026-12-14T06:00:00Z"));
+    expect(o.id).toBe("MFF-20261214-0002");
+  });
+
   it("restarts the sequence on a new Nepal day", async () => {
     await store.createOrder(orderInput, new Date("2026-12-13T06:00:00Z"));
     const o = await store.createOrder(orderInput, new Date("2026-12-13T18:20:00Z"));

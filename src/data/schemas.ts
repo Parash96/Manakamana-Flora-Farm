@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { nepalDateKey } from "@/lib/orderId";
+import { normalizeNepalPhone } from "@/lib/phone";
 import { CATEGORIES, ORDER_AREAS, PAYMENT_METHODS, PLANT_OPTION_KEYS } from "./types";
 
 const bilingual = z.object({ en: z.string(), ne: z.string() });
@@ -99,4 +101,74 @@ export const settingsSchema = z.object({
   faq: z.array(z.object({ id: z.string(), q: bilingual, a: bilingual })),
   offer: z.object({ enabled: z.boolean(), text: bilingual }),
   testimonials: z.array(z.object({ id: z.string(), name: z.string(), text: bilingual })),
+});
+
+// ---- Public API request bodies (server-validated; keys match client form fields) ----
+
+const NEPAL_TOMORROW_MS = 24 * 3600 * 1000;
+
+/** YYYY-MM-DD of tomorrow in Nepal time. */
+export function nepalTomorrow(now: Date): string {
+  const k = nepalDateKey(new Date(now.getTime() + NEPAL_TOMORROW_MS));
+  return `${k.slice(0, 4)}-${k.slice(4, 6)}-${k.slice(6)}`;
+}
+
+const phoneField = z
+  .string()
+  .trim()
+  .min(1, "Phone is required")
+  .transform((v, ctx) => {
+    const n = normalizeNepalPhone(v);
+    if (!n) ctx.addIssue({ code: "custom", message: "Enter a valid phone number" });
+    return n ?? v;
+  });
+
+export const cartLineSchema = z.object({
+  productId: z.string().min(1),
+  slug: z.string(),
+  optionKey: z.string().min(1),
+  qty: z.number().int().min(1).max(99),
+  unitPrice: z.number().int().min(0),
+});
+
+export function customerSchema(now: Date) {
+  const tomorrow = nepalTomorrow(now);
+  return z.object({
+    name: z.string().trim().min(2, "Name must be at least 2 characters").max(80, "Name is too long"),
+    phone: phoneField,
+    email: z
+      .string()
+      .trim()
+      .optional()
+      .refine((v) => !v || z.email().safeParse(v).success, "Enter a valid email"),
+    address: z.string().trim().min(1, "Address is required").max(300, "Address is too long"),
+    area: z.enum(ORDER_AREAS, "Choose an area"),
+    deliveryDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a delivery date")
+      .refine((d) => !Number.isNaN(Date.parse(d)), "Choose a delivery date")
+      .refine((d) => d >= tomorrow, "Delivery date must be tomorrow or later"),
+    payment: z.enum(PAYMENT_METHODS, "Choose a payment method"),
+    notes: z.string().max(500, "Notes are too long").optional(),
+  });
+}
+
+export const orderRequestSchema = (now: Date) =>
+  z.object({
+    lines: z.array(cartLineSchema).min(1, "Your cart is empty").max(50, "Too many items"),
+    customer: customerSchema(now),
+    lang: z.enum(["en", "ne"]).catch("en"),
+  });
+
+export const leadRequestSchema = z.object({
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(80, "Name is too long"),
+  phone: phoneField,
+  productId: z.string().optional(),
+  topic: z.string().max(200).default(""),
+  question: z.string().trim().max(1000).default(""),
+  transcript: z
+    .array(z.object({ role: z.enum(["user", "bot"]), text: z.string().max(2000) }))
+    .max(100)
+    .default([]),
+  lang: z.enum(["en", "ne"]).catch("en"),
 });

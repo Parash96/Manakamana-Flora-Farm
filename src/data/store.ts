@@ -1,3 +1,4 @@
+import "server-only";
 import type {
   Lead,
   LeadStatus,
@@ -38,12 +39,18 @@ import { createSupabaseStore } from "./supabaseStore";
 
 export { defaultSettings } from "./helpers";
 
-let singleton: DataStore | undefined;
+// Held on globalThis so separate Next module instances (routes, actions) share one store/queue.
+const g = globalThis as unknown as { __mffStore?: DataStore };
 
 /** Server-only. DATA_STORE=local|supabase (default local). */
 export function getStore(): DataStore {
-  if (!singleton) {
-    singleton = process.env.DATA_STORE === "supabase" ? createSupabaseStore() : new LocalStore();
+  if (!g.__mffStore) {
+    g.__mffStore = process.env.DATA_STORE === "supabase" ? createSupabaseStore() : new LocalStore();
   }
-  return singleton;
+  return g.__mffStore;
+}
+
+/** Test-only: inject (or clear with undefined) the shared store. */
+export function __setStoreForTests(store: DataStore | undefined): void {
+  g.__mffStore = store;
 }

@@ -31,6 +31,7 @@ Success means:
 | D10 | Build approach **1: Next.js app + hosted database (Supabase) on Vercel** | owner chose 1 |
 | D11 | Use the ui-ux-pro-max and taste skills where they fit; include activetheory-style animations | owner |
 | D12 | Chat questions reach the owner **only once the visitor has given a name and phone** | "use the second one" |
+| D13 | The owner can **add or update the WhatsApp number** in the admin page at any time | "make me able to update or add whatsapp number" |
 
 ## 3. Goals
 
@@ -180,7 +181,12 @@ Order {
 - **Orders**: newest first; status changes; a "Message on WhatsApp" button (opens wa.me to the customer with the order summary); a red marker if the Telegram alert failed.
 - **Leads**: newest first, mark handled, WhatsApp/call buttons.
 - **Settings**:
-  - WhatsApp number, phone, email, address, map query, opening hours;
+  - **WhatsApp number** (owner decision D13):
+    - the owner adds or changes it at any time;
+    - it is validated as a Nepali mobile number (accepts 98…, +977…, 00977…; stored as 977XXXXXXXXXX);
+    - it is used by every wa.me link (checkout, chat, product pages, sticky mobile button) on the next page load, with no rebuild;
+    - a **Test WhatsApp** button opens wa.me to the saved number;
+  - phone, email, address, map query, opening hours;
   - social links (Facebook, Instagram, TikTok, all blank by default);
   - FAQ answers (EN/NE);
   - seasonal offer banner text and on/off;

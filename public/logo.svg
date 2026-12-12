@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 72" width="420" height="72" role="img" aria-label="Manakamana Flora Farm">
+  <g transform="translate(4 4)">
+  <path d="M32 6C48 14 56 28 50 42C46 52 38 57 32 58C26 57 18 52 14 42C8 28 16 14 32 6Z" fill="#7BC67B"/>
+  <path d="M32 58V24M32 46L24 38M32 38L40 30M32 30L25 24" stroke="#0F1A14" stroke-width="2.4" stroke-linecap="round" fill="none"/></g>
+  <text x="84" y="35" font-family="Fraunces, 'Playfair Display', Georgia, serif" font-size="30" font-weight="600" fill="#F4F1E8">Manakamana</text>
+  <text x="84" y="60" font-family="Inter, system-ui, sans-serif" font-size="15" letter-spacing="5" fill="#7BC67B">FLORA FARM</text>
+</svg>

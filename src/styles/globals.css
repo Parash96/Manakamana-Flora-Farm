@@ -839,7 +839,8 @@ html:lang(ne) .mff-ring-item {
 .mff-cartbar {
   top: calc(4.75rem + 0.75rem);
   right: 1.5rem;
-  width: min(28rem, calc(100vw - 3rem));
+  width: auto;
+  max-width: calc(100vw - 3rem);
   animation: mff-cartbar-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .mff-cartbar[data-min="1"] {

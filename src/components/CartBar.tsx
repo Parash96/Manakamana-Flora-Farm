@@ -100,7 +100,7 @@ export function CartBar({ lang }: { lang: Lang }) {
                 <span className="relative hidden h-10 w-10 shrink-0 place-items-center rounded-full bg-terracotta/15 text-terracotta md:grid">
                   <BagIcon width={20} height={20} />
                 </span>
-                <div className="min-w-0 flex-1 leading-tight whitespace-nowrap">
+                <div className="mr-auto shrink-0 leading-tight whitespace-nowrap">
                   <p className="text-xs text-cream/75 md:text-sm">{items}</p>
                   <p className="font-heading text-[1.05rem] text-cream tabular-nums md:text-xl">{total}</p>
                 </div>

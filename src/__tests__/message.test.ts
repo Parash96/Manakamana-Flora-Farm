@@ -77,3 +77,11 @@ describe("leads and whatsapp", () => {
     expect(tempOrderId(new Date(), () => 0.9999999)).toMatch(/T9999$/);
   });
 });
+
+describe("waUrl with lone surrogates", () => {
+  it("does not throw and encodes a replacement character", async () => {
+    const { waUrl } = await import("@/lib/whatsapp");
+    expect(() => waUrl("9779812345678", "bad \ud83d emoji")).not.toThrow();
+    expect(waUrl("9779812345678", "bad \ud83d emoji")).toContain("%EF%BF%BD");
+  });
+});

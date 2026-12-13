@@ -1,5 +1,7 @@
 export function waUrl(number: string, text: string): string {
-  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+  // encodeURIComponent throws URIError on lone surrogates; replace them with U+FFFD first.
+  const safe = text.toWellFormed?.() ?? text;
+  return `https://wa.me/${number}?text=${encodeURIComponent(safe)}`;
 }
 
 export function leadMessage(lead: { name: string; productName?: string; question: string }): string {

@@ -17,6 +17,12 @@ export interface CartApi {
   add(product: CartProduct, optionKey: string, qty?: number, opts?: { from?: Element | null; openDrawer?: boolean }): void;
   setQty(productId: string, optionKey: string, qty: number): void;
   remove(productId: string, optionKey: string): void;
+  /** Switches a line to another size at that size's current price (merging if it already exists). */
+  setOption(productId: string, fromKey: string, toKey: string): void;
+  /** Replaces the whole cart (used with the server's re-priced lines after a 409). */
+  replaceLines(lines: CartLine[]): void;
+  /** Empties the cart (only after the server saved the order). */
+  clear(): void;
   count: number;
   subtotal: number;
   /** Changes found when the saved cart was re-checked against current prices and stock. */
@@ -116,6 +122,15 @@ export function CartProvider({ catalog, lang, children }: { catalog: CatalogEntr
       add,
       setQty: (productId, optionKey, qty) => commit(cartStore.setQty(lines, productId, optionKey, qty)),
       remove: (productId, optionKey) => commit(cartStore.remove(lines, productId, optionKey)),
+      setOption: (productId, fromKey, toKey) => {
+        const from = lines.find((l) => l.productId === productId && l.optionKey === fromKey);
+        const option = byId.get(productId)?.options.find((o) => o.key === toKey);
+        if (!from || !option || !option.inStock || fromKey === toKey) return;
+        const rest = cartStore.remove(lines, productId, fromKey);
+        commit(cartStore.add(rest, { ...from, optionKey: toKey, unitPrice: option.price }));
+      },
+      replaceLines: (next) => commit(next),
+      clear: () => commit([]),
       count: cartStore.count(lines),
       subtotal: lines.reduce((s, l) => s + l.unitPrice * l.qty, 0),
       notices,

@@ -14,9 +14,9 @@ import { useFocusTrap } from "./useFocusTrap";
 import { Price } from "./Price";
 import { ArrowRight, CloseIcon, LeafPlaceholder, MinusIcon, PlusIcon, TrashIcon } from "./icons";
 
-const thumb = (url: string | null) => (url ? url.replace(/-(960|1600)\.webp$/, "-480.webp") : null);
+export const thumb = (url: string | null) => (url ? url.replace(/-(960|1600)\.webp$/, "-480.webp") : null);
 
-function noticeText(n: RepriceNotice, catalog: Map<string, CatalogEntry>, lang: Lang): string {
+export function noticeText(n: RepriceNotice, catalog: Map<string, CatalogEntry>, lang: Lang): string {
   const p = catalog.get(n.productId);
   const name = p ? (lang === "ne" ? p.localName : p.name) : "";
   const option = p?.options.find((o) => o.key === n.optionKey)?.label[lang] ?? n.optionKey;

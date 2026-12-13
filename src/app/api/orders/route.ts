@@ -40,7 +40,7 @@ export async function POST(req: Request): Promise<Response> {
     await Promise.all([...new Set(lines.map((l) => l.productId))].map((id) => store.getProductById(id)))
   ).filter((p): p is NonNullable<typeof p> => !!p);
   const priced = reprice(lines, products);
-  if (priced.notices.length > 0) return json({ notices: priced.notices }, 409);
+  if (priced.notices.length > 0) return json({ notices: priced.notices, lines: priced.lines }, 409);
 
   const byId = new Map(products.map((p) => [p.id, p]));
   const items: OrderItem[] = priced.lines.map((l) => {

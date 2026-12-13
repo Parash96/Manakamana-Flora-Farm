@@ -1,0 +1,74 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { t, type Lang } from "@/i18n/t";
+import { localePath } from "@/i18n/paths";
+import { openUrl } from "@/lib/openUrl";
+import { consumeAuto, isPermanentOrderId, loadHandoff } from "@/lib/orderSession";
+import { WhatsAppGlyph } from "../icons";
+
+/**
+ * Only a server-issued id (MFF-YYYYMMDD-NNNN) is ever shown as "received". Temporary ids from the
+ * offline fallback, or anything else, get the "can't confirm" message instead.
+ */
+export function OrderThanks({ lang, id }: { lang: Lang; id: string }) {
+  const known = isPermanentOrderId(id);
+  const [wa, setWa] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!known) return;
+    const h = loadHandoff(id);
+    setWa(h?.waUrl ?? null);
+    if (h?.waUrl && h.auto) {
+      consumeAuto(id); // once only, so Back/refresh never re-opens WhatsApp
+      openUrl(h.waUrl);
+    }
+  }, [id, known]);
+
+  if (!known) {
+    return (
+      <div className="max-w-2xl">
+        <h1 className="font-heading text-[clamp(2.2rem,5vw,3.5rem)] leading-[1.05]">{t("order.unknownTitle", lang)}</h1>
+        <p className="mt-4 text-lg text-cream/80">{t("order.unknownBody", lang)}</p>
+        <div className="mt-8 flex flex-wrap gap-4">
+          <Link href={localePath(lang, "/cart")} className="inline-flex min-h-12 items-center rounded-full bg-terracotta px-7 font-semibold text-base hover:bg-[#d6825a]">
+            {t("nav.cart", lang)}
+          </Link>
+          <Link href={localePath(lang, "/shop")} className="inline-flex min-h-12 items-center px-2 text-leaf hover:underline">
+            {t("order.continue", lang)}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-2xl">
+      <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-leaf/15 px-4 py-1.5 text-sm font-medium text-leaf">{t("order.title", lang)}</p>
+      <h1 className="font-heading text-[clamp(2.2rem,5vw,3.5rem)] leading-[1.08]">{t("checkout.thanks", lang)}</h1>
+      <div className="mt-8 rounded-[1.5rem] border border-cream/15 bg-cream/[0.04] p-5 md:p-6">
+        <p className="text-sm text-cream/70">{t("checkout.orderId", lang)}</p>
+        <p className="mt-1 font-heading text-3xl tracking-wide break-all tabular-nums">{id}</p>
+        <p className="mt-2 text-sm text-cream/60">{t("order.keepId", lang)}</p>
+      </div>
+      {wa ? (
+        <div className="mt-6">
+          <a
+            href={wa}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#25D366] px-7 font-semibold text-[#08210f] transition-transform active:scale-[0.98]"
+          >
+            <WhatsAppGlyph width={22} height={22} />
+            {t("order.sendWa", lang)}
+          </a>
+          <p className="mt-2 text-sm text-cream/60">{t("order.waNote", lang)}</p>
+        </div>
+      ) : null}
+      <Link href={localePath(lang, "/shop")} className="mt-10 inline-flex min-h-12 items-center text-leaf hover:underline">
+        {t("order.continue", lang)}
+      </Link>
+    </div>
+  );
+}

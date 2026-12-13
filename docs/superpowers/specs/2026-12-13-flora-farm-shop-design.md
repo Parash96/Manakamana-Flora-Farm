@@ -88,10 +88,11 @@ Success means:
    - cards fade and slide in with a stagger;
    - category tiles scale from 0.94 with the image inside counter-scaling (parallax within the frame).
 5. **Page transitions**: a leaf-green panel wipes across between routes (App Router, client transition), under 600 ms.
-6. **Custom cursor** (desktop, fine pointer only):
-   - a small cream dot with a lagging ring;
-   - it grows and shows a label ("View", "Add") over interactive cards;
-   - it is hidden over form fields and not shown on touch.
+6. **Custom cursor** (desktop, fine pointer only; revised 2026-12-13, home v2):
+   - a small five-petal blossom (coral-pink petals, yellow centre) whose centre is the hotspot;
+   - it turns gently with movement, opens its petals and grows over links and buttons, squishes on press, and sheds a few fading petals;
+   - over [data-cursor] cards it shows a label ("View", "Add"); it is hidden over form fields and not shown on touch or in admin.
+6a. **Petal background** (every public page; home v2): one fixed Canvas 2D layer under the content with drifting petals, leaves and pollen; sparse on content pages, richer on home and richest while the category ring is on screen; starts after load + idle, paused under the hero and in hidden tabs; off under reduced motion.
 7. **Micro-interactions**:
    - magnetic CTA buttons;
    - "added to cart" fly-to-cart dot plus a badge bounce;
@@ -105,7 +106,7 @@ The taste skill forbids WebGL on non-tech sites and pinned or cinematic motion. 
 
 | Route | Content |
 |---|---|
-| `/` Home | Preloader → Hero (3D) "Grow Something Beautiful" + subtext + **Shop Plants** / **Visit the Nursery** → Shop by Category (5 large animated tiles) → Plant of the Month banner → Featured / best-selling grid → Seasonal offers → Why Manakamana Flora Farm (healthy nursery-grown plants, expert care advice, delivery in the Kathmandu valley) → Testimonials (hidden until real) → Visit Us (map + hours) → Footer |
+| `/` Home | Preloader → Hero (3D) "Grow Something Beautiful" + subtext + **Shop Plants** / **Visit the Nursery** → "What are you looking for?" category ring (the 5 categories on a scroll-turned 3D ring; static grid under reduced motion; home v2) → Featured / best-selling grid → Plant of the Month banner → Seasonal offers → Why Manakamana Flora Farm (healthy nursery-grown plants, expert care advice, delivery in the Kathmandu valley) → Testimonials (hidden until real) → Visit Us (address, phone, WhatsApp, email, hours, WhatsApp / Call / Chat buttons + map) → Footer |
 | `/shop` | All products; category filter tabs; search; sort (price low→high, high→low, name, newest); "In stock only" toggle |
 | `/shop/[category]` | One per category (perennials, seasonal, indoor-ornamental, fruit, supplies); seasonal shows Winter / Summer sub-tabs |
 | `/plants/[slug]` | Gallery with zoom; name, local name, scientific name; price for the chosen option; **option picker (4 options; out-of-stock options disabled and labelled)**; stock status; care (sunlight, water, season, height); quantity; **Add to Cart**; **Ask about this plant** (opens chat prefilled); wishlist heart; related plants |

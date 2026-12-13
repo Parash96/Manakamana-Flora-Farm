@@ -51,10 +51,10 @@ describe("POST /api/admin/upload", () => {
   it("401 without a session", async () => {
     expect((await send({ file: new Blob([await png()]) })).status).toBe(401);
   });
-  it("415 for a non-image, 400 for no file, 413 for >8MB", async () => {
+  it("415 for a non-image, 400 for no file, 413 for >4MB", async () => {
     expect((await send({ cookie: true, file: new Blob(["hello"], { type: "image/png" }) })).status).toBe(415);
     expect((await send({ cookie: true })).status).toBe(400);
-    expect((await send({ cookie: true, file: new Blob([Buffer.alloc(8 * 1024 * 1024 + 1)]) })).status).toBe(413);
+    expect((await send({ cookie: true, file: new Blob([Buffer.alloc(4 * 1024 * 1024 + 1)]) })).status).toBe(413);
   });
   it("stores an image for a signed-in owner", async () => {
     // saveImage writes to <cwd>/public/uploads; point cwd at a temp root

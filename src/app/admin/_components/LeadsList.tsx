@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Lead } from "@/data/types";
 import { toWhatsAppNumber } from "@/lib/phone";
 import { waUrl } from "@/lib/whatsapp";
 import { setLeadStatus } from "../actions";
+import { explainFailure } from "../_lib/failure";
 import { nepalDateTime } from "../_lib/format";
 import { Switch } from "./Switch";
 import { TelegramBadge } from "./TelegramBadge";
@@ -19,7 +20,7 @@ function leadReply(lead: Lead): string {
 function LeadCard({ lead }: { lead: Lead }) {
   const router = useRouter();
   const [handled, setHandled] = useState(lead.status === "handled");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReactNode>(null);
   const wa = toWhatsAppNumber(lead.phone);
 
   async function change(next: boolean) {
@@ -28,9 +29,9 @@ function LeadCard({ lead }: { lead: Lead }) {
     try {
       await setLeadStatus(lead.id, next ? "handled" : "new");
       router.refresh();
-    } catch {
+    } catch (e) {
       setHandled(!next);
-      setError("Couldn't save. Try again.");
+      setError(await explainFailure(e, "Couldn't save. Try again."));
     }
   }
 

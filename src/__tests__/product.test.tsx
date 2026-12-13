@@ -53,6 +53,11 @@ describe("product page purchase panel", () => {
     expect(screen.getByTestId("price")).toHaveTextContent(price(1400));
   });
 
+  it("never tells customers a price is a reference price (spec §5: only admin flags it)", () => {
+    render(<Shell product={{ ...base, priceIsReference: true }} />);
+    expect(screen.queryByText(/reference price|सन्दर्भ/i)).not.toBeInTheDocument();
+  });
+
   it("renders an option the owner marked out of stock as disabled and labelled", () => {
     render(<Shell product={base} />);
     const big = screen.getByRole("radio", { name: /Big pot.*\(out of stock\)/ });

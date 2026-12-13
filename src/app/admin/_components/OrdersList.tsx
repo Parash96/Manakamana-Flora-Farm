@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Order, OrderStatus } from "@/data/types";
 import { formatNpr } from "@/lib/money";
 import { orderMessage } from "@/lib/orderMessage";
 import { toWhatsAppNumber } from "@/lib/phone";
 import { waUrl } from "@/lib/whatsapp";
 import { setOrderStatus } from "../actions";
+import { explainFailure } from "../_lib/failure";
 import { nepalDateTime } from "../_lib/format";
 import { TelegramBadge } from "./TelegramBadge";
 import { btnGhost, card, errorText, input } from "./ui";
@@ -22,7 +23,7 @@ const STATUSES: { value: OrderStatus; label: string }[] = [
 function OrderCard({ order }: { order: Order }) {
   const router = useRouter();
   const [status, setStatus] = useState(order.status);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReactNode>(null);
   const wa = toWhatsAppNumber(order.phone);
 
   async function change(next: OrderStatus) {
@@ -32,9 +33,9 @@ function OrderCard({ order }: { order: Order }) {
     try {
       await setOrderStatus(order.id, next);
       router.refresh();
-    } catch {
+    } catch (e) {
       setStatus(prev);
-      setError("Couldn't save the status. Try again.");
+      setError(await explainFailure(e, "Couldn't save the status. Try again."));
     }
   }
 

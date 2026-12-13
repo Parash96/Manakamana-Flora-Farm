@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import type { ProductImage } from "@/data/types";
+import { prepareForUpload, uploadErrorMessage } from "../_lib/imageUpload";
+import { SessionExpired } from "../_lib/failure";
 import { btnGhost, errorText } from "./ui";
 
 export function ImageManager({
@@ -17,21 +19,24 @@ export function ImageManager({
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; expired: boolean } | null>(null);
 
   async function upload(file: File) {
     setBusy(true);
     setError(null);
     try {
       const fd = new FormData();
-      fd.set("file", file);
+      fd.set("file", await prepareForUpload(file));
       fd.set("slug", slugHint || name || "product");
       const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-      const body = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok || !body.url) throw new Error(body.error ?? "Upload failed");
+      const body = (await res.json().catch(() => undefined)) as { url?: string; error?: string } | undefined;
+      if (!res.ok || !body?.url) {
+        setError({ text: uploadErrorMessage(res.status, body), expired: res.status === 401 });
+        return;
+      }
       onChange([...images, { url: body.url, alt: name }]);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed");
+    } catch {
+      setError({ text: "Upload failed", expired: false });
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -65,7 +70,7 @@ export function ImageManager({
           </div>
         </div>
       ))}
-      {error && <p role="alert" className={errorText}>{error}</p>}
+      {error && <p role="alert" className={errorText}>{error.expired ? <SessionExpired /> : error.text}</p>}
       <input
         ref={fileRef}
         type="file"

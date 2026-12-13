@@ -296,7 +296,10 @@ describe("checkout form", () => {
     await screen.findByLabelText(/full name/i);
     await fillValid(user);
     await user.click(screen.getByRole("button", { name: /place order/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/too many orders from this connection/i);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/too many orders from this connection/i);
+    expect(alert).toHaveTextContent(/NOT confirmed/i);
+    expect(screen.getByRole("link", { name: /send order on whatsapp/i }).getAttribute("href")).toContain(encodeURIComponent("Not recorded online"));
     expect(cartStore.load()).toHaveLength(2);
   });
 

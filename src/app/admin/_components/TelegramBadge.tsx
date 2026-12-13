@@ -1,14 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { retryTelegram } from "../actions";
+import { explainFailure } from "../_lib/failure";
 
 /** Red "Telegram not sent" marker with a retry that resends every unsent alert. */
 export function TelegramBadge() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<ReactNode>(null);
 
   async function retry() {
     setBusy(true);
@@ -17,8 +18,8 @@ export function TelegramBadge() {
       const r = await retryTelegram();
       setMsg(r.failed ? `Sent ${r.sent}, ${r.failed} still failing` : `Sent ${r.sent}`);
       router.refresh();
-    } catch {
-      setMsg("Retry failed");
+    } catch (e) {
+      setMsg(await explainFailure(e, "Retry failed"));
     } finally {
       setBusy(false);
     }

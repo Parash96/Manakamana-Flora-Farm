@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CATEGORIES, PLANT_OPTIONS, type Category, type Product } from "@/data/types";
 import { deleteProduct, saveProduct } from "../actions";
 import type { ProductInput } from "../_lib/types";
+import { explainFailure } from "../_lib/failure";
 import { Field } from "./Field";
 import { ImageManager } from "./ImageManager";
 import { Switch } from "./Switch";
@@ -22,7 +23,7 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
     Object.fromEntries(product.options.map((o) => [o.key, String(o.price)])),
   );
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: ReactNode } | null>(null);
   const set = <K extends keyof Product>(k: K, v: Product[K]) => setP((x) => ({ ...x, [k]: v }));
   const wasSupplies = product.category === "supplies";
   const categories = isNew ? CATEGORIES : CATEGORIES.filter((c) => (c === "supplies") === wasSupplies);
@@ -67,8 +68,8 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
         if (isNew) router.replace(`/admin/products/${r.id}`);
         else router.refresh();
       } else setMsg({ ok: false, text: r.error });
-    } catch {
-      setMsg({ ok: false, text: "Couldn't save. Check your connection and try again." });
+    } catch (e) {
+      setMsg({ ok: false, text: await explainFailure(e, "Couldn't save. Check your connection and try again.") });
     } finally {
       setSaving(false);
     }
@@ -79,8 +80,8 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
     try {
       await deleteProduct(p.id);
       router.push("/admin/products");
-    } catch {
-      setMsg({ ok: false, text: "Couldn't delete. Try again." });
+    } catch (e) {
+      setMsg({ ok: false, text: await explainFailure(e, "Couldn't delete. Try again.") });
     }
   }
 

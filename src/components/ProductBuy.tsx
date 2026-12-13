@@ -12,7 +12,7 @@ import { QtyStepper } from "./QtyStepper";
 import { WishlistButton } from "./WishlistButton";
 import { BagIcon, ChatIcon } from "./icons";
 
-export type BuyProduct = Pick<Product, "id" | "slug" | "name" | "options" | "inStock" | "priceIsReference">;
+export type BuyProduct = Pick<Product, "id" | "slug" | "name" | "options" | "inStock">;
 
 /**
  * The purchase panel of a product page: price of the chosen option, a radio group of the
@@ -48,7 +48,6 @@ export function ProductBuy({ product, lang }: { product: BuyProduct; lang: Lang 
             {sellable ? t("common.inStock", lang) : t("common.outOfStock", lang)}
           </span>
         </div>
-        {product.priceIsReference && shown ? <p className="mt-2 text-sm text-cream/60">{t("opt.referencePrice", lang)}</p> : null}
       </div>
 
       <fieldset>

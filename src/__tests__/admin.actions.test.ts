@@ -118,6 +118,21 @@ describe("saveProduct", () => {
       inStock: p.inStock, featured: p.featured, plantOfTheMonth: p.plantOfTheMonth, ...over,
     };
   };
+  it("rejects an in-stock option with price 0 (blank price input), saves nothing", async () => {
+    await signIn();
+    const i = await input();
+    i.options = i.options.map((o) => (o.key === "pot-big" ? { ...o, price: 0, inStock: true } : o));
+    const r = await actions.saveProduct(i);
+    expect(r).toMatchObject({ ok: false });
+    expect((r as { error: string }).error).toMatch(/Big pot.*price/i);
+    expect((await ctx.store.getProductById("p1"))!.options.find((o) => o.key === "pot-big")!.price).not.toBe(0);
+  });
+  it("allows price 0 on an option that is switched off", async () => {
+    await signIn();
+    const i = await input();
+    i.options = i.options.map((o) => (o.key === "pot-big" ? { ...o, price: 0, inStock: false } : o));
+    expect(await actions.saveProduct(i)).toMatchObject({ ok: true });
+  });
   it("saving a changed price clears priceIsReference", async () => {
     await signIn();
     const i = await input();

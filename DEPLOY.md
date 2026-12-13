@@ -63,6 +63,8 @@ Choose a long password only you know. Do not reuse one from another site.
 
 4. Click **Deploy**. When it finishes, open the address Vercel shows you.
 
+The site runs in Vercel's Singapore region (`sin1`, set in `vercel.json`) to sit next to a Singapore Supabase project. If you picked Mumbai for Supabase in step 1, change `"sin1"` to `"bom1"` in `vercel.json` before deploying.
+
 Vercel also runs a small daily check (`/api/health`) that keeps the free Supabase project from going to sleep. You do not have to do anything for it.
 
 ## 6. Add your details in the admin

@@ -22,8 +22,6 @@ export async function POST(req: Request): Promise<Response> {
   if (looksLikeBot(body)) return json({ id: null }, 202);
 
   const store = getStore();
-  if (!(await allow(`orders:${clientIp(req)}`, 5, now))) return json({ error: "too-many" }, 429);
-
   const parsed = orderRequestSchema(now).safeParse(body);
   if (!parsed.success) {
     const errors: Record<string, string> = {};
@@ -34,6 +32,8 @@ export async function POST(req: Request): Promise<Response> {
     }
     return json({ errors }, 422);
   }
+  // Only well-formed attempts count: a 422 must not burn quota (shared carrier-grade-NAT IPs).
+  if (!(await allow(`orders:${clientIp(req)}`, 5, now))) return json({ error: "too-many" }, 429);
   const { lines, customer, lang } = parsed.data;
 
   const products = (

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toggleStock } from "../actions";
+import { explainFailure } from "../_lib/failure";
 import { Switch } from "./Switch";
 
 /** One-tap stock switch: flips immediately, rolls back (and reports) if the save fails. */
@@ -16,7 +17,7 @@ export function StockSwitch({
   optionKey: string | null;
   initial: boolean;
   label: string;
-  onError: (message: string | null) => void;
+  onError: (message: ReactNode) => void;
 }) {
   const [on, setOn] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -27,9 +28,9 @@ export function StockSwitch({
     onError(null);
     try {
       await toggleStock(productId, optionKey, next);
-    } catch {
+    } catch (e) {
       setOn(!next);
-      onError("Couldn't save that change. Check your connection and try again.");
+      onError(await explainFailure(e, "Couldn't save that change. Check your connection and try again."));
     } finally {
       setBusy(false);
     }

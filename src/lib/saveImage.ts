@@ -4,7 +4,8 @@ import path from "node:path";
 import sharp from "sharp";
 import { createClient } from "@supabase/supabase-js";
 
-export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+/** Vercel functions reject request bodies over ~4.5 MB; the admin resizes in the browser first. */
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 export const IMAGE_WIDTHS = [480, 960, 1600] as const;
 const ALLOWED_FORMATS = new Set(["jpeg", "png", "webp"]);
 

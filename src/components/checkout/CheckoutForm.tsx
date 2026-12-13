@@ -57,7 +57,7 @@ function validate(values: Values, lang: Lang) {
 
 type Problem =
   | { kind: "failed"; waHref: string | null }
-  | { kind: "too-many" }
+  | { kind: "too-many"; waHref: string | null }
   | { kind: "changed" };
 
 const inputClass =
@@ -219,7 +219,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
       router.push(localePath(lang, `/order/${body.id}`));
       return; // stay "sending" while we leave the page
     }
-    if (res.status === 429) return fail({ kind: "too-many" });
+    if (res.status === 429) return fail({ kind: "too-many", waHref: v.ok ? offlineLink(v.data) : null });
     if (res.status === 422 && body.errors && typeof body.errors === "object") {
       const errs: Errors = {};
       for (const k of Object.keys(body.errors)) if (isField(k)) errs[k] = t(`checkout.err.${k}`, lang);
@@ -344,9 +344,9 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
 
         {problem && problem.kind !== "changed" ? (
           <div role="alert" className="rounded-xl border border-terracotta/60 bg-terracotta/10 p-4">
-            {problem.kind === "failed" ? <p className="font-heading text-xl">{t("checkout.notConfirmedTitle", lang)}</p> : null}
-            <p className={problem.kind === "failed" ? "mt-1.5 text-cream/90" : "text-cream/90"}>{problemText}</p>
-            {problem.kind === "failed" && problem.waHref ? (
+            <p className="font-heading text-xl">{t("checkout.notConfirmedTitle", lang)}</p>
+            <p className="mt-1.5 text-cream/90">{problemText}</p>
+            {problem.waHref ? (
               <a
                 href={problem.waHref}
                 target="_blank"

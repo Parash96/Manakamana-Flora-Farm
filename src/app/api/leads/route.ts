@@ -18,7 +18,6 @@ export async function POST(req: Request): Promise<Response> {
 
   const now = new Date();
   if (looksLikeBot(body)) return json({ id: null }, 202);
-  if (!(await allow(`leads:${clientIp(req)}`, 10, now))) return json({ error: "too-many" }, 429);
 
   const parsed = leadRequestSchema.safeParse(body);
   if (!parsed.success) {
@@ -26,6 +25,8 @@ export async function POST(req: Request): Promise<Response> {
     for (const issue of parsed.error.issues) errors[String(issue.path[0] ?? "body")] ??= issue.message;
     return json({ errors }, 422);
   }
+  // Only well-formed attempts count: a 422 must not burn quota.
+  if (!(await allow(`leads:${clientIp(req)}`, 10, now))) return json({ error: "too-many" }, 429);
   const d = parsed.data;
 
   const store = getStore();

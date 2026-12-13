@@ -85,3 +85,35 @@ describe("waUrl with lone surrogates", () => {
     expect(waUrl("9779812345678", "bad \ud83d emoji")).toContain("%EF%BF%BD");
   });
 });
+
+describe("telegram 4096-char limit", () => {
+  const many = (n: number): DraftOrder => ({
+    ...draft,
+    items: Array.from({ length: n }, (_, i) => ({
+      productId: `p${i}`, name: `Plant number ${i} with a fairly long display name`, optionKey: "pot-small",
+      optionLabel: "Small pot", unitPrice: 450, qty: 2, lineTotal: 900,
+    })),
+  });
+  it("a 50-line order stays under 4000 chars, says how many items were cut, keeps totals and admin link", () => {
+    const full = orderMessage(many(50), "en");
+    expect(full.length).toBeGreaterThan(4000);
+    const a = orderAlert(many(50), "https://x/admin/orders");
+    expect(a.length).toBeLessThan(4000);
+    expect(a).toMatch(/…\+\d+ more items \(see admin\)/);
+    expect(a).toContain("Total (plants)");
+    expect(a.endsWith("Admin: https://x/admin/orders")).toBe(true);
+  });
+  it("a small order is untouched", () => {
+    expect(orderAlert(draft)).toBe(BASE);
+  });
+  it("huge notes are cut with an ellipsis", () => {
+    const a = orderAlert({ ...many(50), notes: "n".repeat(6000) }, "https://x/admin/orders");
+    expect(a.length).toBeLessThan(4000);
+    expect(a).toContain("…");
+  });
+  it("a huge lead question is cut under the limit and keeps the admin link", () => {
+    const a = leadAlert({ name: "Ram", phone: "9801234567", question: "q".repeat(9000) }, "https://x/admin/leads");
+    expect(a.length).toBeLessThan(4000);
+    expect(a.endsWith("Admin: https://x/admin/leads")).toBe(true);
+  });
+});

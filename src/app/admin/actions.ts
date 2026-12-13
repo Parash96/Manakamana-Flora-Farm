@@ -14,7 +14,7 @@ import {
   type ProductOption,
 } from "@/data/types";
 import { attemptLogin, SESSION_COOKIE, SESSION_MAX_AGE_S } from "@/lib/auth";
-import { requireAdmin } from "@/lib/adminSession";
+import { hasAdminSession, requireAdmin } from "@/lib/adminSession";
 import { clientIp } from "@/lib/clientIp";
 import { leadAlert, orderAlert } from "@/lib/orderMessage";
 import { normalizeNepalPhone, toWhatsAppNumber } from "@/lib/phone";
@@ -38,6 +38,11 @@ export async function login(_prev: { error?: string } | undefined, form: FormDat
     maxAge: SESSION_MAX_AGE_S,
   });
   redirect("/admin");
+}
+
+/** Lets the admin UI tell an expired session from a network error (production strips thrown messages). */
+export async function sessionActive(): Promise<boolean> {
+  return hasAdminSession();
 }
 
 export async function logout(): Promise<void> {
@@ -90,6 +95,11 @@ export async function saveProduct(
     const s = submitted.get(t.key);
     return s ? { ...t, price: Math.round(Number(s.price)), inStock: !!s.inStock } : t;
   });
+
+  const unpriced = options.find((o) => o.inStock && !(o.price > 0));
+  if (unpriced) {
+    return { ok: false, error: `${unpriced.label.en} price: enter a price above Rs. 0, or switch that option off` };
+  }
 
   const now = new Date().toISOString();
   const candidate: Product = {

@@ -15,6 +15,7 @@ vi.mock("@/app/admin/actions", () => ({
   sendTestAlert: vi.fn(async () => ({ ok: true })),
   saveProduct: vi.fn(),
   deleteProduct: vi.fn(),
+  sessionActive: vi.fn(async () => true),
   login: vi.fn(),
   logout: vi.fn(),
 }));
@@ -64,6 +65,21 @@ describe("ProductsList", () => {
     await userEvent.click(sw);
     await waitFor(() => expect(sw).toBeChecked());
     expect(screen.getByRole("alert")).toHaveTextContent(/couldn't save/i);
+  });
+  it("an expired session says so with a login link (message survives)", async () => {
+    vi.mocked(actions.toggleStock).mockRejectedValueOnce(new Error("Unauthorized"));
+    render(<ProductsList products={[monstera]} />);
+    await userEvent.click(screen.getByRole("switch", { name: "Monstera Deliciosa — Big pot in stock" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/your session expired/i);
+    expect(within(alert).getByRole("link", { name: /log in again/i })).toHaveAttribute("href", "/admin/login");
+  });
+  it("an expired session is recognised even when production strips the error message", async () => {
+    vi.mocked(actions.toggleStock).mockRejectedValueOnce(new Error("An error occurred in the Server Components render."));
+    vi.mocked(actions.sessionActive).mockResolvedValueOnce(false);
+    render(<ProductsList products={[monstera]} />);
+    await userEvent.click(screen.getByRole("switch", { name: "Monstera Deliciosa — Big pot in stock" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/your session expired/i);
   });
   it("filters by search, category and reference prices only", async () => {
     render(<ProductsList products={[monstera, rose]} />);

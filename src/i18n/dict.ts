@@ -21,7 +21,6 @@ const en = {
   "opt.bag-small": "Small grow bag",
   "opt.bag-big-7in": "Big grow bag (7 inch)",
   "opt.choose": "Choose a size",
-  "opt.referencePrice": "Reference price — we'll confirm",
 
   "cart.title": "Your cart",
   "cart.empty": "Your cart is empty.",
@@ -363,7 +362,6 @@ const ne: Record<DictKey, string> = {
   "opt.bag-small": "सानो प्लास्टिक झोला",
   "opt.bag-big-7in": "ठूलो प्लास्टिक झोला (७ इन्च)",
   "opt.choose": "साइज छान्नुहोस्",
-  "opt.referencePrice": "सन्दर्भ मूल्य — हामी पुष्टि गर्नेछौं",
 
   "cart.title": "तपाईंको कार्ट",
   "cart.empty": "तपाईंको कार्ट खाली छ।",

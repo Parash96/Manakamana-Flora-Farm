@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Settings } from "@/data/types";
 import { saveSettings, sendTestAlert } from "../actions";
 import type { SettingsInput } from "../_lib/types";
+import { explainFailure } from "../_lib/failure";
 import { Field } from "./Field";
 import { Switch } from "./Switch";
 import { btnGhost, btnPrimary, card, errorText, okText } from "./ui";
@@ -26,8 +27,8 @@ export function SettingsForm({ settings, telegramConfigured }: { settings: Setti
     testimonials: settings.testimonials.map(({ name, text }) => ({ name, text })),
   });
   const [saving, setSaving] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-  const [alertState, setAlertState] = useState<{ ok: boolean; text: string } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; text: ReactNode } | null>(null);
+  const [alertState, setAlertState] = useState<{ ok: boolean; text: ReactNode } | null>(null);
   const set = <K extends keyof SettingsInput>(k: K, v: SettingsInput[K]) => setS((p) => ({ ...p, [k]: v }));
 
   async function save(e: React.FormEvent) {
@@ -38,8 +39,8 @@ export function SettingsForm({ settings, telegramConfigured }: { settings: Setti
       const r = await saveSettings(s);
       setResult(r.ok ? { ok: true, text: "Settings saved." } : { ok: false, text: r.error });
       if (r.ok) router.refresh();
-    } catch {
-      setResult({ ok: false, text: "Couldn't save. Check your connection and try again." });
+    } catch (e) {
+      setResult({ ok: false, text: await explainFailure(e, "Couldn't save. Check your connection and try again.") });
     } finally {
       setSaving(false);
     }
@@ -50,8 +51,8 @@ export function SettingsForm({ settings, telegramConfigured }: { settings: Setti
     try {
       const r = await sendTestAlert();
       setAlertState(r.ok ? { ok: true, text: "Test alert sent. Check Telegram." } : { ok: false, text: r.error });
-    } catch {
-      setAlertState({ ok: false, text: "Couldn't send the test alert." });
+    } catch (e) {
+      setAlertState({ ok: false, text: await explainFailure(e, "Couldn't send the test alert.") });
     }
   }
 

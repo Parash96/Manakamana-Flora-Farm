@@ -103,6 +103,13 @@ describe("POST /api/leads", () => {
   });
 });
 
+describe("POST /api/leads quota", () => {
+  it("a 422 does not consume rate-limit quota", async () => {
+    for (let i = 0; i < 12; i++) expect((await POST(post("/api/leads", lead({ phone: "" })))).status).toBe(422);
+    for (let i = 0; i < 10; i++) expect((await POST(post("/api/leads", lead()))).status).toBe(201);
+  });
+});
+
 describe("GET /api/health", () => {
   it("200 ok", async () => {
     const res = await GET();

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { CATEGORIES, type Product } from "@/data/types";
 import { formatNpr } from "@/lib/money";
 import { StockSwitch } from "./StockSwitch";
@@ -19,7 +19,7 @@ export function ProductsList({ products, initialRefOnly = false }: { products: P
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
   const [refOnly, setRefOnly] = useState(initialRefOnly);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReactNode>(null);
 
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();

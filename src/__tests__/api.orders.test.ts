@@ -167,6 +167,12 @@ describe("POST /api/orders", () => {
     expect((await POST(post("/api/orders", body(), "5.5.5.5"))).status).toBe(201);
   });
 
+  it("a 422 does not consume rate-limit quota", async () => {
+    for (let i = 0; i < 8; i++) expect((await POST(post("/api/orders", body({}, { name: "" })))).status).toBe(422);
+    for (let i = 0; i < 5; i++) expect((await POST(post("/api/orders", body()))).status).toBe(201);
+    expect((await POST(post("/api/orders", body()))).status).toBe(429);
+  });
+
   it("still returns 201 with telegramSent=false when Telegram fails or throws", async () => {
     tg.mockResolvedValueOnce({ ok: false });
     expect((await POST(post("/api/orders", body()))).status).toBe(201);

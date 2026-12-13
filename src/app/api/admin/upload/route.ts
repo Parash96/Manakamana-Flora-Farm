@@ -11,7 +11,7 @@ export async function POST(req: Request): Promise<Response> {
     return json({ error: "Unauthorized" }, 401);
   }
   const declared = Number(req.headers.get("content-length"));
-  if (declared > MAX_UPLOAD_BYTES + 64 * 1024) return json({ error: "Image is larger than 8 MB" }, 413);
+  if (declared > MAX_UPLOAD_BYTES + 64 * 1024) return json({ error: "Image is larger than 4 MB" }, 413);
 
   let form: FormData;
   try {
@@ -22,7 +22,7 @@ export async function POST(req: Request): Promise<Response> {
   const file = form.get("file");
   const slug = String(form.get("slug") ?? "");
   if (!(file instanceof File) || file.size === 0) return json({ error: "Choose an image" }, 400);
-  if (file.size > MAX_UPLOAD_BYTES) return json({ error: "Image is larger than 8 MB" }, 413);
+  if (file.size > MAX_UPLOAD_BYTES) return json({ error: "Image is larger than 4 MB" }, 413);
 
   try {
     const saved = await saveImage(Buffer.from(await file.arrayBuffer()), slug);

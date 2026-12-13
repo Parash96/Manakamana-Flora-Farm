@@ -45,6 +45,9 @@ const g = globalThis as unknown as { __mffStore?: DataStore };
 /** Server-only. DATA_STORE=local|supabase (default local). */
 export function getStore(): DataStore {
   if (!g.__mffStore) {
+    if (process.env.VERCEL && process.env.DATA_STORE !== "supabase") {
+      throw new Error("DATA_STORE=supabase is required on Vercel (the local store would lose every order). Set it in the project's environment variables.");
+    }
     g.__mffStore = process.env.DATA_STORE === "supabase" ? createSupabaseStore() : new LocalStore();
   }
   return g.__mffStore;

@@ -87,3 +87,28 @@ export const TikTokGlyph = (p: P) => (
 export const LeafPlaceholder = (p: P) => (
   <svg {...base(p)} strokeWidth={1.2}><path d="M12 3c6 3 8 8 5.5 13-1.3 2.5-3.5 4-5.5 4s-4.2-1.5-5.5-4C4 11 6 6 12 3Z" /><path d="M12 20V9" /></svg>
 );
+
+export const SunIcon = (p: P) => (
+  <svg {...base(p)}><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></svg>
+);
+export const DropIcon = (p: P) => (
+  <svg {...base(p)}><path d="M12 3.5s6 6.2 6 10.5a6 6 0 0 1-12 0c0-4.3 6-10.5 6-10.5Z" /></svg>
+);
+export const CalendarIcon = (p: P) => (
+  <svg {...base(p)}><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></svg>
+);
+export const RulerIcon = (p: P) => (
+  <svg {...base(p)}><path d="M12 3v18M8.5 6.5 12 3l3.5 3.5M8.5 17.5 12 21l3.5-3.5" /></svg>
+);
+export const ChatIcon = (p: P) => (
+  <svg {...base(p)}><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" /></svg>
+);
+export const ZoomIcon = (p: P) => (
+  <svg {...base(p)}><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2M11 8.5v5M8.5 11h5" /></svg>
+);
+export const ChevronLeft = (p: P) => (
+  <svg {...base(p)}><path d="m15 5-7 7 7 7" /></svg>
+);
+export const ChevronRight = (p: P) => (
+  <svg {...base(p)}><path d="m9 5 7 7-7 7" /></svg>
+);

@@ -97,6 +97,8 @@ describe("toggleStock", () => {
     expect(p.inStock).toBe(true);
     const paths = reval.mock.calls.map((c) => c[0]);
     expect(paths).toEqual(expect.arrayContaining(["/en/plants/rose", "/ne/plants/rose", "/en", "/ne", "/en/shop", "/ne/shop", "/en/shop/perennials", "/ne/shop/perennials"]));
+    // the [lang] root layout embeds the catalog (cart repricing, search index)
+    expect(reval).toHaveBeenCalledWith("/[lang]", "layout");
   });
   it("null optionKey flips whole-plant stock", async () => {
     await signIn();
@@ -194,7 +196,7 @@ describe("saveSettings", () => {
     await signIn();
     expect(await actions.saveSettings({ ...(await base()), whatsapp: "98-0106-9699" })).toEqual({ ok: true });
     expect((await ctx.store.getSettings()).whatsapp).toBe("9779801069699");
-    expect(reval).toHaveBeenCalledWith("/", "layout");
+    expect(reval).toHaveBeenCalledWith("/[lang]", "layout");
   });
   it("rejects an invalid number and keeps the old settings", async () => {
     await signIn();

@@ -17,9 +17,9 @@ export function revalidateProduct(slugs: string[], category?: string): void {
   }
 }
 
+/** Settings (WhatsApp, contacts, hours…) render in the public [lang] root layout. */
 export function revalidateSettings(): void {
   revalidatePath("/[lang]", "layout");
-  revalidatePath("/", "layout");
 }
 
 export function slugify(name: string): string {

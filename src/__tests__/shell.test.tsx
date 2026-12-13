@@ -1,6 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextRequest } from "next/server";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeProduct } from "./fixtures";
 import { defaultSettings } from "@/data/helpers";
@@ -178,5 +180,23 @@ describe("proxy routing", () => {
     expect(new URL(a.headers.get("location")!).pathname + new URL(a.headers.get("location")!).search).toBe("/shop?q=1");
     const b = await proxy(req("/en"));
     expect(new URL(b.headers.get("location")!).pathname).toBe("/");
+  });
+});
+
+describe("public route config", () => {
+  // Regression guard: `dynamicParams = false` anywhere in app/[lang] makes every child route
+  // 404 on params unknown at build time, so plants added in admin would 404 until a redeploy.
+  it("never sets dynamicParams = false under app/[lang]", () => {
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const f of readdirSync(dir)) {
+        const p = path.join(dir, f);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (/\.(t|j)sx?$/.test(f)) files.push(p);
+      }
+    };
+    walk(path.resolve(__dirname, "../app/[lang]"));
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) expect(readFileSync(f, "utf8"), f).not.toMatch(/export\s+const\s+dynamicParams\s*=\s*false/);
   });
 });

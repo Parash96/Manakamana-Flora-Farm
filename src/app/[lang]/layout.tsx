@@ -16,8 +16,8 @@ import { Cursor } from "@/motion/Cursor";
 import { PageTransition } from "@/motion/PageTransition";
 import { Preloader, PRELOADER_SCRIPT } from "@/motion/Preloader";
 
-export const dynamicParams = false;
-
+// No `dynamicParams = false` here: it would make every child route 404 on unknown params, so a
+// plant added in admin after a build would 404 until a redeploy. Unknown languages hit notFound().
 export function generateStaticParams() {
   return [{ lang: "en" }, { lang: "ne" }];
 }

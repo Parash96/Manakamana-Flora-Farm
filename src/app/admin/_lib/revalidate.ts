@@ -5,6 +5,9 @@ const LANGS = ["en", "ne"] as const;
 
 /** Internal [lang] route paths (public URLs are rewritten later). */
 export function revalidateProduct(slugs: string[], category?: string): void {
+  // The [lang] root layout embeds the catalog (cart repricing, search index), so every public
+  // page depends on product data.
+  revalidatePath("/[lang]", "layout");
   for (const lang of LANGS) {
     for (const slug of new Set(slugs)) revalidatePath(`/${lang}/plants/${slug}`);
     revalidatePath(`/${lang}`);
@@ -15,6 +18,7 @@ export function revalidateProduct(slugs: string[], category?: string): void {
 }
 
 export function revalidateSettings(): void {
+  revalidatePath("/[lang]", "layout");
   revalidatePath("/", "layout");
 }
 

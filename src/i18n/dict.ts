@@ -77,6 +77,50 @@ const en = {
   "common.save": "Save",
   "common.cancel": "Cancel",
   "common.close": "Close",
+
+  "a11y.skip": "Skip to content",
+  "nav.main": "Main",
+  "nav.categories": "Categories",
+  "nav.wishlist": "Wishlist",
+  "nav.wishlistCount": "Wishlist, {n} saved",
+  "nav.cartCount": "Cart, {n} items",
+  "nav.closeMenu": "Close menu",
+  "nav.switchLang": "Read this page in Nepali",
+
+  "search.placeholder": "Search rose, गुलाफ, Ficus…",
+  "search.seeAll": "See all results for “{q}”",
+  "search.suggestions": "Suggestions",
+
+  "card.outOfStockSuffix": "(out of stock)",
+  "card.cursorView": "View",
+  "card.cursorAdd": "Add",
+
+  "wishlist.add": "Save {name} to wishlist",
+  "wishlist.remove": "Remove {name} from wishlist",
+
+  "cart.increase": "Increase quantity of {name}",
+  "cart.decrease": "Decrease quantity of {name}",
+  "cart.removeItem": "Remove {name}",
+  "cart.close": "Close cart",
+  "cart.view": "View cart",
+  "cart.oneItem": "1 item",
+  "cart.noticePrice": "The price of {name} has changed.",
+  "cart.noticeOut": "{name} ({option}) is out of stock and was removed.",
+  "cart.noticeRemoved": "An item is no longer available and was removed.",
+
+  "wa.chat": "Chat on WhatsApp",
+
+  "footer.tagline": "A plant nursery in Hattigauda, Kathmandu.",
+  "footer.quickLinks": "Quick links",
+  "footer.phone": "Phone",
+  "footer.email": "Email",
+  "footer.address": "Address",
+
+  "home.featured": "Featured plants",
+
+  "notFound.title": "Page not found",
+  "notFound.body": "We couldn't find that page. It may have moved, or the link may be mistyped.",
+  "notFound.cta": "Browse all plants",
 } as const;
 
 export type DictKey = keyof typeof en;
@@ -160,6 +204,50 @@ const ne: Record<DictKey, string> = {
   "common.save": "सुरक्षित गर्नुहोस्",
   "common.cancel": "रद्द गर्नुहोस्",
   "common.close": "बन्द गर्नुहोस्",
+
+  "a11y.skip": "सामग्रीमा जानुहोस्",
+  "nav.main": "मुख्य",
+  "nav.categories": "प्रकारहरू",
+  "nav.wishlist": "मनपर्ने सूची",
+  "nav.wishlistCount": "मनपर्ने सूची, {n} वटा सुरक्षित",
+  "nav.cartCount": "कार्ट, {n} वटा सामान",
+  "nav.closeMenu": "मेनु बन्द गर्नुहोस्",
+  "nav.switchLang": "यो पृष्ठ अङ्ग्रेजीमा हेर्नुहोस्",
+
+  "search.placeholder": "गुलाफ, सयपत्री, rose खोज्नुहोस्…",
+  "search.seeAll": "“{q}” का सबै नतिजा हेर्नुहोस्",
+  "search.suggestions": "सुझावहरू",
+
+  "card.outOfStockSuffix": "(स्टक सकियो)",
+  "card.cursorView": "हेर्नुहोस्",
+  "card.cursorAdd": "थप्नुहोस्",
+
+  "wishlist.add": "{name} मनपर्ने सूचीमा राख्नुहोस्",
+  "wishlist.remove": "{name} मनपर्ने सूचीबाट हटाउनुहोस्",
+
+  "cart.increase": "{name} को परिमाण बढाउनुहोस्",
+  "cart.decrease": "{name} को परिमाण घटाउनुहोस्",
+  "cart.removeItem": "{name} हटाउनुहोस्",
+  "cart.close": "कार्ट बन्द गर्नुहोस्",
+  "cart.view": "कार्ट हेर्नुहोस्",
+  "cart.oneItem": "१ वटा सामान",
+  "cart.noticePrice": "{name} को मूल्य परिवर्तन भएको छ।",
+  "cart.noticeOut": "{name} ({option}) स्टकमा छैन, त्यसैले हटाइयो।",
+  "cart.noticeRemoved": "एउटा सामान अब उपलब्ध छैन, त्यसैले हटाइयो।",
+
+  "wa.chat": "व्हाट्सएपमा कुरा गर्नुहोस्",
+
+  "footer.tagline": "हात्तीगौंडा, काठमाडौंको बिरुवा नर्सरी।",
+  "footer.quickLinks": "छिटो लिङ्कहरू",
+  "footer.phone": "फोन",
+  "footer.email": "इमेल",
+  "footer.address": "ठेगाना",
+
+  "home.featured": "छानिएका बिरुवा",
+
+  "notFound.title": "पृष्ठ भेटिएन",
+  "notFound.body": "त्यो पृष्ठ भेटिएन। यो सरेको हुन सक्छ, वा लिङ्क गलत टाइप भएको हुन सक्छ।",
+  "notFound.cta": "सबै बिरुवा हेर्नुहोस्",
 };
 
 export const dict = { en, ne } as const;

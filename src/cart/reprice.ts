@@ -3,9 +3,12 @@ import type { CartLine } from "./cartStore";
 
 export type RepriceNotice = { productId: string; optionKey: string; kind: "price" | "out-of-stock" | "removed" };
 
+/** Only id, whole-plant stock and options are read, so compact catalog entries work too. */
+export type PricedProduct = Pick<Product, "id" | "inStock" | "options">;
+
 export function reprice(
   lines: CartLine[],
-  products: Product[],
+  products: PricedProduct[],
 ): { lines: CartLine[]; notices: RepriceNotice[]; subtotal: number } {
   const byId = new Map(products.map((p) => [p.id, p]));
   const out: CartLine[] = [];

@@ -57,3 +57,322 @@ body {
 h1, h2, h3 {
   font-family: var(--font-heading);
 }
+
+/* ---------------------------------------------------------------------------
+   Shell + motion layer (Task 7)
+   --------------------------------------------------------------------------- */
+
+:root {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@layer base {
+  html:lang(ne) body {
+    font-family: "Mukta", var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-leaf);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-leaf);
+    color: var(--color-base);
+  }
+}
+
+/* Letter-spacing breaks Devanagari conjuncts: tracked labels drop it on Nepali pages. */
+html:lang(ne) .tracking-ne-safe {
+  letter-spacing: normal;
+}
+
+/* Scroll lock while a modal (drawer, menu) is open. */
+html.mff-lock,
+html.mff-lock body {
+  overflow: hidden;
+}
+
+/* Lenis recommended base styles. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+/* Drawn underline on hover. */
+.mff-underline::after {
+  content: "";
+  position: absolute;
+  left: 0.25rem;
+  right: 0.25rem;
+  bottom: 0.55rem;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.35s var(--ease-out-expo);
+}
+.mff-underline:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Cart drawer. */
+.mff-drawer {
+  visibility: hidden;
+  transition: visibility 0s linear 0.5s;
+}
+.mff-drawer[data-open="true"] {
+  visibility: visible;
+  transition: none;
+}
+.mff-drawer-backdrop {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.mff-drawer[data-open="true"] .mff-drawer-backdrop {
+  opacity: 1;
+}
+.mff-drawer-panel {
+  transform: translateX(102%);
+  transition: transform 0.5s var(--ease-out-expo);
+}
+.mff-drawer[data-open="true"] .mff-drawer-panel {
+  transform: none;
+}
+
+/* Mobile menu entrance. */
+.mff-menu {
+  animation: mff-menu-in 0.45s var(--ease-out-expo) both;
+}
+.mff-menu .mff-menu-item {
+  animation: mff-rise 0.6s var(--ease-out-expo) both;
+}
+.mff-menu li:nth-child(2) .mff-menu-item { animation-delay: 0.04s; }
+.mff-menu li:nth-child(3) .mff-menu-item { animation-delay: 0.08s; }
+.mff-menu li:nth-child(4) .mff-menu-item { animation-delay: 0.12s; }
+.mff-menu li:nth-child(5) .mff-menu-item { animation-delay: 0.16s; }
+@keyframes mff-menu-in {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes mff-rise {
+  from { transform: translateY(18px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* Fly-to-cart seed and badge bounce. */
+.mff-fly-dot {
+  position: fixed;
+  z-index: 120;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-terracotta);
+  box-shadow: 0 0 0 4px rgb(201 115 74 / 0.25);
+  pointer-events: none;
+}
+.mff-bump {
+  animation: mff-bump 0.5s var(--ease-out-expo);
+}
+@keyframes mff-bump {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.45); }
+  60% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+.mff-heart-pop {
+  animation: mff-heart 0.45s var(--ease-out-expo);
+}
+@keyframes mff-heart {
+  0% { transform: scale(0.6); }
+  45% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+/* Split-line heading mask (GSAP SplitText adds these). */
+.mff-line {
+  padding-bottom: 0.08em;
+}
+
+/* Page transition panel: starts off-screen left, covers, exits right. */
+.mff-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background: var(--color-leaf);
+  transform: translateX(-101%);
+}
+.mff-wipe[data-state="cover"] {
+  transform: translateX(0);
+  transition: transform 0.24s var(--ease-in-out);
+}
+.mff-wipe[data-state="reveal"] {
+  transform: translateX(101%);
+  transition: transform 0.3s var(--ease-in-out);
+}
+
+/* Custom cursor (fine pointers only; the component never mounts otherwise). */
+html.mff-has-cursor[data-cursor-visible="1"],
+html.mff-has-cursor[data-cursor-visible="1"] * {
+  cursor: none;
+}
+html.mff-has-cursor input,
+html.mff-has-cursor textarea,
+html.mff-has-cursor select,
+html.mff-has-cursor [contenteditable] {
+  cursor: auto !important;
+}
+.mff-cursor {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+html[data-cursor-visible="1"] .mff-cursor {
+  opacity: 1;
+}
+.mff-cursor-dot,
+.mff-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  will-change: transform;
+}
+.mff-cursor-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--color-cream);
+  mix-blend-mode: difference;
+  transition: opacity 0.2s ease;
+}
+.mff-cursor-ring {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(244 241 232 / 0.55);
+  transition: width 0.35s var(--ease-out-expo), height 0.35s var(--ease-out-expo), background-color 0.3s ease,
+    border-color 0.3s ease, opacity 0.2s ease;
+}
+.mff-cursor-ring.is-down {
+  width: 26px;
+  height: 26px;
+}
+.mff-cursor-ring[data-state="hover"] {
+  width: 52px;
+  height: 52px;
+  border-color: var(--color-leaf);
+}
+.mff-cursor-ring[data-state="label"] {
+  width: 84px;
+  height: 84px;
+  background: var(--color-leaf);
+  border-color: var(--color-leaf);
+}
+.mff-cursor-ring[data-state="hidden"],
+.mff-cursor-dot[data-state="hidden"],
+.mff-cursor-dot[data-state="label"] {
+  opacity: 0;
+}
+.mff-cursor-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-base);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.mff-cursor-ring[data-state="label"] .mff-cursor-label {
+  opacity: 1;
+}
+
+/* Preloader: shown only while <html data-preload> (first visit per session, set inline in <head>). */
+.mff-preloader {
+  display: none;
+}
+html[data-preload] .mff-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: rgb(15 26 20 / 0.78);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: mff-pre-out 0.4s ease 1.15s forwards;
+}
+@keyframes mff-pre-out {
+  to { opacity: 0; }
+}
+.mff-pre-soil { fill: rgb(244 241 232 / 0.12); }
+.mff-pre-half { fill: var(--color-terracotta); }
+.mff-pre-half-l { transform-origin: 60px 122px; animation: mff-split-l 0.55s var(--ease-out-expo) 0.1s both; }
+.mff-pre-half-r { transform-origin: 60px 122px; animation: mff-split-r 0.55s var(--ease-out-expo) 0.1s both; }
+@keyframes mff-split-l { to { transform: translateX(-5px) rotate(-24deg); } }
+@keyframes mff-split-r { to { transform: translateX(5px) rotate(24deg); } }
+.mff-pre-stem {
+  fill: none;
+  stroke: var(--color-leaf);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 90;
+  stroke-dashoffset: 90;
+  animation: mff-draw 0.7s var(--ease-in-out) 0.35s forwards;
+}
+@keyframes mff-draw { to { stroke-dashoffset: 0; } }
+.mff-pre-leaf { fill: var(--color-leaf); transform: scale(0); }
+.mff-pre-leaf-l { transform-origin: 59px 74px; animation: mff-unfurl 0.45s var(--ease-out-expo) 0.75s forwards; }
+.mff-pre-leaf-r { transform-origin: 61px 64px; animation: mff-unfurl 0.45s var(--ease-out-expo) 0.9s forwards; }
+@keyframes mff-unfurl {
+  from { transform: scale(0) rotate(-30deg); }
+  to { transform: scale(1) rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-preload] .mff-preloader,
+  .mff-wipe,
+  .mff-cursor {
+    display: none;
+  }
+  .mff-drawer-panel,
+  .mff-drawer-backdrop {
+    transition: opacity 0.2s ease;
+  }
+  .mff-drawer-panel {
+    transform: none;
+    opacity: 0;
+  }
+  .mff-drawer[data-open="true"] .mff-drawer-panel {
+    opacity: 1;
+  }
+  .mff-menu,
+  .mff-menu .mff-menu-item {
+    animation: mff-fade 0.2s ease both;
+  }
+  .mff-bump,
+  .mff-heart-pop {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}
+@keyframes mff-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

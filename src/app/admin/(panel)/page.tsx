@@ -1,12 +1,21 @@
 import Link from "next/link";
 import { getStore } from "@/data/store";
 import { launchChecklist } from "../_lib/checklist";
+import { parsePeriod, rankSales } from "../_lib/salesRanking";
 import { Checklist } from "../_components/Checklist";
+import { SalesCard } from "../_components/SalesCard";
 import { card } from "../_components/ui";
 
 export const dynamic = "force-dynamic";
 
-export default async function Dashboard() {
+const PERIODS = [
+  { key: "30d", label: "Last 30 days", href: "/admin" },
+  { key: "all", label: "All time", href: "/admin?period=all" },
+] as const;
+
+/** Admin home: stat tiles, best and lowest sellers (last 30 days or all time), launch checklist. */
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ period?: string | string[] }> }) {
+  const period = parsePeriod((await searchParams).period);
   const store = getStore();
   const [products, orders, leads, settings] = await Promise.all([
     store.listProducts(),
@@ -19,6 +28,7 @@ export default async function Dashboard() {
   const optionsOut = products.reduce((n, p) => n + p.options.filter((o) => !o.inStock).length, 0);
   const telegramConfigured = !!process.env.TELEGRAM_BOT_TOKEN && !!process.env.TELEGRAM_CHAT_ID;
   const items = launchChecklist({ settings, telegramConfigured, referenceCount });
+  const { best, lowest } = rankSales(orders, products, { now: new Date(), period });
 
   const stats = [
     { label: "New orders", value: orders.filter((o) => o.status === "new").length, href: "/admin/orders" },
@@ -41,6 +51,28 @@ export default async function Dashboard() {
           </li>
         ))}
       </ul>
+
+      <div className="space-y-3">
+        <nav aria-label="Sales period" className="inline-flex rounded-xl border border-base/15 bg-white p-1">
+          {PERIODS.map((p) => (
+            <Link
+              key={p.key}
+              href={p.href}
+              aria-current={period === p.key ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-medium ${
+                period === p.key ? "bg-base text-cream" : "text-base/80 hover:bg-base/5"
+              }`}
+            >
+              {p.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="grid gap-3 md:grid-cols-2">
+          <SalesCard id="best-sellers" title="Best sellers" rows={best} empty="No sales yet — this fills in once orders come in." />
+          <SalesCard id="lowest-sellers" title="Lowest sellers" rows={lowest} empty="No products in stock." />
+        </div>
+      </div>
+
       <Checklist items={items} />
     </div>
   );

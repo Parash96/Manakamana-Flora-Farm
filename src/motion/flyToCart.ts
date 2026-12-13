@@ -8,14 +8,15 @@ function bump(): void {
 
 /**
  * "Added to cart" micro-interaction: a small terracotta seed arcs from the button to the
- * visible cart badge ([data-cart-target]), then the badge bounces. Resolves when done.
+ * visible cart target — the floating cart bar when it shows ([data-cart-target="bar"]), else
+ * the header badge ([data-cart-target]) — then the target bounces. Resolves when done.
  * Under reduced motion (or without WAAPI) it only bumps the badge.
  */
 export function flyToCart(from: Element | null | undefined): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
-  const target = Array.from(document.querySelectorAll<HTMLElement>("[data-cart-target]")).find(
-    (el) => el.getBoundingClientRect().width > 0,
-  );
+  const visible = (el: HTMLElement) => el.getBoundingClientRect().width > 0;
+  const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-cart-target]"));
+  const target = targets.find((el) => el.dataset.cartTarget === "bar" && visible(el)) ?? targets.find(visible);
   if (!from || !target || reducedMotion() || typeof HTMLElement.prototype.animate !== "function") {
     bump();
     return Promise.resolve();

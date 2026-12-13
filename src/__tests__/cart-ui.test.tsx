@@ -42,7 +42,10 @@ function Shell({ products, lang = "en" as const }: { products: Product[]; lang?:
   );
 }
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear(); // "drawer dismissed" is per session
+});
 
 describe("product card", () => {
   it("defaults to the small grow bag and shows its price", () => {

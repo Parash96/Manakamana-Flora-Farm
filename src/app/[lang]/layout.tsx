@@ -11,6 +11,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ChatWidget } from "@/chat/ChatWidget";
 import { CartDrawer } from "@/components/CartDrawer";
+import { CartBar } from "@/components/CartBar";
 import { StickyWhatsApp } from "@/components/StickyWhatsApp";
 import { SmoothScroll } from "@/motion/Lenis";
 import { Cursor } from "@/motion/Cursor";
@@ -84,6 +85,7 @@ export default async function PublicLayout({ children, params }: LayoutProps<"/[
           </main>
           <Footer lang={lang} settings={settings} />
           <CartDrawer lang={lang} />
+          <CartBar lang={lang} />
           <ChatWidget lang={lang} settings={chatSettings} catalog={catalog} searchIndex={searchIndex} />
           <StickyWhatsApp whatsapp={settings.whatsapp} lang={lang} />
         </ShopProviders>

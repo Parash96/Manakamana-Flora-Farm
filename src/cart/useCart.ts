@@ -8,12 +8,16 @@ import { flyToCart } from "@/motion/flyToCart";
 import { reducedMotion } from "@/motion/prefs";
 import { cartStore, type CartLine } from "./cartStore";
 import { reprice, type RepriceNotice } from "./reprice";
+import { addOpensDrawer, DISMISSED_KEY, readFlag, writeFlag } from "./cartBar";
 
 export type CartProduct = Pick<Product, "id" | "slug" | "options">;
 
 export interface CartApi {
   lines: CartLine[];
-  /** Adds (or increases) a line at the option's current price and opens the drawer. */
+  /**
+   * Adds (or increases) a line at the option's current price. The drawer opens for adds until
+   * the shopper has closed it once this session; after that the cart bar takes the adds.
+   */
   add(product: CartProduct, optionKey: string, qty?: number, opts?: { from?: Element | null; openDrawer?: boolean }): void;
   setQty(productId: string, optionKey: string, qty: number): void;
   remove(productId: string, optionKey: string): void;
@@ -30,7 +34,10 @@ export interface CartApi {
   dismissNotices(): void;
   isOpen: boolean;
   open(): void;
+  /** Closes the drawer (X, Escape, backdrop, a link inside): later adds go to the cart bar. */
   close(): void;
+  /** The last add (for the cart bar's "+ Rose added"); `at` changes on every add. */
+  lastAdded: { productId: string; at: number } | null;
   /** Compact product data by id (names, photos, options) for rendering lines. */
   catalog: Map<string, CatalogEntry>;
   lang: Lang;
@@ -47,6 +54,7 @@ export function CartProvider({ catalog, lang, children }: { catalog: CatalogEntr
   const [notices, setNotices] = useState<RepriceNotice[]>([]);
   const [isOpen, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const [lastAdded, setLastAdded] = useState<CartApi["lastAdded"]>(null);
   const opener = useRef<HTMLElement | null>(null);
   const byId = useMemo(() => new Map(catalog.map((c) => [c.id, c])), [catalog]);
 
@@ -85,9 +93,13 @@ export function CartProvider({ catalog, lang, children }: { catalog: CatalogEntr
 
   const close = useCallback(() => {
     setOpen(false);
+    writeFlag(DISMISSED_KEY, true);
     const el = opener.current;
     opener.current = null;
-    if (el && el.isConnected) el.focus({ preventScroll: true });
+    if (!el || !el.isConnected) return;
+    el.focus({ preventScroll: true });
+    // The opener may be hidden until the drawer has closed (the cart bar): retry after the render.
+    if (document.activeElement !== el) requestAnimationFrame(() => el.isConnected && el.focus({ preventScroll: true }));
   }, []);
 
   const add = useCallback<CartApi["add"]>(
@@ -99,7 +111,8 @@ export function CartProvider({ catalog, lang, children }: { catalog: CatalogEntr
         cartStore.save(next);
         return next;
       });
-      if (opts.openDrawer === false) {
+      setLastAdded({ productId: product.id, at: Date.now() });
+      if (!addOpensDrawer(readFlag(DISMISSED_KEY), opts.openDrawer)) {
         void flyToCart(opts.from);
         return;
       }
@@ -138,11 +151,12 @@ export function CartProvider({ catalog, lang, children }: { catalog: CatalogEntr
       isOpen,
       open,
       close,
+      lastAdded,
       catalog: byId,
       lang,
       ready,
     }),
-    [lines, add, commit, notices, isOpen, open, close, byId, lang, ready],
+    [lines, add, commit, notices, isOpen, open, close, lastAdded, byId, lang, ready],
   );
 
   return createElement(CartContext.Provider, { value: api }, children);

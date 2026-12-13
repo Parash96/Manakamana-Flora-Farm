@@ -273,6 +273,21 @@ describe("checkout form", () => {
     expect(screen.queryByRole("link", { name: /send order on whatsapp/i })).toBeNull();
   });
 
+  it("a 422 with no field error (e.g. lines) still gets the not-confirmed WhatsApp fallback", async () => {
+    seedCart();
+    const user = userEvent.setup();
+    vi.stubGlobal("fetch", respond(422, { errors: { lines: "Your cart is empty" } }));
+    render(<Checkout />);
+    await screen.findByLabelText(/full name/i);
+    await fillValid(user);
+    await user.click(screen.getByRole("button", { name: /place order/i }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/NOT confirmed/i);
+    expect(screen.getByRole("link", { name: /send order on whatsapp/i }).getAttribute("href")).toContain(encodeURIComponent("Not recorded online"));
+    expect(cartStore.load()).toHaveLength(2);
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("429 shows the too-many-orders message", async () => {
     seedCart();
     const user = userEvent.setup();

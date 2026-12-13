@@ -12,9 +12,15 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/order/[id]
 export default async function OrderPage({ params }: PageProps<"/[lang]/order/[id]">) {
   const { lang, id } = await params;
   if (!isLang(lang)) notFound();
+  let orderId = id;
+  try {
+    orderId = decodeURIComponent(id);
+  } catch {
+    /* malformed % escape: keep the raw id; it will not match a server id and shows "can't confirm" */
+  }
   return (
     <div className="mx-auto max-w-[90rem] px-5 pt-10 pb-24 md:px-8 md:pt-16">
-      <OrderThanks lang={lang} id={decodeURIComponent(id)} />
+      <OrderThanks lang={lang} id={orderId} />
     </div>
   );
 }

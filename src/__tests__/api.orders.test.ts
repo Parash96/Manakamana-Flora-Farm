@@ -82,6 +82,27 @@ describe("POST /api/orders", () => {
     expect(await ctx.store.listOrders()).toHaveLength(0);
   });
 
+  it("409 returns the re-priced lines: server price, out-of-stock line omitted, extra fields stripped", async () => {
+    const res = await POST(
+      post(
+        "/api/orders",
+        body({}, {}, [
+          { productId: "p1", slug: "rose", optionKey: "pot-big", qty: 2, unitPrice: 9999, foo: "bar" },
+          { productId: "p2", slug: "tulip", optionKey: "pot-big", qty: 1, unitPrice: 200 },
+          { productId: "p2", slug: "tulip", optionKey: "bag-small", qty: 1, unitPrice: 200 },
+        ]),
+      ),
+    );
+    expect(res.status).toBe(409);
+    const j = await res.json();
+    expect(j.lines).toEqual([
+      { productId: "p1", slug: "rose", optionKey: "pot-big", qty: 2, unitPrice: 100 },
+      { productId: "p2", slug: "tulip", optionKey: "bag-small", qty: 1, unitPrice: 200 },
+    ]);
+    expect(j.lines[0]).not.toHaveProperty("foo");
+    expect(j.notices.map((n: { kind: string }) => n.kind).sort()).toEqual(["out-of-stock", "price"]);
+  });
+
   it("422 for missing phone", async () => {
     const res = await POST(post("/api/orders", body({}, { phone: "" })));
     expect(res.status).toBe(422);

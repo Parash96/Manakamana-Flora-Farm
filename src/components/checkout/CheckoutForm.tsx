@@ -58,8 +58,7 @@ function validate(values: Values, lang: Lang) {
 type Problem =
   | { kind: "failed"; waHref: string | null }
   | { kind: "too-many" }
-  | { kind: "changed" }
-  | { kind: "generic" };
+  | { kind: "changed" };
 
 const inputClass =
   "h-12 w-full rounded-xl border bg-cream/[0.06] px-4 text-base text-cream outline-none transition-colors placeholder:text-cream/40 hover:border-cream/50 focus-visible:border-leaf aria-[invalid=true]:border-terracotta";
@@ -92,6 +91,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
   const [errors, setErrors] = useState<Errors>({});
   const [hp, setHp] = useState("");
   const [sending, setSending] = useState(false);
+  const [placed, setPlaced] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [notices, setNotices] = useState<RepriceNotice[]>([]);
   const [removed, setRemoved] = useState<CartLine[]>([]);
@@ -214,6 +214,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
         if (wa) win.go(wa);
         else win.close();
       }
+      setPlaced(true); // keeps the empty-cart state from flashing while we leave
       clear();
       router.push(localePath(lang, `/order/${body.id}`));
       return; // stay "sending" while we leave the page
@@ -230,7 +231,8 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
         setSending(false);
         return;
       }
-      return fail({ kind: "generic" });
+      // 422 with nothing we can show on a field (e.g. `lines`): still not saved, so offer the fallback.
+      return fail({ kind: "failed", waHref: offlineLink(v.data) });
     }
     if (res.status === 409 && Array.isArray(body.notices)) {
       const list = body.notices as RepriceNotice[];
@@ -247,7 +249,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
     return fail({ kind: "failed", waHref: v.ok ? offlineLink(v.data) : null });
   }
 
-  if (!ready) return <div className="min-h-64" aria-busy="true" />;
+  if (!ready || placed) return <div className="min-h-64" aria-busy="true" />;
 
   if (lines.length === 0 && removed.length === 0) {
     return (
@@ -281,7 +283,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
       if (problem.waHref) return t("checkout.notConfirmedBody", lang);
       return phone ? t("checkout.notConfirmedPhone", lang, { phone }) : t("checkout.notConfirmedNoContact", lang);
     }
-    return t("checkout.error", lang);
+    return "";
   })();
 
   return (

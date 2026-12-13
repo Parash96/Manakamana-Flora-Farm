@@ -4,7 +4,7 @@ import { defaultSettings } from "@/data/helpers";
 import { PLANT_OPTIONS } from "@/data/types";
 import { buildSearchIndex } from "@/search/index";
 import { toCatalog } from "@/shop/catalog";
-import { chatReducer, initialChatState, quickReplies, restoreChat, serializeChat, type ChatCtx, type ChatEvent, type ChatState } from "@/chat/machine";
+import { LEAD_BYTE_BUDGET, chatReducer, initialChatState, quickReplies, restoreChat, serializeChat, type ChatCtx, type ChatEvent, type ChatState } from "@/chat/machine";
 import { DEFAULT_FAQ } from "@/chat/faq";
 
 const monstera = makeProduct({
@@ -179,5 +179,22 @@ describe("chat machine", () => {
     for (const bad of [null, "{nope", JSON.stringify({ v: 2, state: s }), JSON.stringify({ v: 1, state: { v: 1, step: "zzz", messages: [], seq: 0 } })]) {
       expect(restoreChat(bad)).toEqual({ open: false, state: initialChatState });
     }
+  });
+
+  it("keeps the lead body under the byte budget by dropping the oldest transcript lines", () => {
+    const long = "नमस्ते बिरुवा बारे जान्न चाहन्छु ".repeat(60); // ~1.9k chars of Devanagari per line
+    let s = run([...open, { type: "quick", id: "whatsapp" }]);
+    for (let i = 0; i < 60; i++) s = run([{ type: "text", text: long.slice(0, 400) }], ctx(), { ...s, step: "topic" });
+    s = run([{ type: "quick", id: "whatsapp" }, { type: "text", text: "Sita" }, { type: "text", text: "9801234567" }], ctx(), s);
+    const lead = s.lead!;
+    expect(new TextEncoder().encode(JSON.stringify(lead)).length).toBeLessThanOrEqual(LEAD_BYTE_BUDGET);
+    expect(lead.transcript.length).toBeLessThan(s.messages.length);
+    expect(lead.transcript.at(-1)!.text).toBe(s.messages.at(-1)!.text); // newest kept
+  });
+
+  it("uses the server waUrl only when it is a wa.me link", () => {
+    const sending = run([...open, { type: "quick", id: "whatsapp" }, { type: "text", text: "Sita" }, { type: "text", text: "9801234567" }]);
+    const bad = run([{ type: "leadResult", ok: true, waUrl: "https://evil.example/x" }], ctx(), sending);
+    expect(lastBot(bad).links!.find((l) => l.kind === "whatsapp")!.href).toMatch(/^https:\/\/wa\.me\/9779801234567\?text=/);
   });
 });

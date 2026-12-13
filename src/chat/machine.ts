@@ -52,6 +52,8 @@ export interface ChatState {
   pendingPlant: { productId?: string; topic?: string } | null;
   /** Set when a valid phone arrives (D12); the widget POSTs it and answers with `leadResult`. */
   lead: LeadDraft | null;
+  /** POSTs started for the current lead; persisted so a reload mid-request resends at most once. */
+  leadAttempts: number;
   sent: boolean;
   /** WhatsApp link the server returned for the saved lead (null when none). */
   waUrl: string | null;
@@ -70,6 +72,7 @@ export type ChatEvent =
   | { type: "greeted" }
   | { type: "quick"; id: string }
   | { type: "text"; text: string }
+  | { type: "leadAttempt" }
   | { type: "leadResult"; ok: boolean; waUrl?: string | null };
 
 export const initialChatState: ChatState = {
@@ -85,6 +88,7 @@ export const initialChatState: ChatState = {
   choices: [],
   pendingPlant: null,
   lead: null,
+  leadAttempts: 0,
   sent: false,
   waUrl: null,
   openedAt: 0,
@@ -163,7 +167,8 @@ const nameOf = (p: CatalogEntry, lang: Lang) => (lang === "ne" && p.localName ? 
 function handoffLinks(c: ChatCtx, s: ChatState, responseWa: string | null | undefined, ok: boolean): ChatLink[] {
   const links: ChatLink[] = [];
   let wa: string | null = null;
-  if (ok) wa = responseWa || null;
+  const trusted = !!responseWa && responseWa.startsWith("https://wa.me/");
+  if (ok && (trusted || !responseWa)) wa = responseWa || null;
   else {
     const raw = c.settings.whatsapp.trim();
     const number = raw ? (toWhatsAppNumber(raw) ?? raw.replace(/\D/g, "")) : "";
@@ -233,9 +238,12 @@ function route(s: ChatState, text: string, c: ChatCtx): ChatState {
   return unknown(st, c);
 }
 
+/** Max UTF-8 size of the lead JSON; the API rejects bodies over 64 KB, leaving headroom for hp/elapsedMs. */
+export const LEAD_BYTE_BUDGET = 48 * 1024;
+
 function buildLead(s: ChatState, c: ChatCtx, phone: string): LeadDraft {
   const topic = s.topic || s.question.slice(0, 120);
-  return {
+  const lead: LeadDraft = {
     name: s.name,
     phone,
     ...(s.productId ? { productId: s.productId } : {}),
@@ -244,6 +252,10 @@ function buildLead(s: ChatState, c: ChatCtx, phone: string): LeadDraft {
     transcript: s.messages.slice(-100).map((m) => ({ role: m.role, text: m.text.slice(0, 2000) })),
     lang: c.lang,
   };
+  // Keep the whole body under the server's 64 KB cap (Devanagari is 3 bytes/char): drop the oldest lines first.
+  const bytes = (l: LeadDraft) => new TextEncoder().encode(JSON.stringify(l)).length;
+  while (lead.transcript.length > 0 && bytes(lead) > LEAD_BYTE_BUDGET) lead.transcript.shift();
+  return lead;
 }
 
 function onQuick(s: ChatState, id: string, c: ChatCtx): ChatState {
@@ -294,7 +306,7 @@ function onText(s: ChatState, raw: string, c: ChatCtx): ChatState {
       const st = push(s, user(text));
       const phone = normalizeNepalPhone(text);
       if (!phone) return push(st, bot(t("chat.phoneInvalid", c.lang)));
-      const next = { ...st, phone, step: "sending" as const };
+      const next = { ...st, phone, step: "sending" as const, leadAttempts: 0 };
       return { ...next, lead: buildLead(next, c, phone) };
     }
     case "plantQuery":
@@ -329,6 +341,8 @@ export function chatReducer(state: ChatState, event: ChatEvent, ctx: ChatCtx): C
       return state.step === "greet" || state.step === "sending" ? state : onQuick(state, event.id, ctx);
     case "text":
       return onText(state, event.text, ctx);
+    case "leadAttempt":
+      return state.step === "sending" ? { ...state, leadAttempts: state.leadAttempts + 1 } : state;
     case "leadResult": {
       if (state.step !== "sending") return state;
       const links = handoffLinks(ctx, state, event.waUrl, event.ok);

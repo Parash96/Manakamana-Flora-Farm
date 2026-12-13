@@ -7,6 +7,7 @@ import { PLANT_OPTIONS } from "@/data/types";
 import { buildSearchIndex } from "@/search/index";
 import { toCatalog } from "@/shop/catalog";
 import { openChat } from "@/chat/chatBus";
+import { initialChatState, serializeChat } from "@/chat/machine";
 import { ChatWidget } from "@/chat/ChatWidget";
 
 vi.mock("next/navigation", () => ({
@@ -168,5 +169,50 @@ describe("ChatWidget", () => {
   it("starts fresh when the stored chat is corrupt", async () => {
     sessionStorage.setItem("mff-chat", "{broken");
     await openPanel();
+  });
+
+  it("a hung lead request times out into the failure state with hand-off links", async () => {
+    fetchMock.mockImplementation(() => new Promise(() => {}));
+    const user = await openPanel();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await user.click(screen.getByRole("button", { name: "💬 Talk to us on WhatsApp" }));
+      await user.type(screen.getByRole("textbox"), "Sita{Enter}");
+      await user.type(screen.getByRole("textbox"), "9801234567{Enter}");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(/couldn't send/)).not.toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(12_500);
+      });
+      expect(screen.getByText(/couldn't send your details/)).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Call us" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a restored sending state resends once; restoring again does not resend", async () => {
+    fetchMock.mockImplementation(() => new Promise(() => {}));
+    const lead = { name: "Sita", phone: "+9779801234567", topic: "Talk to us on WhatsApp", question: "", transcript: [{ role: "bot", text: GREETING }], lang: "en" };
+    const state = {
+      ...initialChatState,
+      step: "sending" as const,
+      messages: [{ id: 1, role: "bot" as const, text: GREETING }],
+      seq: 1,
+      name: "Sita",
+      phone: lead.phone,
+      lead,
+      leadAttempts: 1,
+      openedAt: Date.now() - 20_000,
+    };
+    sessionStorage.setItem("mff-chat", serializeChat({ open: true, state: state as never }));
+    mount();
+    await screen.findByRole("dialog", { name: "Chat with us" });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(sessionStorage.getItem("mff-chat")!).state.leadAttempts).toBe(2);
+    cleanup();
+    mount();
+    await screen.findByText(/couldn't send your details/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

@@ -10,6 +10,9 @@ import type { OpenChatDetail } from "./chatBus";
 import { CHAT_STORAGE_KEY, chatReducer, initialChatState, quickReplies, restoreChat, serializeChat, type ChatCtx, type ChatEvent, type ChatLink, type ChatState } from "./machine";
 
 const TYPING_MS = 900;
+const LEAD_TIMEOUT_MS = 12_000;
+/** Original send + one resend after a reload mid-request. */
+const MAX_ATTEMPTS = 2;
 
 interface Props {
   lang: Lang;
@@ -59,26 +62,41 @@ export default function ChatPanel({ lang, settings, catalog, index, open, reques
   }, [greeting, send]);
 
   // D12: the lead is only ever sent once the visitor has given a valid phone (state.lead exists).
+  // A restored "sending" state resends at most once (leadAttempts is persisted); a hung request times out.
   useEffect(() => {
     const lead = state.lead;
     if (state.step !== "sending" || !lead || posted.current === lead) return;
     posted.current = lead;
-    (async () => {
-      try {
-        const res = await fetch("/api/leads", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...lead, hp: "", elapsedMs: Math.max(0, Date.now() - state.openedAt) }),
-        });
-        if (res.status === 201) {
-          const body = (await res.json().catch(() => ({}))) as { waUrl?: string | null };
-          send({ type: "leadResult", ok: true, waUrl: body.waUrl ?? null });
-        } else send({ type: "leadResult", ok: false });
-      } catch {
-        send({ type: "leadResult", ok: false });
-      }
+    if (state.leadAttempts >= MAX_ATTEMPTS) {
+      send({ type: "leadResult", ok: false });
+      return;
+    }
+    send({ type: "leadAttempt" });
+    const elapsedMs = Math.max(0, Date.now() - state.openedAt);
+    const ctl = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        ctl.abort();
+        reject(new Error("timeout"));
+      }, LEAD_TIMEOUT_MS);
+    });
+    const post = (async () => {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...lead, hp: "", elapsedMs }),
+        signal: ctl.signal,
+      });
+      if (res.status !== 201) return { ok: false as const };
+      const body = (await res.json().catch(() => ({}))) as { waUrl?: string | null };
+      return { ok: true as const, waUrl: body.waUrl ?? null };
     })();
-  }, [state.step, state.lead, state.openedAt, send]);
+    Promise.race([post, timeout])
+      .then((r) => send({ type: "leadResult", ...r }))
+      .catch(() => send({ type: "leadResult", ok: false }))
+      .finally(() => clearTimeout(timer));
+  }, [state.step, state.lead, state.leadAttempts, state.openedAt, send]);
 
   useEffect(() => {
     try {

@@ -37,6 +37,14 @@ export function isSoftwareRenderer(renderer: string): boolean {
   return SOFTWARE_RENDERER.test(renderer);
 }
 
+/**
+ * Still-capture mode (`?still`) for scripts/dev/hero-still.mjs. Honoured only in a build made with
+ * NEXT_PUBLIC_HERO_CAPTURE=1, so in production a `?still` URL can never bypass heroMode().
+ */
+export function captureRequested(search: string, flag: string | undefined): boolean {
+  return flag === "1" && new URLSearchParams(search).has("still");
+}
+
 function mq(query: string): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia(query).matches;
 }

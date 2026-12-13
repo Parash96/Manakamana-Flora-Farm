@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { Component, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { detectHeroCapabilities, heroMode } from "./capabilities";
+import { captureRequested, detectHeroCapabilities, heroMode } from "./capabilities";
 
 // The three.js chunk is fetched only when the gate below says '3d'.
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
@@ -47,15 +47,16 @@ function afterLoadIdle(fn: () => void): () => void {
  * load + idle it checks the device and, only when heroMode() is '3d', mounts the lazy scene and
  * fades it in over the still once its first frames are drawn.
  *
- * `?still=1` (used by scripts/dev/hero-still.mjs) forces the frozen scene full-screen above
- * everything so the still can be captured from the very same renderer.
+ * `?still=1` forces the frozen scene full-screen above everything so scripts/dev/hero-still.mjs
+ * can capture the still from the very same renderer — only in a build made with
+ * NEXT_PUBLIC_HERO_CAPTURE=1 (inlined at build time); production ignores it.
  */
 export function HeroStage({ className = "" }: { className?: string }) {
   const [mode, setMode] = useState<"pending" | "static" | "3d" | "still">("pending");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("still")) {
+    if (captureRequested(window.location.search, process.env.NEXT_PUBLIC_HERO_CAPTURE)) {
       setMode("still");
       return;
     }
@@ -73,7 +74,7 @@ export function HeroStage({ className = "" }: { className?: string }) {
     >
       {mode === "3d" || still ? (
         <SceneBoundary onError={() => setMode("static")}>
-          <Scene still={still} onReady={() => setReady(true)} />
+          <Scene still={still} onReady={() => setReady(true)} onContextLost={() => setMode("static")} />
         </SceneBoundary>
       ) : null}
     </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heroMode, isSoftwareRenderer, type HeroCapabilities } from "@/hero/capabilities";
+import { captureRequested, heroMode, isSoftwareRenderer, type HeroCapabilities } from "@/hero/capabilities";
 
 const good: HeroCapabilities = {
   reducedMotion: false,
@@ -48,4 +48,13 @@ describe("isSoftwareRenderer", () => {
       expect(isSoftwareRenderer(r)).toBe(false);
     },
   );
+});
+
+describe("still capture mode", () => {
+  it("is honoured only when the capture build flag is set", () => {
+    expect(captureRequested("?still=1", undefined)).toBe(false);
+    expect(captureRequested("?still=1", "")).toBe(false);
+    expect(captureRequested("?still=1", "1")).toBe(true);
+    expect(captureRequested("", "1")).toBe(false);
+  });
 });

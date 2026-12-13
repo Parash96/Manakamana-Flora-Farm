@@ -413,7 +413,16 @@ function Composition({ clock, pointer }: { clock: () => (d: number) => number; p
   );
 }
 
-export default function Scene({ still = false, onReady }: { still?: boolean; onReady?: () => void }) {
+export default function Scene({
+  still = false,
+  onReady,
+  onContextLost,
+}: {
+  still?: boolean;
+  onReady?: () => void;
+  /** The GPU dropped the context (driver reset, memory pressure): the stage falls back to the still. */
+  onContextLost?: () => void;
+}) {
   const pointer = useRef({ x: 0, y: 0 });
   const [dpr, setDpr] = useState(1.5);
 
@@ -447,6 +456,9 @@ export default function Scene({ still = false, onReady }: { still?: boolean; onR
       camera={{ fov: 32, near: 0.1, far: 40, position: [0, 1, 9.4] }}
       aria-hidden="true"
       style={{ position: "absolute", inset: 0 }}
+      onCreated={({ gl }) => {
+        gl.domElement.addEventListener("webglcontextlost", () => onContextLost?.(), { once: true });
+      }}
     >
       <color attach="background" args={[BASE]} />
       <fog attach="fog" args={[BASE, 7.5, 17]} />

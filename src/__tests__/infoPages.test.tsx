@@ -106,6 +106,9 @@ describe("credits page", () => {
     expect(within(cat).getByText("Wilfredo Rodríguez (Wilfredor)")).toBeInTheDocument();
     expect(within(cat).getByRole("link", { name: "CC0" })).toBeInTheDocument();
     expect(screen.getAllByRole("row", { name: /home page category photo/ })).toHaveLength(5);
+    // CC BY-SA: say the photos were adapted; titles without the "File:" prefix.
+    expect(screen.getByText(/resized and cropped/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("File:");
     expect(screen.getByRole("link", { name: /Fraunces/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Mukta/ })).toBeInTheDocument();
   });

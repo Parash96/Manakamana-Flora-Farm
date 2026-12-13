@@ -51,6 +51,7 @@ export default async function CreditsPage({ params }: PageProps<"/[lang]/credits
       <header className="mb-12 max-w-3xl">
         <h1 className="font-heading text-[clamp(2.6rem,6vw,4.75rem)] leading-[1.02] tracking-[-0.015em] text-cream">{t("credits.title", lang)}</h1>
         <p className="mt-4 text-lg text-cream/75">{t("credits.lead", lang)}</p>
+        <p className="mt-3 text-cream/75">{t("credits.adapted", lang)}</p>
       </header>
 
       <section aria-labelledby="photos-title">
@@ -91,6 +92,9 @@ export default async function CreditsPage({ params }: PageProps<"/[lang]/credits
                         <a href={source} target="_blank" rel="noopener noreferrer" className={a}>
                           {t("credits.viewSource", lang)}
                         </a>
+                      ) : null}
+                      {credit.title ? (
+                        <span className="block text-sm break-words text-cream/60">{credit.title.replace(/^File:/, "")}</span>
                       ) : null}
                     </td>
                   </tr>

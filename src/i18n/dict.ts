@@ -193,6 +193,7 @@ const en = {
   "home.ringCta": "Shop {name}",
   "home.callUs": "Call us",
   "credits.categoryPhoto": "{name} (home page category photo)",
+  "credits.adapted": "Adapted: every photo is resized and cropped for this site (and converted to WebP); the originals are unchanged at the source.",
 
   "notFound.title": "Page not found",
   "notFound.body": "We couldn't find that page. It may have moved, or the link may be mistyped.",
@@ -539,6 +540,7 @@ const ne: Record<DictKey, string> = {
   "home.ringCta": "{name} किन्नुहोस्",
   "home.callUs": "हामीलाई फोन गर्नुहोस्",
   "credits.categoryPhoto": "{name} (गृहपृष्ठको प्रकार तस्बिर)",
+  "credits.adapted": "परिमार्जित: यस साइटका लागि हरेक तस्बिरको आकार घटाइएको र काटिएको छ (WebP मा बदलिएको); मूल तस्बिर स्रोतमा जस्ताको तस्तै छन्।",
 
   "notFound.title": "पृष्ठ भेटिएन",
   "notFound.body": "त्यो पृष्ठ भेटिएन। यो सरेको हुन सक्छ, वा लिङ्क गलत टाइप भएको हुन सक्छ।",

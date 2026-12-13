@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getStore } from "@/data/store";
+import { hasAdminSession } from "@/lib/adminSession";
 import { launchChecklist } from "../_lib/checklist";
 import { parsePeriod, rankSales } from "../_lib/salesRanking";
 import { Checklist } from "../_components/Checklist";
@@ -8,6 +10,9 @@ import { card } from "../_components/ui";
 
 export const dynamic = "force-dynamic";
 
+/** Supabase returns at most this many rows per query, so rankings are based on the newest ones. */
+const ORDER_CAP = 1000;
+
 const PERIODS = [
   { key: "30d", label: "Last 30 days", href: "/admin" },
   { key: "all", label: "All time", href: "/admin?period=all" },
@@ -15,6 +20,8 @@ const PERIODS = [
 
 /** Admin home: stat tiles, best and lowest sellers (last 30 days or all time), launch checklist. */
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ period?: string | string[] }> }) {
+  // The panel layout checks too; the page never relies on it alone.
+  if (!(await hasAdminSession())) redirect("/admin/login");
   const period = parsePeriod((await searchParams).period);
   const store = getStore();
   const [products, orders, leads, settings] = await Promise.all([
@@ -71,6 +78,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <SalesCard id="best-sellers" title="Best sellers" rows={best} empty="No sales yet — this fills in once orders come in." />
           <SalesCard id="lowest-sellers" title="Lowest sellers" rows={lowest} empty="No products in stock." />
         </div>
+        {orders.length >= ORDER_CAP ? <p className="text-sm text-base/70">Based on the newest 1,000 orders</p> : null}
       </div>
 
       <Checklist items={items} />

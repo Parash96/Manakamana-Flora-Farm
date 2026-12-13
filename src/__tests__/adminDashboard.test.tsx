@@ -1,5 +1,13 @@
 import { render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const session = vi.hoisted(() => ({ ok: true }));
+vi.mock("@/lib/adminSession", () => ({ hasAdminSession: async () => session.ok }));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Error(`redirect:${to}`);
+  },
+}));
 import { makeProduct } from "./fixtures";
 import { defaultSettings } from "@/data/helpers";
 import { __setStoreForTests, type DataStore } from "@/data/store";
@@ -26,7 +34,10 @@ async function show(period?: string) {
   return render(ui);
 }
 
-afterEach(() => __setStoreForTests(undefined));
+afterEach(() => {
+  __setStoreForTests(undefined);
+  session.ok = true;
+});
 
 describe("admin dashboard sales cards", () => {
   it("shows the empty state for best sellers and lists products at 0 sold as lowest sellers", async () => {
@@ -62,5 +73,26 @@ describe("admin dashboard sales cards", () => {
     expect(within(row).getByText("Rs. 2,800")).toBeInTheDocument();
     const lowest = screen.getByRole("region", { name: "Lowest sellers" });
     expect(within(lowest).queryByText("Rose")).toBeNull();
+  });
+
+  it("redirects to the login page without an admin session", async () => {
+    stub([]);
+    session.ok = false;
+    await expect(Dashboard({ searchParams: Promise.resolve({}) })).rejects.toThrow("redirect:/admin/login");
+  });
+
+  it("notes when the ranking is based on the newest 1,000 orders", async () => {
+    const base: Order = {
+      id: "x", name: "T", phone: "9800000000", address: "A", area: "Kathmandu", deliveryDate: "2026-12-20",
+      payment: "Cash on Delivery", subtotal: 0, delivery: "by-distance", status: "new", telegramSent: true,
+      createdAt: "2020-01-01T00:00:00.000Z", lang: "en", items: [],
+    };
+    stub(Array.from({ length: 1000 }, (_, i) => ({ ...base, id: `o${i}` })));
+    const { unmount } = await show();
+    expect(screen.getByText("Based on the newest 1,000 orders")).toBeInTheDocument();
+    unmount();
+    stub([base]);
+    await show();
+    expect(screen.queryByText(/newest 1,000 orders/)).toBeNull();
   });
 });

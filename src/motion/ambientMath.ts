@@ -4,8 +4,11 @@
  * so they can be tested.
  */
 
-/** "page": content pages (sparse, text first). "home": the home page. "rich": the category ring. */
-export type AmbientLevel = "page" | "home" | "rich";
+/**
+ * "quiet": pages built round forms (checkout, contact, cart), sparsest and faintest.
+ * "page": other content pages (sparse, text first). "home": the home page. "rich": the category ring.
+ */
+export type AmbientLevel = "quiet" | "page" | "home" | "rich";
 
 export type Device = {
   width: number;
@@ -20,6 +23,7 @@ export type Device = {
 
 /** Particles per million CSS pixels, and the floor/ceiling per level. */
 const DENSITY: Record<AmbientLevel, { perMpx: number; min: number; max: number }> = {
+  quiet: { perMpx: 6, min: 3, max: 10 },
   page: { perMpx: 13, min: 6, max: 22 },
   home: { perMpx: 24, min: 10, max: 38 },
   rich: { perMpx: 44, min: 16, max: 64 },
@@ -80,18 +84,37 @@ export type Particle = {
 
 export const TONES: Record<Kind, number> = { petal: 4, leaf: 3, pollen: 2 };
 
+/** Near-cream tones (blush petal, cream pollen): kept off text-led pages so they never read as specks in the copy. */
+export const LIGHT_TONES: Record<Kind, number[]> = { petal: [2], leaf: [], pollen: [1] };
+
+/** Most opaque a particle may be on text-led pages. */
+export const ALPHA_CAP: Partial<Record<AmbientLevel, number>> = { page: 0.4, quiet: 0.3 };
+
+/** Re-fit a particle to a level: swap a near-cream tone for a darker one and cap its alpha. */
+export function fitToLevel(p: Particle, level: AmbientLevel, rand: () => number): Particle {
+  const cap = ALPHA_CAP[level];
+  if (cap === undefined) return p;
+  const light = LIGHT_TONES[p.kind];
+  if (light.includes(p.tone)) {
+    const ok = Array.from({ length: TONES[p.kind] }, (_, i) => i).filter((i) => !light.includes(i));
+    p.tone = ok[Math.floor(rand() * ok.length)] ?? 0;
+  }
+  p.alpha = Math.min(p.alpha, cap);
+  return p;
+}
+
 /**
  * A new particle. `initial` scatters it anywhere on screen (first fill); otherwise it starts just
  * above the top edge so the screen refills from the sky.
  */
-export function spawnParticle(rand: () => number, w: number, h: number, initial: boolean): Particle {
+export function spawnParticle(rand: () => number, w: number, h: number, initial: boolean, level: AmbientLevel = "home"): Particle {
   const r = rand();
   const kind: Kind = r < 0.45 ? "petal" : r < 0.7 ? "leaf" : "pollen";
   const depth = 0.35 + rand() * 0.65;
   const base = kind === "pollen" ? 2.5 + rand() * 3 : kind === "leaf" ? 15 + rand() * 11 : 12 + rand() * 10;
   const size = base * (0.6 + depth * 0.5);
   const fall = kind === "pollen" ? 6 + rand() * 10 : 14 + rand() * 22;
-  return {
+  const p: Particle = {
     kind,
     tone: Math.floor(rand() * TONES[kind]),
     x: rand() * w,
@@ -110,6 +133,7 @@ export function spawnParticle(rand: () => number, w: number, h: number, initial:
     px: 0,
     py: 0,
   };
+  return fitToLevel(p, level, rand);
 }
 
 /**

@@ -81,6 +81,26 @@ describe("flower cursor", () => {
     });
     expect(flower.dataset.state).toBe("hidden");
   });
+
+  it("hides over an embedded map (iframe) and comes back when the pointer returns", () => {
+    media({ reduced: false, fine: true });
+    const { container } = render(
+      <>
+        <p>Text</p>
+        <iframe title="Map" />
+        <Cursor />
+      </>,
+    );
+    const flower = container.querySelector<HTMLElement>(".mff-flower")!;
+    act(() => {
+      container.querySelector("iframe")!.dispatchEvent(new Event("pointerover", { bubbles: true }));
+    });
+    expect(flower.dataset.state).toBe("hidden");
+    act(() => {
+      container.querySelector("p")!.dispatchEvent(new Event("pointerover", { bubbles: true }));
+    });
+    expect(flower.dataset.state).toBe("idle");
+  });
 });
 
 describe("petal background", () => {

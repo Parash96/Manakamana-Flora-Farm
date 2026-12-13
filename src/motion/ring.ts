@@ -63,3 +63,14 @@ export function cardPose(index: number, pos: number, n: number): CardPose {
 export function scrollForIndex(index: number, n: number, start: number, end: number): number {
   return start + progressForIndex(index, n) * (end - start);
 }
+
+/**
+ * Card to settle on when scrolling stops at `progress`, or null: already on a card (within 0.02),
+ * or within ~3% of either end of the section, where the user is leaving and must not be pulled back.
+ */
+export function settleTarget(progress: number, n: number, edge = 0.03): number | null {
+  if (!Number.isFinite(progress) || progress < edge || progress > 1 - edge) return null;
+  const { pos } = ringState(progress, n);
+  const nearest = Math.round(pos);
+  return Math.abs(pos - nearest) < 0.02 ? null : nearest;
+}

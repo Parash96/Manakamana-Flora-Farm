@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { flowerCursorAllowed } from "./prefs";
 
-const FIELDS = "input, textarea, select, [contenteditable='true'], [contenteditable='']";
+/** Native cursor here: form fields, and iframes (the map), whose pointer events never reach us. */
+const FIELDS = "input, textarea, select, iframe, [contenteditable='true'], [contenteditable='']";
 const INTERACTIVE = "a, button, [role='button'], [role='option'], label, summary";
 const TRAIL = 10;
 

@@ -7,7 +7,7 @@ import { loadGsap } from "@/motion/gsap";
 import { getLenis } from "@/motion/lenisRef";
 import { ringAllowed } from "@/motion/prefs";
 import { setAmbientLevel } from "@/motion/ambientBus";
-import { cardPose, ringState, scrollForIndex } from "@/motion/ring";
+import { cardPose, ringState, scrollForIndex, settleTarget } from "@/motion/ring";
 import { ArrowRight, LeafPlaceholder } from "@/components/icons";
 
 export type RingCard = {
@@ -146,11 +146,11 @@ export function CategoryRing({ cards, heading, lead, listLabel, id = "categories
       render((pos = target));
       gsap.ticker.add(tick);
 
-      // When scrolling stops between two cards, settle on the nearer one.
+      // When scrolling stops between two cards, settle on the nearer one (never near the ends).
       const settle = () => {
         if (!st.isActive) return;
-        const nearest = Math.round(target);
-        if (Math.abs(target - nearest) < 0.02) return;
+        const nearest = settleTarget(st.progress, n);
+        if (nearest === null) return;
         const to = scrollForIndex(nearest, n, st.start, st.end);
         const lenis = getLenis();
         if (lenis) lenis.scrollTo(to, { duration: 0.7 });
@@ -180,11 +180,19 @@ export function CategoryRing({ cards, heading, lead, listLabel, id = "categories
   /** Scroll (through Lenis when it runs) to the point that brings card `i` to the front. */
   const goTo = (i: number, quick = false) => {
     if (mode !== "ring") return;
+    // Focusing a card can scroll the clipped stage itself sideways; undo that.
+    const stage = section.current?.querySelector<HTMLElement>(".mff-ring-stage");
+    if (stage) {
+      stage.scrollLeft = 0;
+      stage.scrollTop = 0;
+    }
     const { start, end } = range.current;
     if (end <= start) return;
     const to = scrollForIndex(i, n, start, end);
     const lenis = getLenis();
-    if (lenis) lenis.scrollTo(to, quick ? { duration: 0.6 } : { duration: 1.2 });
+    // Focus jumps the scroll at once (a smooth scroll would fight the browser's own focus
+    // scrolling); the ring itself still eases round to the card. Clicks scroll smoothly.
+    if (lenis) lenis.scrollTo(to, quick ? { immediate: true, force: true } : { duration: 1.2 });
     else window.scrollTo({ top: to, behavior: quick ? "auto" : "smooth" });
   };
 

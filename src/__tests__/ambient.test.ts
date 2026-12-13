@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canvasDpr, lowPower, particleCount, repel, seeded, spawnParticle, TONES } from "@/motion/ambientMath";
+import { canvasDpr, fitToLevel, LIGHT_TONES, lowPower, particleCount, repel, seeded, spawnParticle, TONES } from "@/motion/ambientMath";
 
 const desktop = { width: 1440, height: 900, cores: 10, memory: 8 };
 const phone = { width: 390, height: 844, cores: 6, memory: 4, coarse: true };
@@ -74,5 +74,40 @@ describe("pointer repulsion", () => {
     expect(repel(100, 60, 100, 100).dy).toBeLessThan(0);
     expect(repel(400, 400, 100, 100)).toEqual({ dx: 0, dy: 0 });
     expect(repel(100, 100, 100, 100)).toEqual({ dx: 0, dy: 0 });
+  });
+});
+
+describe("readability on content pages", () => {
+  it("uses no near-cream tones and caps alpha on content and form pages", () => {
+    for (const level of ["page", "quiet"] as const) {
+      const rand = seeded(11);
+      for (let i = 0; i < 400; i++) {
+        const p = spawnParticle(rand, 1000, 800, true, level);
+        expect(LIGHT_TONES[p.kind]).not.toContain(p.tone);
+        expect(p.alpha).toBeLessThanOrEqual(level === "quiet" ? 0.3 : 0.4);
+      }
+    }
+  });
+
+  it("keeps the full palette on home", () => {
+    const rand = seeded(5);
+    const tones = new Set<string>();
+    for (let i = 0; i < 400; i++) {
+      const p = spawnParticle(rand, 1000, 800, true, "home");
+      tones.add(`${p.kind}${p.tone}`);
+    }
+    expect(tones.has(`petal${LIGHT_TONES.petal[0]}`)).toBe(true);
+  });
+
+  it("re-fits a particle that drifts onto a content page", () => {
+    const rand = seeded(2);
+    const p = { ...spawnParticle(rand, 100, 100, true, "home"), kind: "petal" as const, tone: LIGHT_TONES.petal[0], alpha: 0.65 };
+    fitToLevel(p, "page", rand);
+    expect(LIGHT_TONES.petal).not.toContain(p.tone);
+    expect(p.alpha).toBeLessThanOrEqual(0.4);
+  });
+
+  it("is sparsest on form pages (checkout, contact)", () => {
+    expect(particleCount("quiet", desktop)).toBeLessThan(particleCount("page", desktop));
   });
 });

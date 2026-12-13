@@ -231,6 +231,7 @@ html.mff-has-cursor[data-cursor-visible="1"] * {
   cursor: none;
 }
 html.mff-has-cursor input,
+html.mff-has-cursor iframe,
 html.mff-has-cursor textarea,
 html.mff-has-cursor select,
 html.mff-has-cursor [contenteditable] {
@@ -511,7 +512,9 @@ html[data-preload] .mff-preloader {
   position: sticky;
   top: 0;
   height: 100svh;
+  /* clip, not hidden: a clipped box can't be scrolled sideways by focus or script. */
   overflow: hidden;
+  overflow: clip;
 }
 .mff-ring-tints,
 .mff-ring-tint {

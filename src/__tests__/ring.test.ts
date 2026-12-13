@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardPose, progressForIndex, ringState, scrollForIndex, stepAngle } from "@/motion/ring";
+import { cardPose, progressForIndex, ringState, scrollForIndex, settleTarget, stepAngle } from "@/motion/ring";
 
 describe("category ring maths", () => {
   it("maps scroll progress to a ring position and the nearest active card", () => {
@@ -45,5 +45,13 @@ describe("category ring maths", () => {
     expect(far.angle).toBe(144);
     expect(far.opacity).toBe(0);
     expect(cardPose(0, 2.5, 5).angle).toBe(180);
+  });
+
+  it("settles between two cards on the nearer one, but never near the section's ends", () => {
+    expect(settleTarget(0.3, 5)).toBe(1); // pos 1.2 → card 1
+    expect(settleTarget(0.4, 5)).toBe(2); // pos 1.6 → card 2
+    expect(settleTarget(0.5, 5)).toBeNull(); // already on card 2
+    expect(settleTarget(0.02, 5)).toBeNull(); // leaving upwards: no pull back
+    expect(settleTarget(0.98, 5)).toBeNull(); // leaving downwards: no pull back
   });
 });

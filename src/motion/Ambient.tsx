@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { stripLang } from "@/i18n/paths";
-import { canvasDpr, particleCount, repel, spawnParticle, type AmbientLevel, type Kind, type Particle } from "./ambientMath";
+import { canvasDpr, fitToLevel, particleCount, repel, spawnParticle, type AmbientLevel, type Kind, type Particle } from "./ambientMath";
 import { getAmbientLevel, onAmbientLevel } from "./ambientBus";
 import { ambientAllowed } from "./prefs";
 
@@ -71,6 +71,14 @@ function makeSprites(dpr: number): Record<Kind, HTMLCanvasElement[]> {
   };
 }
 
+/** Default level for a route: forms are quiet, home is rich, other pages are sparse. */
+function levelForPath(pathname: string): AmbientLevel {
+  const page = stripLang(pathname);
+  if (page === "/") return "home";
+  if (/^\/(checkout|contact|cart)(\/|$)/.test(page)) return "quiet";
+  return "page";
+}
+
 /**
  * Site-wide background of drifting petals, leaves and pollen, behind every public page.
  *
@@ -78,8 +86,9 @@ function makeSprites(dpr: number): Record<Kind, HTMLCanvasElement[]> {
  *   so it never takes clicks and never moves layout.
  * - Starts after load + idle, so it costs nothing before LCP; pixel ratio capped at 1.5.
  * - Particle count follows the viewport, the device (fewer on phones and low-power machines)
- *   and the page: sparse on content pages, richer on home, richest while the category ring is
- *   on screen (ambientBus).
+ *   and the page: sparsest and faintest on form pages (checkout, contact, cart), sparse on other
+ *   content pages (no near-cream tones, alpha capped so text stays clean), richer on home,
+ *   richest while the category ring is on screen (ambientBus).
  * - Paused while the tab is hidden and while an opaque cover (the 3D hero, [data-ambient-cover])
  *   fills the screen, so it never doubles up on the hero's own falling leaves.
  * - Petals drift away from the pointer and shift slightly with scroll (parallax by depth).
@@ -88,13 +97,12 @@ function makeSprites(dpr: number): Record<Kind, HTMLCanvasElement[]> {
 export function Ambient() {
   const ref = useRef<HTMLCanvasElement>(null);
   const pathname = usePathname() ?? "/";
-  const pageLevel: AmbientLevel = stripLang(pathname) === "/" ? "home" : "page";
+  const pageLevel = levelForPath(pathname);
   const levelRef = useRef<AmbientLevel>(pageLevel);
+  const pageLevelRef = useRef<AmbientLevel>(pageLevel);
+  /** Hooks into the running layer, so a route change can re-fit it without a fake resize. */
+  const api = useRef<{ setLevel(l: AmbientLevel): void; observeCover(): void } | null>(null);
   const [on, setOn] = useState(false);
-
-  useEffect(() => {
-    levelRef.current = getAmbientLevel() ?? pageLevel;
-  }, [pageLevel]);
 
   useEffect(() => {
     if (!ambientAllowed()) return;
@@ -141,7 +149,12 @@ export function Ambient() {
     };
     const retarget = () => {
       target = particleCount(levelRef.current, { width: w, height: h, cores: nav.hardwareConcurrency, memory: nav.deviceMemory, coarse });
-      if (parts.length === 0) for (let i = 0; i < target; i++) parts.push(spawnParticle(rand, w, h, true));
+      if (parts.length === 0) for (let i = 0; i < target; i++) parts.push(spawnParticle(rand, w, h, true, levelRef.current));
+    };
+    const setLevel = (l: AmbientLevel) => {
+      levelRef.current = l;
+      for (const p of parts) fitToLevel(p, l, rand);
+      retarget();
     };
 
     let mx = -9999, my = -9999;
@@ -192,7 +205,7 @@ export function Ambient() {
       shown = true;
       t += dt;
       // Grow or shrink towards the target count gently (one particle per frame at most).
-      if (parts.length < target) parts.push(spawnParticle(rand, w, h, false));
+      if (parts.length < target) parts.push(spawnParticle(rand, w, h, false, levelRef.current));
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (let i = parts.length - 1; i >= 0; i--) {
@@ -209,7 +222,7 @@ export function Ambient() {
             parts.splice(i, 1);
             continue;
           }
-          Object.assign(p, spawnParticle(rand, w, h, false));
+          Object.assign(p, spawnParticle(rand, w, h, false, levelRef.current));
           if (ds < 0) p.y = h + m * 0.5 - Math.random() * 20; // scrolling up: refill from below
           continue;
         }
@@ -238,14 +251,8 @@ export function Ambient() {
     };
 
     resize();
-    const offLevel = onAmbientLevel((l) => {
-      levelRef.current = l ?? (stripLang(window.location.pathname) === "/" ? "home" : "page");
-      retarget();
-    });
-    // Route changes swap the page under the layer: look for a new cover and a new level.
-    const mo = new MutationObserver(() => observeCover());
-    const main = document.getElementById("main");
-    if (main) mo.observe(main, { childList: true });
+    const offLevel = onAmbientLevel((l) => setLevel(l ?? pageLevelRef.current));
+    api.current = { setLevel, observeCover };
 
     raf = requestAnimationFrame(frame);
     canvas.dataset.on = "1";
@@ -257,7 +264,7 @@ export function Ambient() {
       cancelAnimationFrame(raf);
       clearTimeout(resizeTimer);
       io.disconnect();
-      mo.disconnect();
+      api.current = null;
       offLevel();
       delete canvas.dataset.on;
       window.removeEventListener("resize", onResize);
@@ -267,12 +274,16 @@ export function Ambient() {
     };
   }, [on]);
 
-  // Level follows the route (home vs content page) unless a section overrides it.
+  // New route: new default level (unless a section overrides it) and a new hero/cover to watch.
   useEffect(() => {
-    if (!on) return;
+    pageLevelRef.current = pageLevel;
     levelRef.current = getAmbientLevel() ?? pageLevel;
-    window.dispatchEvent(new Event("resize"));
-  }, [on, pageLevel]);
+    if (!api.current) return;
+    api.current.setLevel(levelRef.current);
+    // The new page's DOM is committed by now; look for its cover after this frame.
+    const id = requestAnimationFrame(() => api.current?.observeCover());
+    return () => cancelAnimationFrame(id);
+  }, [on, pathname, pageLevel]);
 
   return <canvas ref={ref} aria-hidden="true" className="mff-ambient" />;
 }

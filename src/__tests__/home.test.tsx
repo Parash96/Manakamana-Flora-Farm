@@ -1,0 +1,199 @@
+import { act, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeProduct } from "./fixtures";
+import { defaultSettings } from "@/data/helpers";
+import { __setStoreForTests, type DataStore } from "@/data/store";
+import { CATEGORIES, type Product, type Settings } from "@/data/types";
+import { toCatalog } from "@/shop/catalog";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+}));
+
+import { ShopProviders } from "@/components/ShopProviders";
+import Home, { generateMetadata } from "@/app/[lang]/page";
+
+/** One plant per category (with a photo), two of them featured, one Plant of the Month. */
+function catalog(): Product[] {
+  return CATEGORIES.map((c, i) =>
+    makeProduct({
+      id: `p-${c}`,
+      slug: `plant-${c}`,
+      name: `Plant ${c}`,
+      category: c,
+      featured: i < 2,
+      plantOfTheMonth: c === "indoor",
+      images: [{ url: `/img/products/plant-${c}-960.webp`, alt: `A ${c} plant` }],
+    }),
+  );
+}
+
+function stubStore(products: Product[], settings: Settings) {
+  const store = {
+    listProducts: async (f?: { featured?: boolean }) =>
+      f?.featured === undefined ? products : products.filter((p) => p.featured === f.featured),
+    getSettings: async () => settings,
+  } as unknown as DataStore;
+  __setStoreForTests(store);
+}
+
+async function renderHome(opts: { lang?: "en" | "ne"; products?: Product[]; settings?: Partial<Settings> } = {}) {
+  const lang = opts.lang ?? "en";
+  const products = opts.products ?? catalog();
+  stubStore(products, { ...defaultSettings(), ...opts.settings });
+  const ui = await Home({ params: Promise.resolve({ lang }) } as Parameters<typeof Home>[0]);
+  return render(
+    <ShopProviders lang={lang} catalog={toCatalog(products)}>
+      {ui}
+    </ShopProviders>,
+  );
+}
+
+let observers: Array<{ cb: IntersectionObserverCallback; els: Element[] }> = [];
+beforeEach(() => {
+  localStorage.clear();
+  observers = [];
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      private rec: { cb: IntersectionObserverCallback; els: Element[] };
+      constructor(cb: IntersectionObserverCallback) {
+        this.rec = { cb, els: [] };
+        observers.push(this.rec);
+      }
+      observe(el: Element) {
+        this.rec.els.push(el);
+      }
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    },
+  );
+});
+afterEach(() => {
+  __setStoreForTests(undefined);
+  vi.unstubAllGlobals();
+});
+
+describe("home page", () => {
+  it("renders the hero copy and localised CTAs", async () => {
+    await renderHome();
+    expect(screen.getByRole("heading", { level: 1, name: "Grow Something Beautiful" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Perennials, seasonal flowers, ornamentals & fruit plants — nurtured in Hattigauda, Kathmandu."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Shop Plants" })).toHaveAttribute("href", "/shop");
+    expect(screen.getByRole("link", { name: "Visit the Nursery" })).toHaveAttribute("href", "/contact");
+  });
+
+  it("localises the CTAs on /ne", async () => {
+    await renderHome({ lang: "ne" });
+    expect(screen.getByRole("heading", { level: 1, name: "केही सुन्दर उमार्नुहोस्" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "बिरुवा किन्नुहोस्" })).toHaveAttribute("href", "/ne/shop");
+    expect(screen.getByRole("link", { name: "नर्सरी घुम्न आउनुहोस्" })).toHaveAttribute("href", "/ne/contact");
+  });
+
+  it("shows the static still as the hero background", async () => {
+    const { container } = await renderHome();
+    const still = container.querySelector<HTMLImageElement>("[data-hero-still] img");
+    expect(still).not.toBeNull();
+    expect(still!.getAttribute("src")).toMatch(/^\/hero\/hero-still-1920\.webp$/);
+  });
+
+  it("renders five category tiles linking to each category", async () => {
+    await renderHome();
+    const tiles = screen.getByRole("region", { name: "Shop by category" });
+    const links = within(tiles).getAllByRole("link");
+    expect(links).toHaveLength(5);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(CATEGORIES.map((c) => `/shop/${c}`));
+    for (const a of links) expect(a.querySelector("img")).not.toBeNull();
+  });
+
+  it("renders featured product cards", async () => {
+    await renderHome();
+    const featured = screen.getByRole("region", { name: "Featured plants" });
+    expect(within(featured).getAllByRole("article")).toHaveLength(2);
+    expect(within(featured).getByRole("link", { name: "Plant perennials" })).toHaveAttribute("href", "/plants/plant-perennials");
+  });
+
+  it("shows the Plant of the Month banner, and hides it when none is set", async () => {
+    const { unmount } = await renderHome();
+    const potm = screen.getByRole("region", { name: "Plant of the month" });
+    expect(within(potm).getByText("Plant indoor")).toBeInTheDocument();
+    unmount();
+    await renderHome({ products: catalog().map((p) => ({ ...p, plantOfTheMonth: false })) });
+    expect(screen.queryByRole("region", { name: "Plant of the month" })).toBeNull();
+  });
+
+  it("hides the offer banner when disabled, shows it when enabled", async () => {
+    const { unmount } = await renderHome({ settings: { offer: { enabled: false, text: { en: "Dashain sale", ne: "दशैं छुट" } } } });
+    expect(screen.queryByText("Dashain sale")).toBeNull();
+    unmount();
+    await renderHome({ settings: { offer: { enabled: true, text: { en: "Dashain sale", ne: "दशैं छुट" } } } });
+    expect(screen.getByText("Dashain sale")).toBeInTheDocument();
+  });
+
+  it("shows exactly three reasons to choose the nursery", async () => {
+    await renderHome();
+    const why = screen.getByRole("region", { name: "Why Manakamana Flora Farm" });
+    expect(within(why).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Healthy, nursery-grown plants",
+      "Expert care advice",
+      "Delivery in the Kathmandu valley",
+    ]);
+  });
+
+  it("hides testimonials while the list is empty, shows real ones when set", async () => {
+    const { unmount } = await renderHome({ settings: { testimonials: [] } });
+    expect(screen.queryByRole("region", { name: "What customers say" })).toBeNull();
+    unmount();
+    await renderHome({ settings: { testimonials: [{ id: "t1", name: "Sita", text: { en: "Lovely roses.", ne: "राम्रा गुलाफ।" } }] } });
+    const region = screen.getByRole("region", { name: "What customers say" });
+    expect(within(region).getByText("Lovely roses.")).toBeInTheDocument();
+    expect(within(region).getByText("Sita")).toBeInTheDocument();
+  });
+
+  it("Visit Us shows hours from settings and the address, and loads the map lazily", async () => {
+    await renderHome({
+      settings: { hours: { en: "Daily 7am–6pm", ne: "दैनिक बिहान ७–साँझ ६" }, address: "Hattigauda, Kathmandu", mapQuery: "Manakamana Flora Farm Hattigauda" },
+    });
+    const visit = screen.getByRole("region", { name: "Visit us" });
+    expect(within(visit).getByText("Daily 7am–6pm")).toBeInTheDocument();
+    expect(within(visit).getByText("Hattigauda, Kathmandu")).toBeInTheDocument();
+    // Placeholder first: no iframe until the map scrolls near the viewport.
+    expect(visit.querySelector("iframe")).toBeNull();
+    const map = visit.querySelector("[data-lazy-map]")!;
+    expect(map).not.toBeNull();
+    const obs = observers.find((o) => o.els.includes(map))!;
+    expect(obs).toBeDefined();
+    act(() => obs.cb([{ isIntersecting: true, target: map } as unknown as IntersectionObserverEntry], {} as IntersectionObserver));
+    const iframe = visit.querySelector("iframe")!;
+    expect(iframe.getAttribute("src")).toBe(
+      "https://www.google.com/maps?q=Manakamana%20Flora%20Farm%20Hattigauda&output=embed",
+    );
+    expect(iframe).toHaveAttribute("title");
+  });
+
+  it("Visit Us hides a blank hours line and falls back to Hattigauda for the map", async () => {
+    await renderHome({ settings: { hours: { en: "", ne: "" }, mapQuery: "" } });
+    const visit = screen.getByRole("region", { name: "Visit us" });
+    expect(within(visit).queryByText("Opening hours")).toBeNull();
+    const map = visit.querySelector("[data-lazy-map]")!;
+    const obs = observers.find((o) => o.els.includes(map))!;
+    act(() => obs.cb([{ isIntersecting: true, target: map } as unknown as IntersectionObserverEntry], {} as IntersectionObserver));
+    expect(visit.querySelector("iframe")!.getAttribute("src")).toContain("q=Hattigauda%2C%20Kathmandu");
+  });
+
+  it("has a home title with the target phrase in both languages", async () => {
+    const en = await generateMetadata({ params: Promise.resolve({ lang: "en" }) } as Parameters<typeof generateMetadata>[0]);
+    expect(String(en.title)).toContain("Plant Nursery in Kathmandu");
+    expect(en.description).toBe(
+      "Perennials, seasonal flowers, ornamentals & fruit plants — nurtured in Hattigauda, Kathmandu.",
+    );
+    const ne = await generateMetadata({ params: Promise.resolve({ lang: "ne" }) } as Parameters<typeof generateMetadata>[0]);
+    expect(String(ne.title)).toContain("काठमाडौं");
+  });
+});

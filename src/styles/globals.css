@@ -83,6 +83,11 @@ h1, h2, h3 {
   }
 }
 
+/* Devanagari matras and halant sit above and below the Latin line box: tight display leading collides. */
+html:lang(ne) :is(h1, h2, h3) {
+  line-height: 1.3;
+}
+
 /* Letter-spacing breaks Devanagari conjuncts: tracked labels drop it on Nepali pages. */
 html:lang(ne) .tracking-ne-safe {
   letter-spacing: normal;
@@ -341,6 +346,18 @@ html[data-preload] .mff-preloader {
   to { transform: scale(1) rotate(0); }
 }
 
+/* Home hero entrance (Task 8): transform only, so it never delays LCP; none under reduced motion. */
+.mff-hero-rise > * {
+  animation: mff-hero-rise 1.1s var(--ease-out-expo) both;
+}
+.mff-hero-rise > :nth-child(2) { animation-delay: 0.06s; }
+.mff-hero-rise > :nth-child(3) { animation-delay: 0.14s; }
+.mff-hero-rise > :nth-child(4) { animation-delay: 0.22s; }
+@keyframes mff-hero-rise {
+  from { transform: translateY(28px); }
+  to { transform: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html[data-preload] .mff-preloader,
   .mff-wipe,
@@ -363,7 +380,8 @@ html[data-preload] .mff-preloader {
     animation: mff-fade 0.2s ease both;
   }
   .mff-bump,
-  .mff-heart-pop {
+  .mff-heart-pop,
+  .mff-hero-rise > * {
     animation: none;
   }
   *,

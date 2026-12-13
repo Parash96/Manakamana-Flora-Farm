@@ -1,51 +1,77 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { getStore } from "@/data/store";
+import { CATEGORIES, type Category, type Product } from "@/data/types";
 import { isLang, localePath } from "@/i18n/paths";
-import { t } from "@/i18n/t";
-import { toCardProduct } from "@/shop/cardProduct";
-import { ProductCard } from "@/components/ProductCard";
-import { Reveal } from "@/motion/Reveal";
-import { Magnetic } from "@/motion/Magnetic";
+import { t, type DictKey } from "@/i18n/t";
+import { blurFor } from "@/shop/cardProduct";
+import { Hero } from "@/hero/Hero";
+import { CategoryTiles, type CategoryTile } from "@/components/home/CategoryTiles";
+import { PlantOfMonth } from "@/components/home/PlantOfMonth";
+import { Featured } from "@/components/home/Featured";
+import { SeasonalOffer } from "@/components/home/SeasonalOffer";
+import { WhyUs } from "@/components/home/WhyUs";
+import { Testimonials } from "@/components/home/Testimonials";
+import { VisitUs } from "@/components/home/VisitUs";
 
-/** Placeholder home so the shell can be seen; the real home page (hero, sections) is Task 8. */
+export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
+  const { lang } = await params;
+  const l = isLang(lang) ? lang : "en";
+  return { title: t("home.metaTitle", l), description: t("common.heroSub", l) };
+}
+
+/**
+ * Preferred tile photo per category — chosen so the tiles don't repeat a photo used by the
+ * featured grid or the Plant of the Month. Falls back to the first product with a photo.
+ */
+const TILE_PHOTO: Record<Category, string> = {
+  perennials: "hibiscus",
+  seasonal: "zinnia",
+  indoor: "calathea",
+  fruit: "kiwi",
+  supplies: "potting-mix",
+};
+
+function tileImage(products: Product[], category: Category): CategoryTile["image"] {
+  const inCat = products.filter((p) => p.category === category && p.images[0]);
+  const pick =
+    inCat.find((p) => p.slug === TILE_PHOTO[category]) ??
+    inCat.find((p) => !p.featured && !p.plantOfTheMonth) ??
+    inCat[0];
+  const url = pick?.images[0]?.url;
+  if (!url) return undefined;
+  const blur = blurFor(url);
+  return { url, ...(blur ? { blur } : {}) };
+}
+
+/** Home: hero → categories → Plant of the Month → featured → offer → why us → testimonials → visit us. */
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
-  const featured = (await getStore().listProducts({ featured: true })).slice(0, 8);
+
+  const store = getStore();
+  const [products, settings] = await Promise.all([store.listProducts(), store.getSettings()]);
+  const featured = products.filter((p) => p.featured);
+  const plantOfMonth = products.find((p) => p.plantOfTheMonth);
+
+  const tiles: CategoryTile[] = CATEGORIES.map((c) => ({
+    category: c,
+    href: localePath(lang, `/shop/${c}`),
+    label: t(`cat.${c}` as DictKey, lang),
+    line: t(`home.catLine.${c}` as DictKey, lang),
+    image: tileImage(products, c),
+  }));
 
   return (
-    <div className="mx-auto max-w-[90rem] px-5 md:px-8">
-      <section className="flex min-h-[60dvh] flex-col justify-center gap-6 py-16">
-        <h1 className="max-w-4xl font-heading text-5xl leading-[1.02] tracking-tight text-cream md:text-7xl">{t("common.heroTitle", lang)}</h1>
-        <p className="max-w-xl text-lg text-cream/80 md:text-xl">{t("common.heroSub", lang)}</p>
-        <div className="flex flex-wrap gap-3">
-          <Magnetic>
-            <Link
-              href={localePath(lang, "/shop")}
-              className="inline-flex min-h-12 items-center rounded-full bg-terracotta px-7 font-semibold text-base transition-[transform,background-color] duration-200 hover:bg-[#d6825a] active:scale-[0.98]"
-            >
-              {t("common.shopPlants", lang)}
-            </Link>
-          </Magnetic>
-          <Link
-            href={localePath(lang, "/contact")}
-            className="inline-flex min-h-12 items-center rounded-full border border-cream/25 px-7 text-cream transition-colors duration-200 hover:border-leaf hover:text-leaf"
-          >
-            {t("common.visitNursery", lang)}
-          </Link>
-        </div>
-      </section>
-      <Reveal as="section" stagger className="pb-8">
-        <h2 className="mb-8 font-heading text-4xl text-cream md:text-5xl">{t("home.featured", lang)}</h2>
-        <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
-          {featured.map((p, i) => (
-            <li key={p.id} data-reveal-item>
-              <ProductCard product={toCardProduct(p)} lang={lang} priority={i < 2} />
-            </li>
-          ))}
-        </ul>
-      </Reveal>
-    </div>
+    <>
+      <Hero lang={lang} />
+      <CategoryTiles tiles={tiles} heading={t("home.categories", lang)} lead={t("home.categoriesLead", lang)} />
+      {plantOfMonth ? <PlantOfMonth product={plantOfMonth} lang={lang} /> : null}
+      <Featured products={featured} lang={lang} />
+      <SeasonalOffer offer={settings.offer} lang={lang} />
+      <WhyUs lang={lang} />
+      <Testimonials items={settings.testimonials} lang={lang} />
+      <VisitUs settings={settings} lang={lang} />
+    </>
   );
 }

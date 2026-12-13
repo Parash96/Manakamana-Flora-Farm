@@ -20,7 +20,7 @@ export function Logo({ lang, size = "md" }: { lang?: Lang; size?: "md" | "lg" })
     <span className="inline-flex items-center gap-2.5">
       <LogoMark className={lg ? "h-12 w-12" : "h-9 w-9"} />
       <span className="flex flex-col leading-none">
-        <span className={`font-heading font-semibold tracking-tight text-cream ${lg ? "text-2xl" : "text-[1.15rem]"}`}>Manakamana</span>
+        <span className={`font-heading font-semibold tracking-tight text-cream ${lg ? "text-2xl" : "text-[1.15rem]"}`}>Manakamana</span>{" "}
         <span className={`mt-1 font-sans font-medium uppercase text-leaf ${lg ? "text-xs tracking-[0.42em]" : "text-[0.62rem] tracking-[0.38em]"}`}>
           Flora Farm
         </span>

@@ -14,6 +14,8 @@
     "hash-password": "node scripts/hash-password.mjs"
   },
   "dependencies": {
+    "@react-three/drei": "~10.7.9",
+    "@react-three/fiber": "~9.8.2",
     "@supabase/supabase-js": "^2.120.0",
     "gsap": "^3.15.1",
     "jose": "^6.3.1",
@@ -23,6 +25,7 @@
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
     "sharp": "^0.35.6",
+    "three": "~0.187.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -33,6 +36,7 @@
     "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "~0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.2.0",
     "tailwindcss": "4.3.3",

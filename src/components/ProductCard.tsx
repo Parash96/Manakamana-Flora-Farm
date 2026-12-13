@@ -70,7 +70,7 @@ export function ProductCard({ product, lang, priority = false }: { product: Card
         <p className="line-clamp-2 hidden text-sm text-base/75 sm:block">{product.shortDescription}</p>
 
         <div className="relative z-10 mt-auto flex flex-col gap-2 pt-2">
-          {shown ? <Price amount={shown.price} lang={lang} className="text-[1.05rem] font-semibold" /> : null}
+          {shown && optionKey !== "" ? <Price amount={shown.price} lang={lang} className="text-[1.05rem] font-semibold" /> : null}
           {product.options.length > 1 ? (
             <OptionPicker
               options={product.options}

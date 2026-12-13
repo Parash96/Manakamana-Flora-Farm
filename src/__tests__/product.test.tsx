@@ -104,6 +104,15 @@ describe("product page purchase panel", () => {
     expect(screen.getByRole("button", { name: /ask about this plant/i })).toBeEnabled();
   });
 
+  it("all options off while the plant is on: Out of stock badge, no price, Add disabled, Ask enabled", () => {
+    const p = makeProduct({ ...base, inStock: true, options: base.options.map((o) => ({ ...o, inStock: false })) });
+    render(<Shell product={p} />);
+    expect(screen.getByTestId("stock")).toHaveTextContent("Out of stock");
+    expect(screen.queryByTestId("price")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Out of stock" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /ask about this plant/i })).toBeEnabled();
+  });
+
   it("supplies show their own option labels", () => {
     const p = makeProduct({ category: "supplies", options: [{ key: "5kg", label: { en: "5 kg bag", ne: "५ केजी" }, price: 300, inStock: true }] });
     render(<Shell product={p} />);

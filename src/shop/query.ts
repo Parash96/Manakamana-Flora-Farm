@@ -65,12 +65,10 @@ export function filterSort(products: Product[], { category, sub, q, sort, inStoc
   };
   const tie = (a: Product, b: Product) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name);
   return [...list].sort((a, b) => {
-    if (sort === "name" || sort === "newest") {
-      // fully out-of-stock plants go last for every explicit sort
-      const ea = Number(!isAvailable(a));
-      const eb = Number(!isAvailable(b));
-      if (ea !== eb) return ea - eb;
-    }
+    // plants nobody can buy go last for every ordering
+    const ea = Number(!isAvailable(a));
+    const eb = Number(!isAvailable(b));
+    if (ea !== eb) return ea - eb;
     return cmp(a, b) || tie(a, b);
   });
 }

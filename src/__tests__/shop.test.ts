@@ -36,8 +36,8 @@ describe("filterSort", () => {
     expect(slugs(filterSort(all, { sort: "newest" }))[0]).toBe("orange");
   });
 
-  it("defaults to featured first, then sortOrder", () => {
-    expect(slugs(filterSort(all, {}))).toEqual(["aloe", "gone", "orange", "rose", "pansy"]);
+  it("defaults to featured first, then sortOrder, out of stock last", () => {
+    expect(slugs(filterSort(all, {}))).toEqual(["aloe", "orange", "rose", "pansy", "gone"]);
   });
 
   it("matches the local name via the search module (suntala -> Orange)", () => {
@@ -45,9 +45,21 @@ describe("filterSort", () => {
     expect(slugs(filterSort(all, { q: "सुन्तला" }))).toEqual(["orange"]);
   });
 
+  it("keeps relevance order for a query but puts out-of-stock plants last", () => {
+    const a = makeProduct({ id: "a", slug: "a", name: "Rose Gone", localName: "x", inStock: false, options: opts([1, 1, 1, 1], [false, false, false, false]) });
+    const b = makeProduct({ id: "b", slug: "b", name: "Garden Rose", localName: "y" });
+    expect(slugs(filterSort([a, b], { q: "rose" }))).toEqual(["b", "a"]);
+  });
+
+  it("treats a plant whose options are all off as out of stock even when the plant is on", () => {
+    const off = makeProduct({ id: "off", slug: "off", name: "Off", sortOrder: 0, inStock: true, options: opts([1, 1, 1, 1], [false, false, false, false]) });
+    expect(slugs(filterSort([off, rose], {}))).toEqual(["rose", "off"]);
+    expect(filterSort([off], { inStockOnly: true })).toHaveLength(0);
+  });
+
   it("filters by category and subcategory", () => {
     expect(slugs(filterSort(all, { category: "seasonal", sub: "winter" }))).toEqual(["pansy"]);
-    expect(slugs(filterSort(all, { category: "seasonal" }))).toEqual(["gone", "pansy"]);
+    expect(slugs(filterSort(all, { category: "seasonal" }))).toEqual(["pansy", "gone"]);
   });
 
   it("inStockOnly hides plants with no in-stock option", () => {

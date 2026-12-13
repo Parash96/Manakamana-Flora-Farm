@@ -6,6 +6,7 @@ import type { Product } from "@/data/types";
 import { openChat } from "@/chat/chatBus";
 import { t, type Lang } from "@/i18n/t";
 import { defaultOptionKey } from "@/shop/catalog";
+import { isAvailable } from "@/shop/query";
 import { Price } from "./Price";
 import { QtyStepper } from "./QtyStepper";
 import { WishlistButton } from "./WishlistButton";
@@ -24,8 +25,9 @@ export function ProductBuy({ product, lang }: { product: BuyProduct; lang: Lang 
   const [qty, setQty] = useState(1);
   const addBtn = useRef<HTMLButtonElement>(null);
   const option = product.options.find((o) => o.key === optionKey);
-  const available = Boolean(option && option.inStock && product.inStock);
-  const shown = option ?? product.options[0];
+  const sellable = isAvailable(product); // plant on AND at least one option on
+  const available = Boolean(option && option.inStock && sellable);
+  const shown = sellable ? option : undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -39,11 +41,11 @@ export function ProductBuy({ product, lang }: { product: BuyProduct; lang: Lang 
           <span
             data-testid="stock"
             className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ${
-              product.inStock && available ? "bg-leaf/15 text-leaf" : product.inStock ? "bg-cream/10 text-cream/80" : "bg-terracotta/20 text-[#f0a584]"
+              sellable ? "bg-leaf/15 text-leaf" : "bg-terracotta/20 text-[#f0a584]"
             }`}
           >
-            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${product.inStock && available ? "bg-leaf" : "bg-terracotta"}`} />
-            {product.inStock ? t("common.inStock", lang) : t("common.outOfStock", lang)}
+            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${sellable ? "bg-leaf" : "bg-terracotta"}`} />
+            {sellable ? t("common.inStock", lang) : t("common.outOfStock", lang)}
           </span>
         </div>
         {product.priceIsReference && shown ? <p className="mt-2 text-sm text-cream/60">{t("opt.referencePrice", lang)}</p> : null}
@@ -53,7 +55,7 @@ export function ProductBuy({ product, lang }: { product: BuyProduct; lang: Lang 
         <legend className="mb-3 text-sm font-medium tracking-wide text-cream/70">{t("product.options", lang)}</legend>
         <div role="radiogroup" aria-label={t("product.options", lang)} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {product.options.map((o) => {
-            const off = !o.inStock || !product.inStock;
+            const off = !o.inStock || !sellable;
             return (
               <label key={o.key} className={`relative block ${off ? "cursor-not-allowed" : "cursor-pointer"}`}>
                 <input

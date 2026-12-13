@@ -1,0 +1,42 @@
+{
+  "perennials": {
+    "title": "File:Rosa hybrida salmon-orange in Jardin universitaire Roger-Van den Hende, Quebec, Canada.jpg",
+    "author": "Wilfredo Rodríguez (Wilfredor)",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Rosa_hybrida_salmon-orange_in_Jardin_universitaire_Roger-Van_den_Hende,_Quebec,_Canada.jpg",
+    "blur": "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAAAwAgCdASoQAAsAA4BaJbACdAEQyl2yvxowAAD+817pvb4DKXY4oiItOXvbCRwbHXf6pASuCUGOtUx9y1mcV1KFmC/QdupcbQR1VVndBRQNX8KZEnYvEU6ThjeKgAAA"
+  },
+  "seasonal": {
+    "title": "File:Tagetes erecta, Burdwan, West Bengal, India 30 01 2013.jpg",
+    "author": "JDP90 (Joydeep)",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tagetes_erecta,_Burdwan,_West_Bengal,_India_30_01_2013.jpg",
+    "blur": "data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAAAwAgCdASoQAAwAA4BaJbACdAYtVt+JMjB3cAD+9JTHuiTPxtLXHlUTK9c7K9MR0nPM4XxbiotkxCWBdk2pGJMyL72YD548Ce/cj3r5tmwVZaefb8sYHXIgAWxv/qYIh/xPE8z/iGuECuI1pXfV1wrI2V5mcuERIAA="
+  },
+  "indoor": {
+    "title": "File:Monstera deliciosa kz04.jpg",
+    "author": "Krzysztof Ziarnek",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Monstera_deliciosa_kz04.jpg",
+    "blur": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAABQAgCdASoQAAwAA4BaJagCdAYv1zLpzH+z4QAA8qI4ND0UvvBenxgtP0ZpUflNPoLbsSwWrBpPyhosHXVIMOA2Hl9qw9xHNWROGI6DX4StsOWMbl6ZPZ9IkoAAAA=="
+  },
+  "fruit": {
+    "title": "File:Pomegranate fruit and flower (Punica granatum) – Mediterranean Symbol in Shkodër.jpg",
+    "author": "Julianruizp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pomegranate_fruit_and_flower_(Punica_granatum)_%E2%80%93_Mediterranean_Symbol_in_Shkod%C3%ABr.jpg",
+    "blur": "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAAAwAgCdASoQAAwAA4BaJbACdAEDBD7cUE/+AAD+fiIe8mvnwyoGDBWryGREBjHmNQqGhkU9rhTy+dmI3ZWuE0FT0yjm6AGRQc5rXieast+25EDJipJOqtLRSi2gjr4PI7NgAgAA"
+  },
+  "supplies": {
+    "title": "File:Flowerpots 20170807.jpg",
+    "author": "Santeri Viinamäki",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Flowerpots_20170807.jpg",
+    "blur": "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAAAwAgCdASoQAAwAA4BaJZgCdAD0otRtZpzYAAD6S8c52gNv/CcsWOE5VIVtmYiD+Anq1A0eEEqsraRf+AzQEV/NshEJ0cGz+O92E00U5KlTShGnobGmoSG+BHiFG6pbbwxuT3QAAAA="
+  }
+}

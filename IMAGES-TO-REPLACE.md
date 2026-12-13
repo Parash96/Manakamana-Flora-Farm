@@ -70,6 +70,20 @@ Files are stored as `public/img/products/<slug>-{480,960,1600}.webp`; the catalo
 | Pruning Shears | `/img/products/pruning-shears-960.webp` | [Fiskars P121 Solid Bypass Pruner.jpg](https://commons.wikimedia.org/wiki/File:Fiskars_P121_Solid_Bypass_Pruner.jpg), TaurusEmerald, CC BY-SA 4.0 |
 | Watering Can | `/img/products/watering-can-960.webp` | [MetalwateringcansDec08.jpg](https://commons.wikimedia.org/wiki/File:MetalwateringcansDec08.jpg), Bas Leenders, CC BY-SA 2.0 |
 
+## Home page category photos
+
+The five large cards in "What are you looking for?" on the home page use these Wikimedia Commons stand-ins (credited on `/credits`). Replace them with your own photos of the nursery: landscape, at least 2400 px wide, the subject in the middle (the cards are cropped landscape on computers and portrait on phones).
+
+To replace by file, overwrite `public/img/categories/<category>-{480,960,1600,2400}.webp` (WebP, those widths). To use a different Commons photo instead, change `imageFile` in `src/data/seed/categoryPhotos.ts` and run `node scripts/images.mjs --categories`.
+
+| Category | Image path | Current source (Wikimedia Commons) |
+|---|---|---|
+| Perennials | `/img/categories/perennials-1600.webp` | [Rosa hybrida salmon-orange in Jardin universitaire Roger-Van den Hende, Quebec, Canada.jpg](https://commons.wikimedia.org/wiki/File:Rosa_hybrida_salmon-orange_in_Jardin_universitaire_Roger-Van_den_Hende,_Quebec,_Canada.jpg), Wilfredo Rodríguez (Wilfredor), CC0 |
+| Seasonal flowers | `/img/categories/seasonal-1600.webp` | [Tagetes erecta, Burdwan, West Bengal, India 30 01 2013.jpg](https://commons.wikimedia.org/wiki/File:Tagetes_erecta,_Burdwan,_West_Bengal,_India_30_01_2013.jpg), JDP90 (Joydeep), CC BY-SA 3.0 |
+| Indoor & ornamentals | `/img/categories/indoor-1600.webp` | [Monstera deliciosa kz04.jpg](https://commons.wikimedia.org/wiki/File:Monstera_deliciosa_kz04.jpg), Krzysztof Ziarnek, CC BY-SA 4.0 |
+| Fruit plants | `/img/categories/fruit-1600.webp` | [Pomegranate fruit and flower (Punica granatum) – Mediterranean Symbol in Shkodër.jpg](https://commons.wikimedia.org/wiki/File:Pomegranate_fruit_and_flower_(Punica_granatum)_%E2%80%93_Mediterranean_Symbol_in_Shkod%C3%ABr.jpg), Julianruizp, CC BY-SA 4.0 |
+| Pots & supplies | `/img/categories/supplies-1600.webp` | [Flowerpots 20170807.jpg](https://commons.wikimedia.org/wiki/File:Flowerpots_20170807.jpg), Santeri Viinamäki, CC BY-SA 4.0 |
+
 ## Owner review (builder-chosen values)
 
 Please check these before launch. Nepali names marked * are transliterations of an imported ornamental with no common Nepali name; the others are common Nepali names the builder chose and the owner should confirm.

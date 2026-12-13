@@ -101,6 +101,11 @@ describe("credits page", () => {
     expect(within(row).getByText("Vitaium")).toBeInTheDocument();
     expect(within(row).getByRole("link", { name: "CC BY-SA 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0");
     expect(within(row).getByRole("link", { name: /Wikimedia Commons/ })).toHaveAttribute("href", expect.stringContaining("commons.wikimedia.org"));
+    // The five home-page category photos are credited too.
+    const cat = screen.getByRole("row", { name: /Perennials \(home page category photo\)/ });
+    expect(within(cat).getByText("Wilfredo Rodríguez (Wilfredor)")).toBeInTheDocument();
+    expect(within(cat).getByRole("link", { name: "CC0" })).toBeInTheDocument();
+    expect(screen.getAllByRole("row", { name: /home page category photo/ })).toHaveLength(5);
     expect(screen.getByRole("link", { name: /Fraunces/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Mukta/ })).toBeInTheDocument();
   });

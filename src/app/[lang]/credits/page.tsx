@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStore } from "@/data/store";
 import images from "@/data/seed/images.json";
+import categoryImages from "@/data/seed/categoryImages.json";
+import { CATEGORIES } from "@/data/types";
 import { isLang } from "@/i18n/paths";
-import { t } from "@/i18n/t";
+import { t, type DictKey } from "@/i18n/t";
 import { pageMetadata } from "@/seo/metadata";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/credits">): Promise<Metadata> {
@@ -14,6 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/credits">)
 
 type Credit = { title?: string; author?: string; license?: string; licenseUrl?: string; source?: string };
 const records = images as Record<string, Credit>;
+const categoryRecords = categoryImages as Record<string, Credit>;
 
 const FONTS = [
   { key: "credits.fontFraunces", href: "https://fonts.google.com/specimen/Fraunces" },
@@ -24,14 +27,22 @@ const FONTS = [
 const OFL = "https://openfontlicense.org/open-font-license-official-text/";
 const safe = (u?: string) => (u && /^https?:\/\//.test(u) ? u : undefined);
 
-/** /credits — author, licence and source for every seed photograph, and the fonts. */
+/** /credits — author, licence and source for every seed photograph (products and home categories), and the fonts. */
 export default async function CreditsPage({ params }: PageProps<"/[lang]/credits">) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   const products = await getStore().listProducts();
-  const rows = products
-    .map((p) => ({ product: p, credit: records[p.slug] }))
-    .filter((r): r is { product: (typeof products)[number]; credit: Credit } => Boolean(r.credit?.author));
+  // One row per credited product photo, then the five home-page category photos.
+  const rows = [
+    ...products
+      .map((p) => ({ key: p.id, name: lang === "ne" ? p.localName || p.name : p.name, credit: records[p.slug] }))
+      .filter((r) => Boolean(r.credit?.author)),
+    ...CATEGORIES.map((c) => ({
+      key: `category-${c}`,
+      name: t("credits.categoryPhoto", lang, { name: t(`cat.${c}` as DictKey, lang) }),
+      credit: categoryRecords[c],
+    })).filter((r) => Boolean(r.credit?.author)),
+  ] as { key: string; name: string; credit: Credit }[];
   const th = "px-4 py-3 text-left text-xs font-semibold tracking-[0.12em] text-leaf uppercase tracking-ne-safe";
   const a = "mff-underline relative text-leaf";
 
@@ -57,13 +68,13 @@ export default async function CreditsPage({ params }: PageProps<"/[lang]/credits
               </tr>
             </thead>
             <tbody className="block md:table-row-group">
-              {rows.map(({ product, credit }) => {
+              {rows.map(({ key, name, credit }) => {
                 const licenceUrl = safe(credit.licenseUrl);
                 const source = safe(credit.source);
                 return (
-                  <tr key={product.id} className="block border-t border-cream/10 px-4 py-3 align-top first:border-t-0 md:table-row md:p-0 md:first:border-t">
+                  <tr key={key} className="block border-t border-cream/10 px-4 py-3 align-top first:border-t-0 md:table-row md:p-0 md:first:border-t">
                     <th scope="row" className="block pb-1 font-medium text-cream md:table-cell md:px-4 md:py-3 md:pb-3">
-                      {lang === "ne" ? product.localName || product.name : product.name}
+                      {name}
                     </th>
                     <td className="block py-0.5 text-cream/80 md:table-cell md:px-4 md:py-3">{credit.author}</td>
                     <td className="block py-0.5 text-cream/80 md:table-cell md:px-4 md:py-3">

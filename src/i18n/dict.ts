@@ -188,6 +188,11 @@ const en = {
   "home.directions": "Open in Google Maps",
   "home.mapTitle": "Map of {place}",
   "home.mapLoad": "Show the map",
+  "home.ringTitle": "What are you looking for?",
+  "home.ringList": "Plant categories",
+  "home.ringCta": "Shop {name}",
+  "home.callUs": "Call us",
+  "credits.categoryPhoto": "{name} (home page category photo)",
 
   "notFound.title": "Page not found",
   "notFound.body": "We couldn't find that page. It may have moved, or the link may be mistyped.",
@@ -529,6 +534,11 @@ const ne: Record<DictKey, string> = {
   "home.directions": "गुगल म्यापमा खोल्नुहोस्",
   "home.mapTitle": "{place} को नक्सा",
   "home.mapLoad": "नक्सा देखाउनुहोस्",
+  "home.ringTitle": "तपाईं के खोज्दै हुनुहुन्छ?",
+  "home.ringList": "बिरुवाका प्रकार",
+  "home.ringCta": "{name} किन्नुहोस्",
+  "home.callUs": "हामीलाई फोन गर्नुहोस्",
+  "credits.categoryPhoto": "{name} (गृहपृष्ठको प्रकार तस्बिर)",
 
   "notFound.title": "पृष्ठ भेटिएन",
   "notFound.body": "त्यो पृष्ठ भेटिएन। यो सरेको हुन सक्छ, वा लिङ्क गलत टाइप भएको हुन सक्छ।",

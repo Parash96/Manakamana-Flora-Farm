@@ -83,6 +83,9 @@ Still in **Settings**, press **Send test alert**. A message should arrive in Tel
 
 ## Good to know
 
+- **Never set `TELEGRAM_STUB_FILE` on Vercel.** It is for local testing only (the app ignores it in production, but leave it out).
+- **Node version:** the seed command needs Node 22.18 or newer on the computer that runs it.
+
 - **Changing environment variables** in Vercel only takes effect after a redeploy (Deployments, the three dots, Redeploy).
 - **Logging out does not cancel a stolen login.** If you think someone else has seen your admin session, change `SESSION_SECRET` in Vercel and redeploy: that signs everyone out, including you.
 - **Prices** in the starter catalog are reference prices (marked in admin). Confirm each one by saving the product; see [OWNER-CHECKLIST.md](OWNER-CHECKLIST.md).

@@ -12,6 +12,11 @@ if (!url || !key) {
   process.exit(1);
 }
 const force = process.argv.includes("--force");
+if (force) {
+  console.warn("WARNING: --force overwrites ALL products and the settings in Supabase with the starter data.");
+  console.warn("Prices, stock, photos and settings you changed in admin will be lost. Press Ctrl+C within 5 seconds to cancel.");
+  await new Promise((r) => setTimeout(r, 5000));
+}
 const db = createClient(url, key, { auth: { persistSession: false } });
 try {
   const r = await seedSupabase(db, { force });

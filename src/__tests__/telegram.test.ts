@@ -18,6 +18,37 @@ describe("sendTelegram stub file", () => {
   });
 });
 
+describe("sendTelegram stub guards", () => {
+  it("ignores TELEGRAM_STUB_FILE in production and on Vercel (real send path is used)", async () => {
+    const { mkdtemp, readFile } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const file = join(await mkdtemp(join(tmpdir(), "mff-tg-")), "t.log");
+    const f = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+    for (const env of [{ NODE_ENV: "production" }, { VERCEL: "1" }]) {
+      vi.stubEnv("TELEGRAM_STUB_FILE", file);
+      for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+      try {
+        expect(await sendTelegram("real", { fetch: f, token: "T", chatId: "C" })).toEqual({ ok: true });
+        expect(await sendTelegram("no deps")).toEqual({ ok: false }); // no token: not swallowed by the stub
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    }
+    expect(f).toHaveBeenCalledTimes(2);
+    await expect(readFile(file, "utf8")).rejects.toThrow();
+  });
+
+  it("returns ok:false when the stub file cannot be written", async () => {
+    vi.stubEnv("TELEGRAM_STUB_FILE", "/dev/null/cannot/write.log");
+    try {
+      expect(await sendTelegram("x")).toEqual({ ok: false });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
 describe("sendTelegram", () => {
   it("returns ok:false when fetch rejects", async () => {
     const f = vi.fn().mockRejectedValue(new Error("boom"));

@@ -6,7 +6,7 @@ The owner's step-by-step guide to going live is [DEPLOY.md](DEPLOY.md); what the
 
 ## Run it locally
 
-You need Node 22 or newer. No accounts, Docker or database are needed: locally the shop stores everything in JSON files in `.data/` and uploads in `public/uploads/`.
+You need Node 22.18 or newer (the seed scripts import `.ts` files directly, which needs Node's built-in type stripping). No accounts, Docker or database are needed: locally the shop stores everything in JSON files in `.data/` and uploads in `public/uploads/`.
 
 ```bash
 npm ci
@@ -40,7 +40,7 @@ Logging out only clears the cookie in that browser. A stolen session cookie keep
 | `ADMIN_PASSWORD_HASH`, `SESSION_SECRET` | admin | see above |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | order and chat alerts | without them the alert is marked unsent in admin |
 | `SITE_URL` | canonical URLs, sitemap, social cards | no trailing slash; default `http://localhost:3000` |
-| `TELEGRAM_STUB_FILE` | development only | when set, alerts are appended to this file instead of being sent (e.g. `.data/telegram.log`) |
+| `TELEGRAM_STUB_FILE` | development only | when set, alerts are appended to this file instead of being sent (e.g. `.data/telegram.log`). Ignored when `NODE_ENV=production` or on Vercel, so use it with `npm run dev`, not `npm start`. Never set it on Vercel |
 
 ## Scripts
 

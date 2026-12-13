@@ -1,7 +1,8 @@
 // Headless-Chrome checks for the running shop (`npm run build && npm start`), plus screenshots.
 //
 //   PUPPETEER_CORE=/path/to/node_modules/puppeteer-core \
-//   TELEGRAM_STUB_FILE=.data/telegram.log   (set on the *server*, so alerts are logged, not sent)
+//   TELEGRAM_STUB_FILE=.data/telegram.log   (set on the *server*, so alerts are logged, not sent;
+//   the stub is ignored under NODE_ENV=production, so the server must be `next dev`)
 //   node scripts/dev/checks.mjs [--base http://localhost:3100] [--out .data/checks] [--only keyboard,order,shots,reduced] [--widths 390,1440]
 //
 // What it covers (exit code 1 when anything fails):

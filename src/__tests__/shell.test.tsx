@@ -120,6 +120,18 @@ describe("sticky WhatsApp", () => {
     rerender(<StickyWhatsApp whatsapp="9812345678" lang="en" />);
     expect(screen.getByRole("link", { name: /whatsapp/i })).toHaveAttribute("href", "https://wa.me/9779812345678");
   });
+
+  it("hides on /checkout and /contact (it would cover form fields), in both languages", () => {
+    for (const p of ["/checkout", "/ne/checkout", "/contact", "/ne/contact"]) {
+      pathname = p;
+      const { container, unmount } = render(<StickyWhatsApp whatsapp="9812345678" lang="en" />);
+      expect(container).toBeEmptyDOMElement();
+      unmount();
+    }
+    pathname = "/shop";
+    render(<StickyWhatsApp whatsapp="9812345678" lang="en" />);
+    expect(screen.getByRole("link", { name: /whatsapp/i })).toBeInTheDocument();
+  });
 });
 
 describe("footer", () => {
@@ -180,6 +192,13 @@ describe("proxy routing", () => {
     expect(new URL(a.headers.get("location")!).pathname + new URL(a.headers.get("location")!).search).toBe("/shop?q=1");
     const b = await proxy(req("/en"));
     expect(new URL(b.headers.get("location")!).pathname).toBe("/");
+  });
+
+  it("serves the generated Open Graph image of /en/plants/<slug> directly (no redirect, no rewrite)", async () => {
+    const res = await proxy(req("/en/plants/rose/opengraph-image-1a2b3c"));
+    expect(res.headers.get("location")).toBeNull();
+    expect(rewrite(res)).toBeNull();
+    expect((await proxy(req("/plants/rose/opengraph-image")))?.headers.get("x-middleware-rewrite")).toContain("/en/plants/rose/opengraph-image");
   });
 });
 

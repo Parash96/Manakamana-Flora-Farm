@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { getStore } from "@/data/store";
 import { LANGS, isLang, localePath } from "@/i18n/paths";
 import { t, type DictKey, type Lang } from "@/i18n/t";
+import { pageMetadata, absoluteUrl } from "@/seo/metadata";
+import { JsonLd } from "@/seo/JsonLdScript";
+import { breadcrumbJsonLd, productJsonLd } from "@/seo/jsonld";
 import { blurFor } from "@/shop/cardProduct";
 import { Gallery } from "@/components/Gallery";
 import { ProductBuy } from "@/components/ProductBuy";
@@ -21,10 +24,14 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/plants/[sl
   const l: Lang = isLang(lang) ? lang : "en";
   const p = await getStore().getProduct(slug);
   if (!p) return {};
-  return {
-    title: { absolute: t("product.metaTitle", l, { name: p.name, local: p.localName }) },
-    description: p.shortDescription,
-  };
+  return pageMetadata({
+    lang: l,
+    path: `/plants/${p.slug}`,
+    title: t("product.metaTitle", l, { name: p.name, local: p.localName }),
+    description: t("seo.productDesc", l, { name: p.name, local: p.localName, short: p.shortDescription }).trim(),
+    absoluteTitle: true,
+    ogImage: false,
+  });
 }
 
 export default async function PlantPage({ params }: PageProps<"/[lang]/plants/[slug]">) {
@@ -42,6 +49,14 @@ export default async function PlantPage({ params }: PageProps<"/[lang]/plants/[s
 
   return (
     <>
+      <JsonLd data={productJsonLd(product, lang)} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: t("nav.home", lang), url: absoluteUrl(lang, "/") },
+          { name: catLabel, url: absoluteUrl(lang, `/shop/${product.category}`) },
+          { name: primary, url: absoluteUrl(lang, `/plants/${product.slug}`) },
+        ])}
+      />
       <div className="mx-auto max-w-[90rem] px-5 pt-8 pb-20 md:px-8 md:pt-10 md:pb-28">
         <nav aria-label={t("product.breadcrumb", lang)} className="mb-6 md:mb-8">
           <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-cream/65">

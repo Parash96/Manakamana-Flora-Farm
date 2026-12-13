@@ -1,5 +1,5 @@
 import type { Product, ProductFilter, Settings } from "./types";
-import { siteFallback } from "@/config/site";
+import { siteFallback } from "../config/site.ts";
 
 export function defaultSettings(): Settings {
   return {

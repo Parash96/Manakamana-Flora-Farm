@@ -3,7 +3,7 @@ import { CATEGORIES, type Settings } from "@/data/types";
 import { t, type Lang } from "@/i18n/t";
 import { localePath } from "@/i18n/paths";
 import { Logo } from "./Logo";
-import { waNumber } from "./StickyWhatsApp";
+import { waNumber } from "@/lib/waNumber";
 import { ClockIcon, FacebookGlyph, InstagramGlyph, MailIcon, PhoneIcon, PinIcon, TikTokGlyph, WhatsAppGlyph } from "./icons";
 
 const head = "mb-4 text-xs font-semibold tracking-[0.2em] text-leaf uppercase tracking-ne-safe";
@@ -133,7 +133,12 @@ export function Footer({ lang, settings }: { lang: Lang; settings: Settings }) {
         </div>
       </div>
       <div className="border-t border-cream/10">
-        <p className="mx-auto max-w-[90rem] px-5 py-6 pb-24 text-sm text-cream/65 md:px-8 md:pb-6">{t("footer.copyright", lang)}</p>
+        <div className="mx-auto flex max-w-[90rem] flex-col gap-1 px-5 py-4 pb-24 text-sm text-cream/65 md:flex-row md:items-center md:justify-between md:px-8 md:pb-4">
+          <p>{t("footer.copyright", lang)}</p>
+          <Link href={localePath(lang, "/credits")} className="mff-underline relative inline-flex min-h-11 items-center self-start text-cream/75 hover:text-cream">
+            {t("footer.credits", lang)}
+          </Link>
+        </div>
       </div>
     </footer>
   );

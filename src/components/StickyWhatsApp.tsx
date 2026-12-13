@@ -1,16 +1,19 @@
-import { toWhatsAppNumber } from "@/lib/phone";
+"use client";
+
+import { usePathname } from "next/navigation";
+import { stripLang } from "@/i18n/paths";
+import { waNumber } from "@/lib/waNumber";
 import { t, type Lang } from "@/i18n/t";
 import { WhatsAppGlyph } from "./icons";
 
-/** wa.me number: Nepali mobiles get 977; anything else is passed through as digits. */
-export function waNumber(raw: string): string {
-  return toWhatsAppNumber(raw) ?? raw.replace(/\D/g, "");
-}
-
-/** Mobile-only floating WhatsApp button, bottom-left (chat sits bottom-right). Hidden when unset. */
+/** Mobile-only floating WhatsApp button, bottom-left (chat sits bottom-right). Hidden when unset and on /checkout and /contact. */
 export function StickyWhatsApp({ whatsapp, lang }: { whatsapp: string; lang: Lang }) {
+  const pathname = usePathname() ?? "/";
   const number = whatsapp.trim() ? waNumber(whatsapp) : "";
   if (!number) return null;
+  // On the checkout form the floating button would sit over labels and fields; /contact already has the link.
+  const page = stripLang(pathname);
+  if (page === "/checkout" || page === "/contact") return null;
   return (
     <a
       href={`https://wa.me/${number}`}

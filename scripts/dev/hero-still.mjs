@@ -14,6 +14,7 @@
 // 3. Stop the server and rebuild without the flag (skip with --no-rebuild), so .next is never
 //    left holding a capture build.
 import path from "node:path";
+import { existsSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -32,7 +33,7 @@ const REBUILD = !process.argv.includes("--no-rebuild");
 
 const spec = process.env.PUPPETEER_CORE ?? "puppeteer-core";
 const { default: puppeteer } = await import(
-  spec.startsWith("/") ? pathToFileURL(path.join(spec, "lib/esm/puppeteer/puppeteer-core.js")).href : spec
+  spec.startsWith("/") ? pathToFileURL(path.join(spec, existsSync(path.join(spec, "lib/esm/puppeteer/puppeteer-core.js")) ? "lib/esm/puppeteer/puppeteer-core.js" : "lib/puppeteer/puppeteer-core.js")).href : spec
 );
 
 const SHOTS = [

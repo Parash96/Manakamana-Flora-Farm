@@ -4,6 +4,7 @@ import { getStore } from "@/data/store";
 import { CATEGORIES, type Category, type Product } from "@/data/types";
 import { isLang, localePath } from "@/i18n/paths";
 import { t, type DictKey } from "@/i18n/t";
+import { pageMetadata } from "@/seo/metadata";
 import { blurFor } from "@/shop/cardProduct";
 import { Hero } from "@/hero/Hero";
 import { CategoryTiles, type CategoryTile } from "@/components/home/CategoryTiles";
@@ -17,7 +18,7 @@ import { VisitUs } from "@/components/home/VisitUs";
 export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   const l = isLang(lang) ? lang : "en";
-  return { title: t("home.metaTitle", l), description: t("common.heroSub", l) };
+  return pageMetadata({ lang: l, path: "/", title: t("home.metaTitle", l), description: t("seo.homeDesc", l) });
 }
 
 /**

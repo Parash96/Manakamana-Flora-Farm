@@ -1,6 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
 import { sendTelegram } from "@/lib/telegram";
 
+describe("sendTelegram stub file", () => {
+  it("appends the text to TELEGRAM_STUB_FILE (no network, no token needed) only when set", async () => {
+    const { mkdtemp, readFile } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const file = join(await mkdtemp(join(tmpdir(), "mff-tg-")), "sub", "telegram.log");
+    vi.stubEnv("TELEGRAM_STUB_FILE", file);
+    try {
+      expect(await sendTelegram("order MFF-1")).toEqual({ ok: true });
+      expect(await readFile(file, "utf8")).toContain("order MFF-1");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(await sendTelegram("later")).toEqual({ ok: false });
+  });
+});
+
 describe("sendTelegram", () => {
   it("returns ok:false when fetch rejects", async () => {
     const f = vi.fn().mockRejectedValue(new Error("boom"));

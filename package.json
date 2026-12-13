@@ -11,7 +11,8 @@
     "seed": "node scripts/seed-local.mjs",
     "images": "node scripts/images.mjs",
     "logo": "node scripts/logo.mjs",
-    "hash-password": "node scripts/hash-password.mjs"
+    "hash-password": "node scripts/hash-password.mjs",
+    "seed:supabase": "node --env-file-if-exists=.env.local scripts/seed-supabase.mjs"
   },
   "dependencies": {
     "@react-three/drei": "~10.7.9",

@@ -14,7 +14,7 @@ import { isMobileDevice, reserveWindow, type ReservedWindow } from "@/lib/openUr
 import { saveHandoff } from "@/lib/orderSession";
 import { orderMessage, tempOrderId, type DraftOrder } from "@/lib/orderMessage";
 import { waUrl } from "@/lib/whatsapp";
-import { waNumber } from "../StickyWhatsApp";
+import { waNumber } from "@/lib/waNumber";
 import { WhatsAppGlyph, LeafPlaceholder } from "../icons";
 import { OrderSummary } from "./OrderSummary";
 

@@ -4,6 +4,9 @@ import { getStore } from "@/data/store";
 import { CATEGORIES, type Category, type Subcategory } from "@/data/types";
 import { LANGS, isLang, localePath } from "@/i18n/paths";
 import { t, type DictKey } from "@/i18n/t";
+import { pageMetadata, absoluteUrl } from "@/seo/metadata";
+import { JsonLd } from "@/seo/JsonLdScript";
+import { breadcrumbJsonLd } from "@/seo/jsonld";
 import { filterSort } from "@/shop/query";
 import { CategoryTabs } from "@/components/CategoryTabs";
 import { ProductGrid } from "@/components/ProductGrid";
@@ -21,7 +24,12 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/shop/[cate
   const l = isLang(lang) ? lang : "en";
   const c = asCategory(category);
   if (!c) return {};
-  return { title: t(`cat.${c}` as DictKey, l), description: t(`cat.intro.${c}` as DictKey, l) };
+  return pageMetadata({
+    lang: l,
+    path: `/shop/${c}`,
+    title: t(`seo.catTitle.${c}` as DictKey, l),
+    description: t(`cat.intro.${c}` as DictKey, l),
+  });
 }
 
 /** /shop/<category> — localised heading and intro; seasonal also has Winter / Summer tabs. */
@@ -38,6 +46,13 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
 
   return (
     <div className="mx-auto max-w-[90rem] px-5 pt-10 pb-24 md:px-8 md:pt-16">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: t("nav.home", lang), url: absoluteUrl(lang, "/") },
+          { name: t("nav.shop", lang), url: absoluteUrl(lang, "/shop") },
+          { name: t(`cat.${category}` as DictKey, lang), url: absoluteUrl(lang, `/shop/${category}`) },
+        ])}
+      />
       <Reveal className="mb-8 max-w-3xl md:mb-10">
         <h1 className="font-heading text-[clamp(2.6rem,6vw,4.75rem)] leading-[1.02] tracking-[-0.015em] text-cream">
           {t(`cat.${category}` as DictKey, lang)}

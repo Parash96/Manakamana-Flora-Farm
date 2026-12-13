@@ -16,6 +16,9 @@ import { SmoothScroll } from "@/motion/Lenis";
 import { Cursor } from "@/motion/Cursor";
 import { PageTransition } from "@/motion/PageTransition";
 import { Preloader, PRELOADER_SCRIPT } from "@/motion/Preloader";
+import { JsonLd } from "@/seo/JsonLdScript";
+import { storeJsonLd } from "@/seo/jsonld";
+import { siteUrl } from "@/seo/metadata";
 
 // No `dynamicParams = false` here: it would make every child route 404 on unknown params, so a
 // plant added in admin after a build would 404 until a redeploy. Unknown languages hit notFound().
@@ -27,8 +30,10 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   const { lang } = await params;
   const l = isLang(lang) ? lang : "en";
   return {
+    metadataBase: new URL(siteUrl()),
     title: { default: "Manakamana Flora Farm", template: "%s | Manakamana Flora Farm" },
-    description: t("common.heroSub", l),
+    description: t("seo.homeDesc", l),
+    icons: { icon: "/icon.svg" },
   };
 }
 
@@ -67,6 +72,7 @@ export default async function PublicLayout({ children, params }: LayoutProps<"/[
           <link rel="preload" href="/fonts/mukta-devanagari-400.woff2" as="font" type="font/woff2" crossOrigin="" />
         ) : null}
         <script dangerouslySetInnerHTML={{ __html: PRELOADER_SCRIPT }} />
+        <JsonLd data={storeJsonLd(settings, lang)} />
       </head>
       <body className="flex min-h-dvh flex-col">
         <ShopProviders lang={lang} catalog={catalog}>

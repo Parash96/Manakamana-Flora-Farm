@@ -190,9 +190,7 @@ describe("home page", () => {
   it("has a home title with the target phrase in both languages", async () => {
     const en = await generateMetadata({ params: Promise.resolve({ lang: "en" }) } as Parameters<typeof generateMetadata>[0]);
     expect(String(en.title)).toContain("Plant Nursery in Kathmandu");
-    expect(en.description).toBe(
-      "Perennials, seasonal flowers, ornamentals & fruit plants — nurtured in Hattigauda, Kathmandu.",
-    );
+    expect(en.description).toMatch(/Hattigauda, Kathmandu\. Buy plants online in Nepal/);
     const ne = await generateMetadata({ params: Promise.resolve({ lang: "ne" }) } as Parameters<typeof generateMetadata>[0]);
     expect(String(ne.title)).toContain("काठमाडौं");
   });

@@ -5,6 +5,7 @@ import { getStore } from "@/data/store";
 import { CATEGORIES } from "@/data/types";
 import { isLang, localePath } from "@/i18n/paths";
 import { t } from "@/i18n/t";
+import { pageMetadata } from "@/seo/metadata";
 import { filterSort, parseSort } from "@/shop/query";
 import { ShopControls } from "@/components/ShopControls";
 import { ProductGrid } from "@/components/ProductGrid";
@@ -13,7 +14,7 @@ import { Reveal } from "@/motion/Reveal";
 export async function generateMetadata({ params }: PageProps<"/[lang]/shop">): Promise<Metadata> {
   const { lang } = await params;
   const l = isLang(lang) ? lang : "en";
-  return { title: t("shop.title", l), description: t("shop.lead", l) };
+  return pageMetadata({ lang: l, path: "/shop", title: t("seo.shopTitle", l), description: t("shop.lead", l) });
 }
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);

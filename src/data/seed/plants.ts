@@ -255,7 +255,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Large split leaves with natural holes.",
     description: "Monstera deliciosa is a climbing aroid with large, glossy leaves that develop deep splits and holes as the plant matures. It likes a moss pole to climb.",
     care: { sunlight: bright, water: "Water when top soil is dry", season: "All year", height: "1-3 m indoors" },
-    basePrice: 1400, imageQuery: "Monstera deliciosa leaves", imageAlt: "Monstera plant with large split glossy leaves", featured: true, plantOfTheMonth: true,
+    basePrice: 1400, imageQuery: "Monstera deliciosa leaves", imageAlt: "Monstera plant with large split glossy leaves", featured: true,
   },
   {
     name: "Peace Lily", localName: "पीस लिली", scientificName: "Spathiphyllum wallisii",

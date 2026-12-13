@@ -53,10 +53,10 @@ describe("seed catalog", () => {
     expect(new Set(all.map((p) => p.slug)).size).toBe(all.length);
   });
 
-  it("has 6-10 featured and exactly one plant of the month", () => {
+  it("has 6-10 featured and no pinned Plant of the Day (it rotates daily)", () => {
     const f = all.filter((p) => p.featured).length;
     expect(f).toBeGreaterThanOrEqual(6);
     expect(f).toBeLessThanOrEqual(10);
-    expect(all.filter((p) => p.plantOfTheMonth)).toHaveLength(1);
+    expect(all.filter((p) => p.plantOfTheMonth)).toHaveLength(0);
   });
 });

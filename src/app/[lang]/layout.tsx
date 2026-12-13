@@ -14,6 +14,7 @@ import { CartDrawer } from "@/components/CartDrawer";
 import { StickyWhatsApp } from "@/components/StickyWhatsApp";
 import { SmoothScroll } from "@/motion/Lenis";
 import { Cursor } from "@/motion/Cursor";
+import { Ambient } from "@/motion/Ambient";
 import { PageTransition } from "@/motion/PageTransition";
 import { Preloader, PRELOADER_SCRIPT } from "@/motion/Preloader";
 import { JsonLd } from "@/seo/JsonLdScript";
@@ -75,6 +76,7 @@ export default async function PublicLayout({ children, params }: LayoutProps<"/[
         <JsonLd data={storeJsonLd(settings, lang)} />
       </head>
       <body className="flex min-h-dvh flex-col">
+        <Ambient />
         <ShopProviders lang={lang} catalog={catalog}>
           <Header lang={lang} searchIndex={searchIndex} />
           <main id="main" tabIndex={-1} className="flex-1 outline-none">

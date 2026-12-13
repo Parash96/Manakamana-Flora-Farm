@@ -103,13 +103,71 @@ describe("home page", () => {
     expect(still!.getAttribute("src")).toMatch(/^\/hero\/hero-still-1920\.webp$/);
   });
 
-  it("renders five category tiles linking to each category", async () => {
+  it("renders the category ring as a list of five links, each to its category with its own photo", async () => {
     await renderHome();
-    const tiles = screen.getByRole("region", { name: "Shop by category" });
-    const links = within(tiles).getAllByRole("link");
+    const ring = screen.getByRole("region", { name: "What are you looking for?" });
+    const list = within(ring).getByRole("list", { name: "Plant categories" });
+    const links = within(list).getAllByRole("link");
     expect(links).toHaveLength(5);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(CATEGORIES.map((c) => `/shop/${c}`));
-    for (const a of links) expect(a.querySelector("img")).not.toBeNull();
+    links.forEach((a, i) => {
+      expect(decodeURIComponent(a.querySelector("img")!.getAttribute("src")!)).toContain(`/img/categories/${CATEGORIES[i]}-`);
+    });
+    expect(within(links[0]).getByRole("heading", { level: 3, name: "Perennials" })).toBeInTheDocument();
+    expect(within(links[0]).getByText("Shop Perennials")).toBeInTheDocument();
+    expect(within(links[4]).getByText("Pots, potting mix, compost and hand tools.")).toBeInTheDocument();
+  });
+
+  it("localises the category ring on /ne", async () => {
+    await renderHome({ lang: "ne" });
+    const ring = screen.getByRole("region", { name: "तपाईं के खोज्दै हुनुहुन्छ?" });
+    const links = within(ring).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(CATEGORIES.map((c) => `/ne/shop/${c}`));
+    expect(within(links[0]).getByText(/किन्नुहोस्$/)).toBeInTheDocument();
+  });
+
+  it("keeps the static grid (no ring, no jump list) under reduced motion", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), media: q, addEventListener() {}, removeEventListener() {} }));
+    const { container } = await renderHome();
+    const section = container.querySelector("section.mff-ring")!;
+    expect(section).toHaveAttribute("data-mode", "static");
+    expect(section.querySelector(".mff-ring-list")).toBeNull();
+    expect(section.querySelectorAll("a")).toHaveLength(5);
+  });
+
+  it("turns into the scroll ring when motion is allowed, with a mouse-only jump list", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("fine"), media: q, addEventListener() {}, removeEventListener() {} }));
+    const { container } = await renderHome();
+    const section = container.querySelector("section.mff-ring")!;
+    expect(section).toHaveAttribute("data-mode", "ring");
+    const jump = section.querySelector(".mff-ring-list")!;
+    expect(jump).toHaveAttribute("aria-hidden", "true");
+    const buttons = jump.querySelectorAll("button");
+    expect(buttons).toHaveLength(5);
+    buttons.forEach((b) => expect(b).toHaveAttribute("tabindex", "-1"));
+    expect(buttons[0]).toHaveAttribute("data-on", "1");
+    // Screen readers still get exactly the five links.
+    expect(within(screen.getByRole("list", { name: "Plant categories" })).getAllByRole("link")).toHaveLength(5);
+  });
+
+  it("orders the home sections: hero, categories, featured, plant of the month, offer, why us, testimonials, visit us", async () => {
+    await renderHome({
+      settings: {
+        offer: { enabled: true, text: { en: "Dashain sale", ne: "दशैं छुट" } },
+        testimonials: [{ id: "t1", name: "Sita", text: { en: "Lovely roses.", ne: "राम्रा गुलाफ।" } }],
+      },
+    });
+    const names = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label") ?? document.getElementById(r.getAttribute("aria-labelledby")!)?.textContent);
+    expect(names).toEqual([
+      "Grow Something Beautiful",
+      "What are you looking for?",
+      "Featured plants",
+      "Plant of the month",
+      "Seasonal offer",
+      "Why Manakamana Flora Farm",
+      "What customers say",
+      "Visit us",
+    ]);
   });
 
   it("renders featured product cards", async () => {
@@ -185,6 +243,29 @@ describe("home page", () => {
     const obs = observers.find((o) => o.els.includes(map))!;
     act(() => obs.cb([{ isIntersecting: true, target: map } as unknown as IntersectionObserverEntry], {} as IntersectionObserver));
     expect(visit.querySelector("iframe")!.getAttribute("src")).toContain("q=Hattigauda%2C%20Kathmandu");
+  });
+
+  it("Visit Us shows phone, WhatsApp, email and hours with WhatsApp / Call / Chat buttons", async () => {
+    await renderHome({
+      settings: { phone: "9812345678", whatsapp: "9812345678", email: "hello@example.com", hours: { en: "Daily 7am–6pm", ne: "दैनिक" } },
+    });
+    const visit = screen.getByRole("region", { name: "Visit us" });
+    expect(within(visit).getByRole("link", { name: "9812345678" })).toHaveAttribute("href", "tel:9812345678");
+    expect(within(visit).getByRole("link", { name: "hello@example.com" })).toHaveAttribute("href", "mailto:hello@example.com");
+    expect(within(visit).getByText("Daily 7am–6pm")).toBeInTheDocument();
+    expect(within(visit).getByRole("link", { name: "Chat on WhatsApp" })).toHaveAttribute("href", "https://wa.me/9779812345678");
+    expect(within(visit).getByRole("link", { name: "Call us" })).toHaveAttribute("href", "tel:9812345678");
+    expect(within(visit).getByRole("button", { name: "Chat with us" })).toBeInTheDocument();
+  });
+
+  it("Visit Us hides blank contact lines and the WhatsApp / Call buttons, keeps Chat", async () => {
+    await renderHome({ settings: { phone: "", whatsapp: "", email: "", hours: { en: "", ne: "" } } });
+    const visit = screen.getByRole("region", { name: "Visit us" });
+    for (const label of ["Phone", "WhatsApp", "Email", "Opening hours"]) expect(within(visit).queryByText(label)).toBeNull();
+    expect(within(visit).queryByRole("link", { name: "Chat on WhatsApp" })).toBeNull();
+    expect(within(visit).queryByRole("link", { name: "Call us" })).toBeNull();
+    expect(within(visit).getByRole("button", { name: "Chat with us" })).toBeInTheDocument();
+    expect(within(visit).getByText("Address")).toBeInTheDocument();
   });
 
   it("has a home title with the target phrase in both languages", async () => {

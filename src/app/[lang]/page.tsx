@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStore } from "@/data/store";
-import { CATEGORIES, type Category, type Product } from "@/data/types";
-import { isLang, localePath } from "@/i18n/paths";
-import { t, type DictKey } from "@/i18n/t";
+import { isLang } from "@/i18n/paths";
+import { t } from "@/i18n/t";
 import { pageMetadata } from "@/seo/metadata";
-import { blurFor } from "@/shop/cardProduct";
 import { Hero } from "@/hero/Hero";
-import { CategoryTiles, type CategoryTile } from "@/components/home/CategoryTiles";
+import { CategoryRing } from "@/components/home/CategoryRing";
+import { categoryCards } from "@/components/home/categoryCards";
 import { PlantOfMonth } from "@/components/home/PlantOfMonth";
 import { Featured } from "@/components/home/Featured";
 import { SeasonalOffer } from "@/components/home/SeasonalOffer";
@@ -22,30 +21,11 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
 }
 
 /**
- * Preferred tile photo per category — chosen so the tiles don't repeat a photo used by the
- * featured grid or the Plant of the Month. Falls back to the first product with a photo.
+ * Home, top to bottom: hero ("Grow Something Beautiful") → category ring ("What are you looking
+ * for?", the five categories turning on scroll) → featured plants → Plant of the Month →
+ * seasonal offer → why us → testimonials (hidden until real) → Visit us with the contact details
+ * and the lazy map, last.
  */
-const TILE_PHOTO: Record<Category, string> = {
-  perennials: "hibiscus",
-  seasonal: "zinnia",
-  indoor: "calathea",
-  fruit: "kiwi",
-  supplies: "potting-mix",
-};
-
-function tileImage(products: Product[], category: Category): CategoryTile["image"] {
-  const inCat = products.filter((p) => p.category === category && p.images[0]);
-  const pick =
-    inCat.find((p) => p.slug === TILE_PHOTO[category]) ??
-    inCat.find((p) => !p.featured && !p.plantOfTheMonth) ??
-    inCat[0];
-  const url = pick?.images[0]?.url;
-  if (!url) return undefined;
-  const blur = blurFor(url);
-  return { url, ...(blur ? { blur } : {}) };
-}
-
-/** Home: hero → categories → Plant of the Month → featured → offer → why us → testimonials → visit us. */
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
@@ -55,20 +35,17 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const featured = products.filter((p) => p.featured);
   const plantOfMonth = products.find((p) => p.plantOfTheMonth);
 
-  const tiles: CategoryTile[] = CATEGORIES.map((c) => ({
-    category: c,
-    href: localePath(lang, `/shop/${c}`),
-    label: t(`cat.${c}` as DictKey, lang),
-    line: t(`home.catLine.${c}` as DictKey, lang),
-    image: tileImage(products, c),
-  }));
-
   return (
     <>
       <Hero lang={lang} />
-      <CategoryTiles tiles={tiles} heading={t("home.categories", lang)} lead={t("home.categoriesLead", lang)} />
-      {plantOfMonth ? <PlantOfMonth product={plantOfMonth} lang={lang} /> : null}
+      <CategoryRing
+        cards={categoryCards(lang)}
+        heading={t("home.ringTitle", lang)}
+        lead={t("home.categoriesLead", lang)}
+        listLabel={t("home.ringList", lang)}
+      />
       <Featured products={featured} lang={lang} />
+      {plantOfMonth ? <PlantOfMonth product={plantOfMonth} lang={lang} /> : null}
       <SeasonalOffer offer={settings.offer} lang={lang} />
       <WhyUs lang={lang} />
       <Testimonials items={settings.testimonials} lang={lang} />

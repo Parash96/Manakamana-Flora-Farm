@@ -1,0 +1,278 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { stripLang } from "@/i18n/paths";
+import { canvasDpr, particleCount, repel, spawnParticle, type AmbientLevel, type Kind, type Particle } from "./ambientMath";
+import { getAmbientLevel, onAmbientLevel } from "./ambientBus";
+import { ambientAllowed } from "./prefs";
+
+/** Brand palette: blossom pinks and coral, leaf greens, warm pollen. */
+const COLOURS: Record<Kind, string[]> = {
+  petal: ["#f2a7b8", "#f08c74", "#f7d9c4", "#d98a62"],
+  leaf: ["#7bc67b", "#5fae68", "#a6dc9b"],
+  pollen: ["#f4d27a", "#f4f1e8"],
+};
+const SPRITE = 64; // sprite edge in CSS px, drawn scaled to each particle's size
+
+/** One pre-rendered sprite per kind and tone, so each frame is just drawImage calls. */
+function makeSprites(dpr: number): Record<Kind, HTMLCanvasElement[]> {
+  const px = Math.round(SPRITE * dpr);
+  const make = (draw: (g: CanvasRenderingContext2D, colour: string) => void, colour: string) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = px;
+    const g = c.getContext("2d")!;
+    g.scale(px / SPRITE, px / SPRITE);
+    g.translate(SPRITE / 2, SPRITE / 2);
+    draw(g, colour);
+    return c;
+  };
+  const petal = (g: CanvasRenderingContext2D, colour: string) => {
+    // A rounded blossom petal with a notch at the tip and a pale base.
+    const grad = g.createLinearGradient(0, -28, 0, 26);
+    grad.addColorStop(0, colour);
+    grad.addColorStop(1, "rgba(255,248,240,0.85)");
+    g.fillStyle = grad;
+    g.beginPath();
+    g.moveTo(0, 26);
+    g.bezierCurveTo(-24, 8, -20, -26, -5, -28);
+    g.quadraticCurveTo(0, -22, 5, -28);
+    g.bezierCurveTo(20, -26, 24, 8, 0, 26);
+    g.fill();
+  };
+  const leaf = (g: CanvasRenderingContext2D, colour: string) => {
+    g.fillStyle = colour;
+    g.beginPath();
+    g.moveTo(0, -30);
+    g.bezierCurveTo(18, -16, 16, 16, 0, 30);
+    g.bezierCurveTo(-16, 16, -18, -16, 0, -30);
+    g.fill();
+    g.strokeStyle = "rgba(15,26,20,0.35)";
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(0, -24);
+    g.lineTo(0, 30);
+    g.stroke();
+  };
+  const pollen = (g: CanvasRenderingContext2D, colour: string) => {
+    const grad = g.createRadialGradient(0, 0, 0, 0, 0, 30);
+    grad.addColorStop(0, colour);
+    grad.addColorStop(0.35, colour);
+    grad.addColorStop(1, "rgba(244,210,122,0)");
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(0, 0, 30, 0, Math.PI * 2);
+    g.fill();
+  };
+  return {
+    petal: COLOURS.petal.map((c) => make(petal, c)),
+    leaf: COLOURS.leaf.map((c) => make(leaf, c)),
+    pollen: COLOURS.pollen.map((c) => make(pollen, c)),
+  };
+}
+
+/**
+ * Site-wide background of drifting petals, leaves and pollen, behind every public page.
+ *
+ * - One fixed Canvas 2D layer under the content (z-index -1, pointer-events none, aria-hidden),
+ *   so it never takes clicks and never moves layout.
+ * - Starts after load + idle, so it costs nothing before LCP; pixel ratio capped at 1.5.
+ * - Particle count follows the viewport, the device (fewer on phones and low-power machines)
+ *   and the page: sparse on content pages, richer on home, richest while the category ring is
+ *   on screen (ambientBus).
+ * - Paused while the tab is hidden and while an opaque cover (the 3D hero, [data-ambient-cover])
+ *   fills the screen, so it never doubles up on the hero's own falling leaves.
+ * - Petals drift away from the pointer and shift slightly with scroll (parallax by depth).
+ * - Reduced motion: nothing is drawn at all.
+ */
+export function Ambient() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const pathname = usePathname() ?? "/";
+  const pageLevel: AmbientLevel = stripLang(pathname) === "/" ? "home" : "page";
+  const levelRef = useRef<AmbientLevel>(pageLevel);
+  const [on, setOn] = useState(false);
+
+  useEffect(() => {
+    levelRef.current = getAmbientLevel() ?? pageLevel;
+  }, [pageLevel]);
+
+  useEffect(() => {
+    if (!ambientAllowed()) return;
+    let idle = 0;
+    let timer = 0;
+    const start = () => {
+      const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (ric) idle = ric(() => setOn(true), { timeout: 2000 });
+      else timer = window.setTimeout(() => setOn(true), 600);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => {
+      window.removeEventListener("load", start);
+      const cic = (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+      if (idle && cic) cic(idle);
+      clearTimeout(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!on || !canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let w = 0, h = 0, dpr = 1;
+    let sprites = makeSprites(canvasDpr(window.devicePixelRatio));
+    let target = 0;
+    const parts: Particle[] = [];
+    const rand = Math.random;
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+
+    const resize = () => {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      const nd = canvasDpr(window.devicePixelRatio);
+      if (nd !== dpr) sprites = makeSprites(nd);
+      dpr = nd;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      retarget();
+    };
+    const retarget = () => {
+      target = particleCount(levelRef.current, { width: w, height: h, cores: nav.hardwareConcurrency, memory: nav.deviceMemory, coarse });
+      if (parts.length === 0) for (let i = 0; i < target; i++) parts.push(spawnParticle(rand, w, h, true));
+    };
+
+    let mx = -9999, my = -9999;
+    const move = (e: PointerEvent) => {
+      mx = e.clientX;
+      my = e.clientY;
+    };
+    const out = () => {
+      mx = my = -9999;
+    };
+
+    // The hero (opaque, with its own leaves) hides this layer: no drawing while it fills the screen.
+    let covered = 0;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) covered = e.isIntersecting ? e.intersectionRect.height / Math.max(1, window.innerHeight) : 0;
+      },
+      { threshold: [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1] },
+    );
+    const observeCover = () => {
+      io.disconnect();
+      covered = 0;
+      document.querySelectorAll("[data-ambient-cover]").forEach((el) => io.observe(el));
+    };
+    observeCover();
+
+    let raf = 0;
+    let last = performance.now();
+    let lastScroll = window.scrollY;
+    let t = 0;
+    let shown = false;
+
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const sy = window.scrollY;
+      const ds = sy - lastScroll;
+      lastScroll = sy;
+      if (covered > 0.92) {
+        if (shown) {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          shown = false;
+        }
+        return;
+      }
+      shown = true;
+      t += dt;
+      // Grow or shrink towards the target count gently (one particle per frame at most).
+      if (parts.length < target) parts.push(spawnParticle(rand, w, h, false));
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        const push = repel(p.x, p.y, mx, my);
+        p.px = (p.px + push.dx * dt * 6) * 0.94;
+        p.py = (p.py + push.dy * dt * 6) * 0.94;
+        p.x += (p.vx + Math.cos(t * p.swayFreq * Math.PI * 2 + p.phase) * p.sway + p.px) * dt;
+        p.y += (p.vy + p.py) * dt - ds * p.depth * 0.18;
+        p.rot += p.spin * dt;
+        const m = p.size * 2;
+        if (p.y > h + m || p.y < -h * 0.6 || p.x < -m * 2 || p.x > w + m * 2) {
+          if (parts.length > target) {
+            parts.splice(i, 1);
+            continue;
+          }
+          Object.assign(p, spawnParticle(rand, w, h, false));
+          if (ds < 0) p.y = h + m * 0.5 - Math.random() * 20; // scrolling up: refill from below
+          continue;
+        }
+        const s = p.size / SPRITE;
+        const flip = p.kind === "pollen" ? 1 : 0.35 + 0.65 * Math.abs(Math.cos(t * p.flip * Math.PI * 2 + p.phase));
+        const cos = Math.cos(p.rot), sin = Math.sin(p.rot);
+        const sx = s * flip * dpr, syy = s * dpr;
+        ctx.setTransform(cos * sx, sin * sx, -sin * syy, cos * syy, p.x * dpr, p.y * dpr);
+        ctx.globalAlpha = p.alpha;
+        ctx.drawImage(sprites[p.kind][p.tone], -SPRITE / 2, -SPRITE / 2, SPRITE, SPRITE);
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    const visibility = () => {
+      cancelAnimationFrame(raf);
+      if (!document.hidden) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    };
+    let resizeTimer = 0;
+    const onResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(resize, 150);
+    };
+
+    resize();
+    const offLevel = onAmbientLevel((l) => {
+      levelRef.current = l ?? (stripLang(window.location.pathname) === "/" ? "home" : "page");
+      retarget();
+    });
+    // Route changes swap the page under the layer: look for a new cover and a new level.
+    const mo = new MutationObserver(() => observeCover());
+    const main = document.getElementById("main");
+    if (main) mo.observe(main, { childList: true });
+
+    raf = requestAnimationFrame(frame);
+    canvas.dataset.on = "1";
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("pointermove", move, { passive: true });
+    document.documentElement.addEventListener("pointerleave", out);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(resizeTimer);
+      io.disconnect();
+      mo.disconnect();
+      offLevel();
+      delete canvas.dataset.on;
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("pointermove", move);
+      document.documentElement.removeEventListener("pointerleave", out);
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, [on]);
+
+  // Level follows the route (home vs content page) unless a section overrides it.
+  useEffect(() => {
+    if (!on) return;
+    levelRef.current = getAmbientLevel() ?? pageLevel;
+    window.dispatchEvent(new Event("resize"));
+  }, [on, pageLevel]);
+
+  return <canvas ref={ref} aria-hidden="true" className="mff-ambient" />;
+}

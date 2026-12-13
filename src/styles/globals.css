@@ -48,9 +48,9 @@ html {
   color: var(--color-cream);
 }
 
+/* No body background: html paints the base colour, so the petal layer (z-index -1) shows above it. */
 body {
   font-family: var(--font-sans);
-  background: var(--color-base);
   color: var(--color-cream);
 }
 
@@ -247,59 +247,121 @@ html.mff-has-cursor [contenteditable] {
 html[data-cursor-visible="1"] .mff-cursor {
   opacity: 1;
 }
-.mff-cursor-dot,
-.mff-cursor-ring {
+/* The flower's centre is the hotspot: the box is placed at the pointer and the bloom is centred on it. */
+.mff-flower {
   position: fixed;
   top: 0;
   left: 0;
-  border-radius: 999px;
+  width: 0;
+  height: 0;
   will-change: transform;
 }
-.mff-cursor-dot {
-  width: 6px;
-  height: 6px;
-  background: var(--color-cream);
-  mix-blend-mode: difference;
-  transition: opacity 0.2s ease;
+.mff-flower-scale {
+  position: absolute;
+  left: -24px;
+  top: -24px;
+  width: 48px;
+  height: 48px;
+  transform: scale(0.7);
+  transition: transform 0.45s var(--ease-out-expo), opacity 0.2s ease;
 }
-.mff-cursor-ring {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgb(244 241 232 / 0.55);
-  transition: width 0.35s var(--ease-out-expo), height 0.35s var(--ease-out-expo), background-color 0.3s ease,
-    border-color 0.3s ease, opacity 0.2s ease;
+.mff-flower-spin {
+  width: 100%;
+  height: 100%;
 }
-.mff-cursor-ring.is-down {
-  width: 26px;
-  height: 26px;
+.mff-flower-svg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
 }
-.mff-cursor-ring[data-state="hover"] {
-  width: 52px;
-  height: 52px;
-  border-color: var(--color-leaf);
+.mff-petal {
+  transform: translateY(0) scale(1);
+  transform-origin: 0 -3px;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.mff-cursor-ring[data-state="label"] {
-  width: 84px;
-  height: 84px;
-  background: var(--color-leaf);
-  border-color: var(--color-leaf);
+/* Over links and buttons the blossom grows and its petals open outwards. */
+.mff-flower[data-state="hover"] .mff-flower-scale {
+  transform: scale(1.05);
 }
-.mff-cursor-ring[data-state="hidden"],
-.mff-cursor-dot[data-state="hidden"],
-.mff-cursor-dot[data-state="label"] {
+.mff-flower[data-state="hover"] .mff-petal,
+.mff-flower[data-state="label"] .mff-petal {
+  transform: translateY(-3px) scale(1.12);
+}
+.mff-flower[data-state="label"] .mff-flower-scale {
+  transform: scale(0.9);
+}
+.mff-flower.is-down .mff-flower-scale {
+  transform: scale(0.8, 0.56);
+  transition-duration: 0.12s;
+}
+.mff-flower[data-state="hover"].is-down .mff-flower-scale {
+  transform: scale(1.15, 0.8);
+}
+.mff-flower[data-state="hidden"] .mff-flower-scale {
   opacity: 0;
 }
 .mff-cursor-label {
+  position: absolute;
+  left: 20px;
+  top: 14px;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--color-leaf);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.04em;
+  white-space: nowrap;
   color: var(--color-base);
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transform: translateY(4px) scale(0.9);
+  transition: opacity 0.2s ease, transform 0.3s var(--ease-out-expo);
 }
-.mff-cursor-ring[data-state="label"] .mff-cursor-label {
+.mff-cursor-label:empty {
+  display: none;
+}
+.mff-flower[data-state="label"] .mff-cursor-label {
+  opacity: 1;
+  transform: none;
+}
+/* Petals shed behind the moving cursor. */
+.mff-trail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+.mff-trail::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -6px;
+  width: 8px;
+  height: 11px;
+  border-radius: 60% 60% 50% 50% / 70% 70% 40% 40%;
+  background: linear-gradient(#f4a3b5, #ee8a73);
+  opacity: 0;
+}
+.mff-trail.is-on::before {
+  animation: mff-trail 1s ease-out forwards;
+}
+@keyframes mff-trail {
+  0% { opacity: 0.85; transform: translate(0, 0) rotate(0) scale(1); }
+  100% { opacity: 0; transform: translate(10px, 26px) rotate(140deg) scale(0.5); }
+}
+
+/* Site-wide drifting petals (Ambient.tsx): fixed, under the content, never takes a click. */
+.mff-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.mff-ambient[data-on="1"] {
   opacity: 1;
 }
 
@@ -361,7 +423,8 @@ html[data-preload] .mff-preloader {
 @media (prefers-reduced-motion: reduce) {
   html[data-preload] .mff-preloader,
   .mff-wipe,
-  .mff-cursor {
+  .mff-cursor,
+  .mff-ambient {
     display: none;
   }
   .mff-drawer-panel,
@@ -430,4 +493,208 @@ html[data-preload] .mff-preloader {
   .mff-typing i {
     animation: none;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Home category ring (CategoryRing.tsx). Server HTML / reduced motion = the static grid
+   (Tailwind classes on the markup); data-mode="ring" turns it into a sticky 3D stage.
+   --------------------------------------------------------------------------- */
+.mff-ring-list,
+.mff-ring-dots {
+  display: none;
+}
+.mff-ring[data-mode="ring"] .mff-ring-track {
+  /* One screen of stage plus ~75% of a screen of scrolling per card. */
+  height: calc(100svh + (var(--n) - 1) * 75svh);
+}
+.mff-ring[data-mode="ring"] .mff-ring-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.mff-ring-tints,
+.mff-ring-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mff-ring-tint {
+  background:
+    radial-gradient(60% 62% at 64% 50%, color-mix(in srgb, var(--tint) 34%, transparent), transparent 74%),
+    radial-gradient(38% 44% at 6% 94%, color-mix(in srgb, var(--tint) 24%, transparent), transparent 72%);
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.mff-ring-tint[data-on="1"] {
+  opacity: 1;
+}
+.mff-ring[data-mode="ring"] .mff-ring-layout {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(15rem, 0.75fr) 2.25fr;
+  align-items: center;
+  gap: 2rem;
+  padding-top: 5.75rem;
+  padding-bottom: 2rem;
+}
+.mff-ring[data-mode="ring"] .mff-ring-intro {
+  margin: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2.25rem;
+  position: relative;
+  z-index: 2;
+}
+.mff-ring[data-mode="ring"] .mff-ring-heading {
+  font-size: clamp(2rem, 3.2vw, 3.25rem);
+}
+.mff-ring[data-mode="ring"] .mff-ring-lead {
+  max-width: 17rem;
+  font-size: 1rem;
+}
+.mff-ring[data-mode="ring"] .mff-ring-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.mff-ring-item {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgb(244 241 232 / 0.62);
+  transition: color 0.3s ease, transform 0.45s var(--ease-out-expo);
+}
+html:lang(ne) .mff-ring-item {
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: 1.05rem;
+}
+.mff-ring-item:hover {
+  color: var(--color-cream);
+}
+.mff-ring-arrow {
+  display: inline-grid;
+  color: var(--color-leaf);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.3s ease, transform 0.45s var(--ease-out-expo);
+}
+.mff-ring-item[data-on="1"] {
+  color: var(--color-cream);
+  transform: translateX(4px);
+}
+.mff-ring-item[data-on="1"] .mff-ring-arrow {
+  opacity: 1;
+  transform: none;
+}
+.mff-ring[data-mode="ring"] .mff-ring-view {
+  position: relative;
+  height: 100%;
+  perspective: 1700px;
+  perspective-origin: 50% 42%;
+}
+.mff-ring-rosette {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(78vh, 52vw);
+  aspect-ratio: 1;
+  margin: calc(min(78vh, 52vw) / -2) 0 0 calc(min(78vh, 52vw) / -2);
+  color: rgb(123 198 123 / 0.16);
+  pointer-events: none;
+}
+.mff-ring[data-mode="ring"] .mff-ring-cards {
+  display: block;
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.mff-ring[data-mode="ring"] .mff-ring-cell {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(44vw, 46rem, calc((100svh - 9rem) * 16 / 11));
+  height: auto;
+  aspect-ratio: 16 / 11;
+  translate: -50% -50%;
+  transform-style: preserve-3d;
+}
+.mff-ring[data-mode="ring"] .mff-ring-card {
+  backface-visibility: hidden;
+  box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.75);
+}
+.mff-ring.is-live .mff-ring-card {
+  will-change: transform, opacity;
+}
+.mff-ring[data-mode="ring"] .mff-ring-cta {
+  display: inline-flex;
+}
+.mff-ring[data-mode="ring"] .mff-ring-line {
+  display: block;
+}
+.mff-ring[data-mode="ring"] .mff-ring-round {
+  display: none;
+}
+@media (max-width: 767px) {
+  .mff-ring[data-mode="ring"] .mff-ring-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding-top: 5.25rem;
+    padding-bottom: 1.5rem;
+  }
+  .mff-ring[data-mode="ring"] .mff-ring-intro {
+    gap: 1rem;
+    width: 100%;
+  }
+  .mff-ring[data-mode="ring"] .mff-ring-heading {
+    font-size: clamp(1.9rem, 8vw, 2.4rem);
+  }
+  .mff-ring[data-mode="ring"] .mff-ring-lead,
+  .mff-ring[data-mode="ring"] .mff-ring-list {
+    display: none;
+  }
+  .mff-ring[data-mode="ring"] .mff-ring-dots {
+    display: flex;
+    gap: 0.25rem;
+  }
+  .mff-ring[data-mode="ring"] .mff-ring-view {
+    flex: 1;
+    width: 100%;
+    perspective: 1000px;
+  }
+  .mff-ring-rosette {
+    width: 120vw;
+    margin: -60vw 0 0 -60vw;
+  }
+  .mff-ring[data-mode="ring"] .mff-ring-cell {
+    top: 46%;
+    width: min(74vw, (100svh - 14rem) * 0.8);
+    aspect-ratio: 4 / 5;
+  }
+}
+.mff-ring-dot {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+}
+.mff-ring-dot::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgb(244 241 232 / 0.35);
+  transition: background-color 0.3s ease, transform 0.4s var(--ease-out-expo);
+}
+.mff-ring-dot[data-on="1"]::before {
+  background: var(--color-leaf);
+  transform: scale(1.5);
 }

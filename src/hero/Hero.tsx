@@ -14,6 +14,7 @@ export function Hero({ lang }: { lang: Lang }) {
   return (
     <section
       aria-labelledby="hero-title"
+      data-ambient-cover
       className="relative isolate flex h-[calc(100svh-4rem)] min-h-[36rem] overflow-hidden md:h-[calc(100svh-4.75rem)] md:max-h-[68rem]"
     >
       <picture data-hero-still className="absolute inset-0 -z-30">

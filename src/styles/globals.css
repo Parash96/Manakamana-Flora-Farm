@@ -498,20 +498,17 @@ html[data-preload] .mff-preloader {
 
 /* ---------------------------------------------------------------------------
    Home category ring (CategoryRing.tsx). Server HTML / reduced motion = the static grid
-   (Tailwind classes on the markup); data-mode="ring" turns it into a sticky 3D stage.
+   (Tailwind classes on the markup); data-mode="ring" turns it into a one-screen 3D stage that
+   wheel/swipe gestures turn one card at a time.
    --------------------------------------------------------------------------- */
 .mff-ring-list,
 .mff-ring-dots {
   display: none;
 }
-.mff-ring[data-mode="ring"] .mff-ring-track {
-  /* One screen of stage plus ~75% of a screen of scrolling per card. */
-  height: calc(100svh + (var(--n) - 1) * 75svh);
-}
 .mff-ring[data-mode="ring"] .mff-ring-stage {
-  position: sticky;
-  top: 0;
+  position: relative;
   height: 100svh;
+  min-height: 34rem;
   /* clip, not hidden: a clipped box can't be scrolled sideways by focus or script. */
   overflow: hidden;
   overflow: clip;
@@ -521,6 +518,11 @@ html[data-preload] .mff-preloader {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+.mff-ring-tints {
+  /* The section scrolls by now (no pin): fade the tint out at its edges so it has no hard line. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 72%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 72%, transparent);
 }
 .mff-ring-tint {
   background:
@@ -599,6 +601,8 @@ html:lang(ne) .mff-ring-item {
 }
 .mff-ring[data-mode="ring"] .mff-ring-view {
   position: relative;
+  /* Horizontal swipes turn the ring; vertical ones still scroll the page. */
+  touch-action: pan-y;
   height: 100%;
   perspective: 1700px;
   perspective-origin: 50% 42%;
@@ -629,11 +633,19 @@ html:lang(ne) .mff-ring-item {
   translate: -50% -50%;
   transform-style: preserve-3d;
 }
+/* Only the (transformed) cards take clicks. The cells all sit stacked in the middle (the last
+   in the DOM would swallow clicks meant for the front card), and the list's own plane at z=0
+   sits in front of the side cards (pushed back in z), so both are click-through. */
+.mff-ring[data-mode="ring"] .mff-ring-cards,
+.mff-ring[data-mode="ring"] .mff-ring-cell {
+  pointer-events: none;
+}
 .mff-ring[data-mode="ring"] .mff-ring-card {
+  pointer-events: auto;
   backface-visibility: hidden;
   box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.75);
 }
-.mff-ring.is-live .mff-ring-card {
+.mff-ring.is-turning .mff-ring-card {
   will-change: transform, opacity;
 }
 .mff-ring[data-mode="ring"] .mff-ring-cta {
@@ -700,4 +712,190 @@ html:lang(ne) .mff-ring-item {
 .mff-ring-dot[data-on="1"]::before {
   background: var(--color-leaf);
   transform: scale(1.5);
+}
+
+/* ---------------------------------------------------------------------------
+   Plant of the Day (PlantOfDay.tsx / PlantOfDayFx.tsx): turning glow frame, petal burst,
+   pointer tilt, shimmering badge, countdown. Reduced motion: frame and badge, still.
+   --------------------------------------------------------------------------- */
+@property --potd-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.mff-potd::before {
+  /* Soft halo behind the whole feature so the section reads as special from afar. */
+  content: "";
+  position: absolute;
+  inset: 8% 30% 8% 0;
+  background: radial-gradient(closest-side, rgb(240 140 116 / 0.16), rgb(123 198 123 / 0.08) 55%, transparent);
+  filter: blur(30px);
+  pointer-events: none;
+  z-index: -1;
+}
+.mff-potd-stage {
+  perspective: 1400px;
+}
+.mff-potd-frame {
+  position: relative;
+  padding: 3px;
+  border-radius: calc(1.25rem + 3px);
+  background: conic-gradient(from var(--potd-a), #7bc67b, #f4d27a, #f08c74, #f2a7b8, #7bc67b);
+  box-shadow:
+    0 0 0 1px rgb(244 210 122 / 0.15),
+    0 30px 90px -30px rgb(240 140 116 / 0.45),
+    0 0 70px -10px rgb(123 198 123 / 0.35);
+}
+.mff-potd-frame::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: inherit;
+  background: inherit;
+  filter: blur(22px);
+  opacity: 0.45;
+  z-index: -1;
+}
+.mff-potd-tilt {
+  border-radius: 1.25rem;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform-style: preserve-3d;
+}
+.mff-potd-img {
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.07);
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.mff-potd-petal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 30px;
+  border-radius: 80% 0 80% 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 3;
+  box-shadow:
+    inset -4px -5px 8px rgb(0 0 0 / 0.18),
+    0 6px 14px -4px rgb(0 0 0 / 0.45);
+}
+.mff-potd-badge {
+  color: #10170f;
+  background: linear-gradient(110deg, #f4d27a 0%, #f4d27a 38%, #fff6d8 50%, #f4d27a 62%, #e8b83a 100%);
+  background-size: 250% 100%;
+  background-position: 100% 0;
+  box-shadow: 0 8px 30px -8px rgb(244 210 122 / 0.55);
+}
+.mff-potd-spark {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: #d2463c;
+  box-shadow: 0 0 0 3px rgb(210 70 60 / 0.25);
+}
+.mff-potd-clock {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: #7bc67b;
+  box-shadow: 0 0 0 0 rgb(123 198 123 / 0.6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mff-potd-frame {
+    animation: mff-potd-turn 7s linear infinite;
+  }
+  .mff-potd-badge {
+    animation: mff-potd-shine 3.2s ease-in-out infinite;
+  }
+  .mff-potd-clock {
+    animation: mff-potd-pulse 2s ease-out infinite;
+  }
+}
+@keyframes mff-potd-turn {
+  to {
+    --potd-a: 360deg;
+  }
+}
+@keyframes mff-potd-shine {
+  0%,
+  35% {
+    background-position: 100% 0;
+  }
+  70%,
+  100% {
+    background-position: -50% 0;
+  }
+}
+@keyframes mff-potd-pulse {
+  to {
+    box-shadow: 0 0 0 8px rgb(123 198 123 / 0);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Floating cart bar (CartBar.tsx): top right under the header; full width under it on phones.
+   --------------------------------------------------------------------------- */
+.mff-cartbar {
+  top: calc(4.75rem + 0.75rem);
+  right: 1.5rem;
+  width: min(28rem, calc(100vw - 3rem));
+  animation: mff-cartbar-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.mff-cartbar[data-min="1"] {
+  width: auto;
+}
+.mff-cartbar[hidden] {
+  display: none;
+}
+@media (max-width: 767px) {
+  .mff-cartbar {
+    top: calc(4rem + 0.5rem);
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+  }
+  .mff-cartbar[data-min="1"] {
+    left: auto;
+  }
+}
+.mff-cartbar-pulse .mff-cartbar-card,
+.mff-cartbar-pulse .mff-cartbar-pill {
+  animation: mff-cartbar-pulse 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.mff-cartbar-added {
+  animation: mff-cartbar-added 0.35s ease-out both;
+}
+@keyframes mff-cartbar-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+@keyframes mff-cartbar-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(201 116 78 / 0.55);
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.025);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgb(201 116 78 / 0);
+    transform: scale(1);
+  }
+}
+@keyframes mff-cartbar-added {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mff-cartbar,
+  .mff-cartbar-added,
+  .mff-cartbar-pulse .mff-cartbar-card,
+  .mff-cartbar-pulse .mff-cartbar-pill {
+    animation: none;
+  }
 }

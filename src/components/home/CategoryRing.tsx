@@ -2,12 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { loadGsap } from "@/motion/gsap";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { getLenis } from "@/motion/lenisRef";
 import { ringAllowed } from "@/motion/prefs";
 import { setAmbientLevel } from "@/motion/ambientBus";
-import { cardPose, ringState, scrollForIndex, settleTarget } from "@/motion/ring";
+import { cardPose, easeTurn } from "@/motion/ring";
+import { createWheelStepper, swipeStep, TURN_MS } from "@/motion/ringGesture";
 import { ArrowRight, LeafPlaceholder } from "@/components/icons";
 
 export type RingCard = {
@@ -46,16 +46,20 @@ function Rosette() {
 }
 
 /**
- * Home "What are you looking for?" — the five categories on a ring of cards that turns as you
- * scroll (activetheory-style, with the shop's own photos and palette).
+ * Home "What are you looking for?" — the five categories on a ring of cards (activetheory-style,
+ * with the shop's own photos and palette).
  *
  * - Server HTML is a plain grid of five links (no JS / reduced motion keep it).
- * - With motion allowed it becomes a sticky stage inside a tall track: ScrollTrigger maps scroll
- *   progress to the ring position (ring.ts) and each card gets a 3D transform, opacity and a
- *   dark veil — transforms and opacity only, will-change only while the stage is live.
- * - The side list (desktop) and dots (phone) highlight the front card; clicking one scrolls
- *   (through Lenis) to the point that brings that card to the front. Tabbing to a card does the
- *   same. Screen readers get the five links as a normal list (the jump controls are mouse-only).
+ * - With motion allowed it becomes a one-screen 3D stage. It is not scroll-scrubbed: while the
+ *   pointer is over the section, each wheel gesture (a notch, or one touchpad stroke with its
+ *   inertia) turns the ring exactly one card with an eased ~0.8 s turn (ringGesture.ts decides;
+ *   captured wheel events never reach Lenis). Past the last card (or before the first) the wheel
+ *   is released and the page scrolls on to Featured plants. With the pointer elsewhere the wheel
+ *   just scrolls the page. If the section is part-way on screen, a gesture towards it docks it.
+ * - Touch: a horizontal swipe turns one card; vertical swipes scroll the page.
+ * - Keyboard: ←/→ (and ↑/↓ on a focused card) turn one card; Tab to a card brings it to the front.
+ * - Every card (front or side) is a link to its category page. The side list (desktop) and dots
+ *   (phone) turn the ring to that card. Screen readers get the five links as a normal list.
  * - While on screen the site-wide petal layer is asked for its richest setting, and the
  *   section's tint follows the front card.
  */
@@ -64,136 +68,177 @@ export function CategoryRing({ cards, heading, lead, listLabel, id = "categories
   const [mode, setMode] = useState<"static" | "ring">("static");
   const [active, setActive] = useState(0);
   const section = useRef<HTMLElement>(null);
-  const track = useRef<HTMLDivElement>(null);
   const cardEls = useRef<(HTMLAnchorElement | null)[]>([]);
   const rosette = useRef<HTMLDivElement>(null);
-  const range = useRef({ start: 0, end: 0 });
+  /** Card being turned to (ahead of the animation) and the animated position. */
+  const index = useRef(0);
+  const pos = useRef(0);
+  const turnRef = useRef<(i: number) => void>(() => {});
+  const dockRef = useRef<(immediate?: boolean) => void>(() => {});
 
   useEffect(() => {
-    if (ringAllowed() && typeof IntersectionObserver !== "undefined") setMode("ring");
+    if (ringAllowed()) setMode("ring");
   }, []);
 
   useEffect(() => {
     if (mode !== "ring") return;
     const root = section.current;
-    const trackEl = track.current;
-    if (!root || !trackEl) return;
-    let cancelled = false;
-    let cleanup = () => {};
+    if (!root) return;
+    let raf = 0;
 
-    void loadGsap().then(({ gsap, ScrollTrigger }) => {
-      if (cancelled) return;
-      let target = 0;
-      let pos = -1;
-      let shownActive = -1;
+    const render = (p: number) => {
+      const mobile = window.innerWidth < 768;
+      const cw = cardEls.current[0]?.offsetWidth ?? 600;
+      const radius = cw * (mobile ? 0.78 : 0.74);
+      for (let i = 0; i < n; i++) {
+        const el = cardEls.current[i];
+        if (!el) continue;
+        const pose = cardPose(i, p, n);
+        const a = (pose.angle * Math.PI) / 180;
+        const x = Math.sin(a) * radius;
+        const z = (Math.cos(a) - 1) * radius;
+        const y = (1 - Math.cos(a)) * radius * -0.1;
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${(pose.angle * 0.55).toFixed(2)}deg)`;
+        el.style.opacity = pose.opacity.toFixed(3);
+        el.style.zIndex = String(pose.z);
+        // Cards you can see are clickable (side cards too); only the hidden back ones are not.
+        el.style.pointerEvents = pose.opacity < 0.2 ? "none" : "";
+        const veil = el.querySelector<HTMLElement>("[data-veil]");
+        if (veil) veil.style.opacity = pose.shade.toFixed(3);
+        const text = el.querySelector<HTMLElement>("[data-text]");
+        if (text) text.style.opacity = Math.max(0, pose.facing * 1.6 - 0.6).toFixed(3);
+      }
+      if (rosette.current) rosette.current.style.transform = `rotate(${(-p * 24).toFixed(2)}deg)`;
+    };
 
-      const render = (p: number) => {
-        const mobile = window.innerWidth < 768;
-        const first = cardEls.current[0];
-        const cw = first?.offsetWidth ?? 600;
-        const radius = cw * (mobile ? 0.78 : 0.74);
-        for (let i = 0; i < n; i++) {
-          const el = cardEls.current[i];
-          if (!el) continue;
-          const pose = cardPose(i, p, n);
-          const a = (pose.angle * Math.PI) / 180;
-          const x = Math.sin(a) * radius;
-          const z = (Math.cos(a) - 1) * radius;
-          const y = (1 - Math.cos(a)) * radius * -0.1;
-          el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${(pose.angle * 0.55).toFixed(2)}deg)`;
-          el.style.opacity = pose.opacity.toFixed(3);
-          el.style.zIndex = String(pose.z);
-          el.style.pointerEvents = pose.opacity < 0.2 ? "none" : "";
-          const veil = el.querySelector<HTMLElement>("[data-veil]");
-          if (veil) veil.style.opacity = pose.shade.toFixed(3);
-          const text = el.querySelector<HTMLElement>("[data-text]");
-          if (text) text.style.opacity = Math.max(0, pose.facing * 1.6 - 0.6).toFixed(3);
-        }
-        if (rosette.current) rosette.current.style.transform = `rotate(${(-p * 24).toFixed(2)}deg)`;
-        const a = ringState(p / Math.max(1, n - 1), n).active;
-        if (a !== shownActive) {
-          shownActive = a;
-          setActive(a);
-        }
+    /** Eased turn from wherever the ring is now to card `i` (interrupting a running turn). */
+    const turn = (i: number) => {
+      const to = Math.min(n - 1, Math.max(0, i));
+      index.current = to;
+      setActive(to);
+      cancelAnimationFrame(raf);
+      const from = pos.current;
+      if (from === to) return render(to);
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / TURN_MS);
+        pos.current = from + (to - from) * easeTurn(k);
+        render(pos.current);
+        root.classList.toggle("is-turning", k < 1);
+        if (k < 1) raf = requestAnimationFrame(step);
       };
+      raf = requestAnimationFrame(step);
+    };
+    turnRef.current = turn;
 
-      // Ease the ring towards the scroll position so wheel steps never look stepped.
-      const tick = () => {
-        if (Math.abs(target - pos) < 0.0005) return;
-        pos = pos < 0 ? target : pos + (target - pos) * 0.16;
-        render(pos);
-      };
+    /** Scroll the page so the section fills the screen. */
+    const dock = (immediate = false) => {
+      const top = window.scrollY + root.getBoundingClientRect().top;
+      const lenis = getLenis();
+      if (lenis) lenis.scrollTo(top, immediate ? { immediate: true, force: true } : { duration: TURN_MS / 1000, force: true });
+      else window.scrollTo({ top, behavior: immediate ? "auto" : "smooth" });
+    };
+    dockRef.current = dock;
 
-      const st = ScrollTrigger.create({
-        trigger: trackEl,
-        start: "top top",
-        end: "bottom bottom",
-        onUpdate: (self) => {
-          target = ringState(self.progress, n).pos;
-        },
-        onRefresh: (self) => {
-          range.current = { start: self.start, end: self.end };
-          target = ringState(self.progress, n).pos;
-          render((pos = target));
-        },
-        onToggle: (self) => {
-          root.classList.toggle("is-live", self.isActive);
-          setAmbientLevel(self.isActive ? "rich" : null);
-        },
-      });
-      range.current = { start: st.start, end: st.end };
-      target = ringState(st.progress, n).pos;
-      render((pos = target));
-      gsap.ticker.add(tick);
+    const stepper = createWheelStepper();
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return; // pinch-zoom
+      const rect = root.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const d = stepper.feed(
+        { t: e.timeStamp, dx: e.deltaX, dy: e.deltaY, line: e.deltaMode !== 0 },
+        { index: index.current, n, engaged: Math.abs(rect.top) < vh * 0.6, offset: rect.top },
+      );
+      if (!d.capture) return;
+      // Ours: keep it from the page and from Lenis (which listens on window).
+      e.preventDefault();
+      e.stopPropagation();
+      (e as WheelEvent & { lenisStopPropagation?: boolean }).lenisStopPropagation = true;
+      if (d.action === "step") turn(index.current + d.dir);
+      else if (d.action === "dock") dock();
+    };
+    root.addEventListener("wheel", onWheel, { passive: false });
 
-      // When scrolling stops between two cards, settle on the nearer one (never near the ends).
-      const settle = () => {
-        if (!st.isActive) return;
-        const nearest = settleTarget(st.progress, n);
-        if (nearest === null) return;
-        const to = scrollForIndex(nearest, n, st.start, st.end);
-        const lenis = getLenis();
-        if (lenis) lenis.scrollTo(to, { duration: 0.7 });
-        else window.scrollTo({ top: to, behavior: "smooth" });
-      };
-      ScrollTrigger.addEventListener("scrollEnd", settle);
-      ScrollTrigger.refresh();
+    // Touch: one horizontal swipe = one card; vertical movement is left to the page.
+    let touch: { x: number; y: number } | null = null;
+    const onTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      touch = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null;
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      const t = e.changedTouches[0];
+      if (!touch || !t) return;
+      const s = swipeStep(t.clientX - touch.x, t.clientY - touch.y);
+      touch = null;
+      const next = index.current + s;
+      if (s !== 0 && next >= 0 && next < n) turn(next);
+    };
+    root.addEventListener("touchstart", onTouchStart, { passive: true });
+    root.addEventListener("touchend", onTouchEnd, { passive: true });
 
-      cleanup = () => {
-        gsap.ticker.remove(tick);
-        ScrollTrigger.removeEventListener("scrollEnd", settle);
-        st.kill();
-        setAmbientLevel(null);
-        root.classList.remove("is-live");
-        for (const el of cardEls.current) {
-          if (!el) continue;
-          el.style.cssText = "";
-        }
-      };
-    });
+    // Rich petals and live will-change only while the ring is on screen.
+    const io =
+      typeof IntersectionObserver === "undefined"
+        ? null
+        : new IntersectionObserver(
+            ([entry]) => {
+              const on = !!entry?.isIntersecting;
+              root.classList.toggle("is-live", on);
+              setAmbientLevel(on ? "rich" : null);
+            },
+            { threshold: 0.5 },
+          );
+    io?.observe(root);
+
+    const onResize = () => render(pos.current);
+    window.addEventListener("resize", onResize);
+    render(pos.current);
+
     return () => {
-      cancelled = true;
-      cleanup();
+      cancelAnimationFrame(raf);
+      root.removeEventListener("wheel", onWheel);
+      root.removeEventListener("touchstart", onTouchStart);
+      root.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("resize", onResize);
+      io?.disconnect();
+      setAmbientLevel(null);
+      root.classList.remove("is-live", "is-turning");
+      turnRef.current = () => {};
+      for (const el of cardEls.current) if (el) el.style.cssText = "";
     };
   }, [mode, n]);
 
-  /** Scroll (through Lenis when it runs) to the point that brings card `i` to the front. */
-  const goTo = (i: number, quick = false) => {
+  /** Keyboard focus on a card (not a mouse press, which must stay a click) brings it round. */
+  const onCardFocus = (i: number, el: HTMLElement) => {
     if (mode !== "ring") return;
-    // Focusing a card can scroll the clipped stage itself sideways; undo that.
+    let keyboard = true;
+    try {
+      keyboard = el.matches(":focus-visible");
+    } catch {
+      /* old engines: assume keyboard */
+    }
+    if (!keyboard) return;
+    // Focusing a card can scroll the clipped stage sideways; undo that, and put the section in place.
     const stage = section.current?.querySelector<HTMLElement>(".mff-ring-stage");
     if (stage) {
       stage.scrollLeft = 0;
       stage.scrollTop = 0;
     }
-    const { start, end } = range.current;
-    if (end <= start) return;
-    const to = scrollForIndex(i, n, start, end);
-    const lenis = getLenis();
-    // Focus jumps the scroll at once (a smooth scroll would fight the browser's own focus
-    // scrolling); the ring itself still eases round to the card. Clicks scroll smoothly.
-    if (lenis) lenis.scrollTo(to, quick ? { immediate: true, force: true } : { duration: 1.2 });
-    else window.scrollTo({ top: to, behavior: quick ? "auto" : "smooth" });
+    const top = section.current?.getBoundingClientRect().top ?? 0;
+    if (Math.abs(top) > 4) dockRef.current(true);
+    if (i !== index.current) turnRef.current(i);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (mode !== "ring" || e.altKey || e.ctrlKey || e.metaKey) return;
+    const onCard = e.target instanceof HTMLElement && e.target.classList.contains("mff-ring-card");
+    const dir = e.key === "ArrowRight" || (onCard && e.key === "ArrowDown") ? 1 : e.key === "ArrowLeft" || (onCard && e.key === "ArrowUp") ? -1 : 0;
+    if (!dir) return;
+    const next = index.current + dir;
+    if (next < 0 || next >= n) return;
+    e.preventDefault();
+    turnRef.current(next);
+    if (onCard) cardEls.current[next]?.focus({ preventScroll: true });
   };
 
   const ring = mode === "ring";
@@ -206,8 +251,9 @@ export function CategoryRing({ cards, heading, lead, listLabel, id = "categories
       data-active={cards[active]?.category}
       className="mff-ring relative"
       style={{ "--n": n } as CSSProperties}
+      onKeyDown={onKeyDown}
     >
-      <div ref={track} className="mff-ring-track">
+      <div className="mff-ring-track">
         <div className="mff-ring-stage">
           {ring ? (
             <div aria-hidden="true" className="mff-ring-tints">
@@ -239,7 +285,7 @@ export function CategoryRing({ cards, heading, lead, listLabel, id = "categories
                   <ol aria-hidden="true" className="mff-ring-list">
                     {cards.map((c, i) => (
                       <li key={c.category}>
-                        <button type="button" tabIndex={-1} data-on={i === active ? "1" : "0"} onClick={() => goTo(i)} className="mff-ring-item">
+                        <button type="button" tabIndex={-1} data-on={i === active ? "1" : "0"} onClick={() => turnRef.current(i)} className="mff-ring-item">
                           <span className="mff-ring-arrow">
                             <ArrowRight className="h-4 w-4" />
                           </span>
@@ -251,7 +297,7 @@ export function CategoryRing({ cards, heading, lead, listLabel, id = "categories
                   <ol aria-hidden="true" className="mff-ring-dots">
                     {cards.map((c, i) => (
                       <li key={c.category}>
-                        <button type="button" tabIndex={-1} data-on={i === active ? "1" : "0"} onClick={() => goTo(i)} className="mff-ring-dot">
+                        <button type="button" tabIndex={-1} data-on={i === active ? "1" : "0"} onClick={() => turnRef.current(i)} className="mff-ring-dot">
                           <span className="sr-only">{c.label}</span>
                         </button>
                       </li>
@@ -276,7 +322,7 @@ export function CategoryRing({ cards, heading, lead, listLabel, id = "categories
                       }}
                       href={c.href}
                       data-tile
-                      onFocus={() => goTo(i, true)}
+                      onFocus={(e) => onCardFocus(i, e.currentTarget)}
                       className="mff-ring-card group relative block h-full overflow-hidden rounded-[1.25rem] bg-[#1b2a20] focus-visible:outline-offset-4"
                     >
                       {c.image ? (

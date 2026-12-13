@@ -1,7 +1,7 @@
 /**
  * Pure maths for the home category ring (CategoryRing). The ring holds `n` cards spaced evenly
- * around a vertical axis; scroll progress through the pinned section (0..1) turns it so each card
- * comes to the front in turn: progress 0 = card 0 in front, progress 1 = the last card in front.
+ * around a vertical axis. Each wheel/swipe gesture turns it one card (ringGesture.ts); a position
+ * pos (0..n-1) or a progress (0..1, the first to the last card) says which card is in front.
  */
 
 export type RingState = {
@@ -59,18 +59,8 @@ export function cardPose(index: number, pos: number, n: number): CardPose {
   return { angle, facing, opacity, shade, z };
 }
 
-/** Scroll offset (px) that brings card `index` to the front, given the section's scroll range. */
-export function scrollForIndex(index: number, n: number, start: number, end: number): number {
-  return start + progressForIndex(index, n) * (end - start);
-}
-
-/**
- * Card to settle on when scrolling stops at `progress`, or null: already on a card (within 0.02),
- * or within ~3% of either end of the section, where the user is leaving and must not be pulled back.
- */
-export function settleTarget(progress: number, n: number, edge = 0.03): number | null {
-  if (!Number.isFinite(progress) || progress < edge || progress > 1 - edge) return null;
-  const { pos } = ringState(progress, n);
-  const nearest = Math.round(pos);
-  return Math.abs(pos - nearest) < 0.02 ? null : nearest;
+/** Ease for one ring turn (t: 0..1): a soft start and a long, gentle landing. */
+export function easeTurn(t: number): number {
+  const x = Math.min(1, Math.max(0, t));
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }

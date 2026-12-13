@@ -143,7 +143,8 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
       <section className={`${card} space-y-3`}>
         <h2 className="text-xl font-semibold">Show on the site</h2>
         <div className="flex items-center justify-between"><span>Featured</span><Switch checked={p.featured} onChange={(v) => set("featured", v)} label="Featured" /></div>
-        <div className="flex items-center justify-between"><span>Plant of the month</span><Switch checked={p.plantOfTheMonth} onChange={(v) => set("plantOfTheMonth", v)} label="Plant of the month" /></div>
+        <div className="flex items-center justify-between"><span>Pin as Plant of the Day</span><Switch checked={p.plantOfTheMonth} onChange={(v) => set("plantOfTheMonth", v)} label="Pin as Plant of the Day" /></div>
+        <p className="text-sm text-base/70">When no plant is pinned, the home page shows a different in-stock plant every day.</p>
       </section>
 
       <section className={`${card} space-y-4`}>

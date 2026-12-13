@@ -135,7 +135,7 @@ describe("home page", () => {
     expect(section.querySelectorAll("a")).toHaveLength(5);
   });
 
-  it("turns into the scroll ring when motion is allowed, with a mouse-only jump list", async () => {
+  it("turns into the 3D ring when motion is allowed, with a mouse-only jump list", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("fine"), media: q, addEventListener() {}, removeEventListener() {} }));
     const { container } = await renderHome();
     const section = container.querySelector("section.mff-ring")!;
@@ -150,7 +150,56 @@ describe("home page", () => {
     expect(within(screen.getByRole("list", { name: "Plant categories" })).getAllByRole("link")).toHaveLength(5);
   });
 
-  it("orders the home sections: hero, categories, featured, plant of the month, offer, why us, testimonials, visit us", async () => {
+  it("turns one card per wheel gesture while the pointer is over the ring, and lets the page go past the last card", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("fine"), media: q, addEventListener() {}, removeEventListener() {} }));
+    const { container } = await renderHome();
+    const section = container.querySelector<HTMLElement>("section.mff-ring")!;
+    const wheel = (dy: number, t: number) => {
+      const e = new WheelEvent("wheel", { deltaY: dy, bubbles: true, cancelable: true });
+      Object.defineProperty(e, "timeStamp", { value: t });
+      act(() => {
+        section.querySelector(".mff-ring-view")!.dispatchEvent(e);
+      });
+      return e;
+    };
+    const first = wheel(100, 1000);
+    expect(first.defaultPrevented).toBe(true);
+    expect(section).toHaveAttribute("data-active", CATEGORIES[1]);
+    // More deltas from the same gesture are swallowed, not turned.
+    expect(wheel(100, 1050).defaultPrevented).toBe(true);
+    expect(section).toHaveAttribute("data-active", CATEGORIES[1]);
+    for (let i = 0; i < 3; i++) wheel(100, 3000 + i * 1000);
+    expect(section).toHaveAttribute("data-active", CATEGORIES[4]);
+    // Last card: the next downward gesture is the page's.
+    expect(wheel(100, 9000).defaultPrevented).toBe(false);
+    expect(section).toHaveAttribute("data-active", CATEGORIES[4]);
+  });
+
+  it("turns with the arrow keys and from the jump list; cards stay plain links", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("fine"), media: q, addEventListener() {}, removeEventListener() {} }));
+    const { container } = await renderHome();
+    const section = container.querySelector<HTMLElement>("section.mff-ring")!;
+    const cards = section.querySelectorAll<HTMLAnchorElement>("a.mff-ring-card");
+    act(() => {
+      cards[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    });
+    expect(section).toHaveAttribute("data-active", CATEGORIES[1]);
+    act(() => {
+      cards[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    });
+    expect(section).toHaveAttribute("data-active", CATEGORIES[0]);
+    act(() => {
+      section.querySelectorAll<HTMLButtonElement>(".mff-ring-list button")[3].click();
+    });
+    expect(section).toHaveAttribute("data-active", CATEGORIES[3]);
+    // A click on any card (front or side) is left alone, so the link navigates.
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    cards[2].addEventListener("click", (e) => e.preventDefault(), { once: true }); // keep jsdom from navigating
+    cards[2].dispatchEvent(click);
+    expect(cards[2].getAttribute("href")).toBe(`/shop/${CATEGORIES[2]}`);
+  });
+
+  it("orders the home sections: hero, categories, featured, plant of the day, offer, why us, testimonials, visit us", async () => {
     await renderHome({
       settings: {
         offer: { enabled: true, text: { en: "Dashain sale", ne: "दशैं छुट" } },
@@ -162,7 +211,7 @@ describe("home page", () => {
       "Grow Something Beautiful",
       "What are you looking for?",
       "Featured plants",
-      "Plant of the month",
+      "Plant of the Day",
       "Seasonal offer",
       "Why Manakamana Flora Farm",
       "What customers say",
@@ -177,13 +226,25 @@ describe("home page", () => {
     expect(within(featured).getByRole("link", { name: "Plant perennials" })).toHaveAttribute("href", "/plants/plant-perennials");
   });
 
-  it("shows the Plant of the Month banner, and hides it when none is set", async () => {
-    const { unmount } = await renderHome();
-    const potm = screen.getByRole("region", { name: "Plant of the month" });
-    expect(within(potm).getByText("Plant indoor")).toBeInTheDocument();
-    unmount();
+  it("shows the owner's pinned plant as Plant of the Day (no countdown: it stays until unpinned)", async () => {
+    await renderHome();
+    const potd = screen.getByRole("region", { name: "Plant of the Day" });
+    expect(within(potd).getByText("Plant indoor")).toBeInTheDocument();
+    expect(within(potd).queryByText(/New plant in/)).toBeNull();
+  });
+
+  it("picks a daily plant (in stock, with a photo, not supplies) when none is pinned", async () => {
     await renderHome({ products: catalog().map((p) => ({ ...p, plantOfTheMonth: false })) });
-    expect(screen.queryByRole("region", { name: "Plant of the month" })).toBeNull();
+    const potd = screen.getByRole("region", { name: "Plant of the Day" });
+    const name = within(potd).getByRole("heading", { level: 3 }).textContent;
+    expect(name).toMatch(/^Plant (perennials|seasonal|indoor|fruit)$/);
+    expect(within(potd).getByText(/^New plant in \d+h \d+m$/)).toBeInTheDocument();
+  });
+
+  it("localises Plant of the Day on /ne", async () => {
+    await renderHome({ lang: "ne", products: catalog().map((p) => ({ ...p, plantOfTheMonth: false })) });
+    const potd = screen.getByRole("region", { name: "आजको बिरुवा" });
+    expect(within(potd).getByText(/^नयाँ बिरुवा .+ घण्टा .+ मिनेटमा$/)).toBeInTheDocument();
   });
 
   it("hides the offer banner when disabled, shows it when enabled", async () => {

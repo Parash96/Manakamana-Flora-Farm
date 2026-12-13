@@ -7,12 +7,17 @@ import { pageMetadata } from "@/seo/metadata";
 import { Hero } from "@/hero/Hero";
 import { CategoryRing } from "@/components/home/CategoryRing";
 import { categoryCards } from "@/components/home/categoryCards";
-import { PlantOfMonth } from "@/components/home/PlantOfMonth";
+import { PlantOfDay } from "@/components/home/PlantOfDay";
+import { pickPlantOfDay } from "@/shop/plantOfDay";
+import { nextNepalMidnight } from "@/lib/orderId";
 import { Featured } from "@/components/home/Featured";
 import { SeasonalOffer } from "@/components/home/SeasonalOffer";
 import { WhyUs } from "@/components/home/WhyUs";
 import { Testimonials } from "@/components/home/Testimonials";
 import { VisitUs } from "@/components/home/VisitUs";
+
+/** Re-render at least every 5 minutes, so the Plant of the Day changes soon after Nepal midnight. */
+export const revalidate = 300;
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
@@ -22,7 +27,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
 
 /**
  * Home, top to bottom: hero ("Grow Something Beautiful") → category ring ("What are you looking
- * for?", the five categories turning on scroll) → featured plants → Plant of the Month →
+ * for?", the five categories on a gesture-turned ring) → featured plants → Plant of the Day →
  * seasonal offer → why us → testimonials (hidden until real) → Visit us with the contact details
  * and the lazy map, last.
  */
@@ -33,7 +38,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const store = getStore();
   const [products, settings] = await Promise.all([store.listProducts(), store.getSettings()]);
   const featured = products.filter((p) => p.featured);
-  const plantOfMonth = products.find((p) => p.plantOfTheMonth);
+  const now = new Date();
+  const plantOfDay = pickPlantOfDay(products, now);
 
   return (
     <>
@@ -45,7 +51,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         listLabel={t("home.ringList", lang)}
       />
       <Featured products={featured} lang={lang} />
-      {plantOfMonth ? <PlantOfMonth product={plantOfMonth} lang={lang} /> : null}
+      {plantOfDay ? <PlantOfDay product={plantOfDay} lang={lang} until={plantOfDay.plantOfTheMonth ? null : nextNepalMidnight(now).toISOString()} /> : null}
       <SeasonalOffer offer={settings.offer} lang={lang} />
       <WhyUs lang={lang} />
       <Testimonials items={settings.testimonials} lang={lang} />

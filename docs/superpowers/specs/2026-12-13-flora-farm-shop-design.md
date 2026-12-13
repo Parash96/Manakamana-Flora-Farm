@@ -38,8 +38,8 @@ Success means:
 - Shop with ~66 plants in 5 categories (appendix A §3) plus supplies, each with name, local (Nepali) name, scientific name, photos, care info and the four pot/bag options.
 - Cart (drawer + page, saved in localStorage), checkout, order ID, WhatsApp hand-off, Telegram alert, thank-you page.
 - Chat assistant, labelled **"Chat with us"** with a leaf icon: greeting, quick replies, FAQ answers, product prefill, name + phone capture, WhatsApp / call / email hand-off, lead saved + Telegram alert.
-- Admin: products (add/edit/delete, photos upload, prices per option, stock per plant and per option, featured, Plant of the Month), orders (list, status New / Confirmed / Delivered / Cancelled), leads (list, mark handled), settings (contact details, hours, FAQ answers, seasonal offer text).
-- Wishlist, instant search, Plant of the Month banner, seasonal offers, EN / नेपाली toggle, SEO, social links, sticky WhatsApp button on mobile.
+- Admin: products (add/edit/delete, photos upload, prices per option, stock per plant and per option, featured, "Pin as Plant of the Day"), orders (list, status New / Confirmed / Delivered / Cancelled), leads (list, mark handled), settings (contact details, hours, FAQ answers, seasonal offer text).
+- Wishlist, instant search, Plant of the Day, seasonal offers, EN / नेपाली toggle, SEO, social links, sticky WhatsApp button on mobile.
 - Cinematic design and motion (§6). Lighthouse mobile performance **≥ 85** (brief), aim for 90+; accessibility, best practices, SEO ≥ 90.
 
 ## 4. Non-goals (v1)
@@ -106,7 +106,7 @@ The taste skill forbids WebGL on non-tech sites and pinned or cinematic motion. 
 
 | Route | Content |
 |---|---|
-| `/` Home | Preloader → Hero (3D) "Grow Something Beautiful" + subtext + **Shop Plants** / **Visit the Nursery** → "What are you looking for?" category ring (the 5 categories on a scroll-turned 3D ring; static grid under reduced motion; home v2) → Featured / best-selling grid → Plant of the Month banner → Seasonal offers → Why Manakamana Flora Farm (healthy nursery-grown plants, expert care advice, delivery in the Kathmandu valley) → Testimonials (hidden until real) → Visit Us (address, phone, WhatsApp, email, hours, WhatsApp / Call / Chat buttons + map) → Footer |
+| `/` Home | Preloader → Hero (3D) "Grow Something Beautiful" + subtext + **Shop Plants** / **Visit the Nursery** → "What are you looking for?" category ring (the 5 categories on a 3D ring that turns one card per wheel notch / touchpad stroke / horizontal swipe while the pointer is over it, releasing the page past the last card; every card links to its category; static grid under reduced motion; home v2) → Featured / best-selling grid → Plant of the Day (pinned plant, else a daily pick changing at Nepal midnight; glow frame, petal burst, tilt, countdown) → Seasonal offers → Why Manakamana Flora Farm (healthy nursery-grown plants, expert care advice, delivery in the Kathmandu valley) → Testimonials (hidden until real) → Visit Us (address, phone, WhatsApp, email, hours, WhatsApp / Call / Chat buttons + map) → Footer |
 | `/shop` | All products; category filter tabs; search; sort (price low→high, high→low, name, newest); "In stock only" toggle |
 | `/shop/[category]` | One per category (perennials, seasonal, indoor-ornamental, fruit, supplies); seasonal shows Winter / Summer sub-tabs |
 | `/plants/[slug]` | Gallery with zoom; name, local name, scientific name; price for the chosen option; **option picker (4 options; out-of-stock options disabled and labelled)**; stock status; care (sunlight, water, season, height); quantity; **Add to Cart**; **Ask about this plant** (opens chat prefilled); wishlist heart; related plants |
@@ -119,7 +119,7 @@ The taste skill forbids WebGL on non-tech sites and pinned or cinematic motion. 
 | `/admin/*` | Admin (§8.4) |
 | `/ne/...` | Nepali UI for every public page |
 
-Persistent on every public page: the header with search, the wishlist count, a cart icon with a live badge, the language toggle and the menu; the cart drawer; the chat button (bottom right, leaf, gentle pulse); and on mobile a sticky WhatsApp button (bottom left, so it doesn't clash with chat).
+Persistent on every public page: the header with search, the wishlist count, a cart icon with a live badge, the language toggle and the menu; the cart drawer and, once it has been closed, the floating cart bar (top right under the header: count, total, Checkout, View cart; hidden on /cart and /checkout); the chat button (bottom right, leaf, gentle pulse); and on mobile a sticky WhatsApp button (bottom left, so it doesn't clash with chat).
 
 ## 8. Data
 
@@ -178,7 +178,7 @@ Order {
   - photo upload (to Supabase Storage; resized to WebP widths server-side; alt text required);
   - add, duplicate, delete (with confirm);
   - a "reference price" badge until edited, plus a filter "show reference prices";
-  - featured and Plant of the Month toggles.
+  - featured and "Pin as Plant of the Day" toggles.
 - **Orders**: newest first; status changes; a "Message on WhatsApp" button (opens wa.me to the customer with the order summary); a red marker if the Telegram alert failed.
 - **Leads**: newest first, mark handled, WhatsApp/call buttons.
 - **Settings**:
@@ -207,7 +207,7 @@ Order {
 ### 9.1 Cart
 
 - Add from category grids (default option = small grow bag if in stock, else the first in-stock option; the card shows an option picker) and from product pages.
-- A slide-out drawer (animated) plus a `/cart` page. Quantity +/–, remove, change option.
+- A slide-out drawer (animated) plus a `/cart` page. Quantity +/–, remove, change option. The first add of a session opens the drawer; after the shopper closes it (X, Escape, outside click; remembered for the session), adds update the floating cart bar instead, which reopens the drawer on "View cart".
 - localStorage persistence (key `mff-cart`, versioned). On load, items are re-checked against current prices and stock. A changed price or an out-of-stock item shows a notice in the cart.
 - Header badge with a live count and a bounce plus fly-to-cart animation on add.
 - Totals: subtotal in NPR, format **Rs. 1,250** (Nepali UI: रु. १,२५०). "Delivery: charges apply according to distance — we'll confirm." Total = subtotal + "delivery to be confirmed".
@@ -258,7 +258,7 @@ Order {
   - Enter opens `/shop?q=`;
   - it works offline-tolerant from a small JSON index served with the page.
 - **Wishlist**: a heart on cards and product pages, saved in localStorage, with a `/wishlist` page.
-- **Plant of the Month and seasonal offers**: both set in admin; each hides itself when nothing is set.
+- **Plant of the Day and seasonal offers**: the owner can pin a Plant of the Day in admin (otherwise a deterministic daily pick from in-stock plants with photos, keyed by the Nepal date; home revalidates every 5 minutes); the offer hides itself when nothing is set.
 - **EN / नेपाली**:
   - path-based (`/` and `/ne/`);
   - navigation, categories, buttons, forms, cart, checkout, chat and messages are fully translated;
@@ -431,7 +431,7 @@ Include a simple admin dashboard (password-protected) where I can add, edit, del
 
 7. EXTRA FEATURES
 - Search with instant suggestions.
-- "Plant of the Month" banner and seasonal offers section.
+- "Plant of the Day" feature and seasonal offers section.
 - Wishlist (heart icon, saved in localStorage).
 - Language toggle: English / नेपाली (at least for navigation, categories and buttons).
 - SEO: meta tags, Open Graph images, schema.org Product and LocalBusiness markup, sitemap. Target keywords such as "plant nursery Kathmandu", "buy plants online Nepal", "fruit plants Kathmandu".

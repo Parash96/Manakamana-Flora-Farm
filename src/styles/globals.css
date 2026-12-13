@@ -394,3 +394,40 @@ html[data-preload] .mff-preloader {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* Chat widget (Task 11). */
+.mff-chat:not([hidden]) {
+  animation: mff-chat-in 0.35s var(--ease-out-expo) both;
+}
+@keyframes mff-chat-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.mff-chat-launcher[data-pulse="true"] {
+  animation: mff-chat-pulse 2.6s ease-out infinite;
+}
+@keyframes mff-chat-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(123 198 123 / 0.5), 0 14px 34px -10px rgb(0 0 0 / 0.7); }
+  70%, 100% { box-shadow: 0 0 0 16px rgb(123 198 123 / 0), 0 14px 34px -10px rgb(0 0 0 / 0.7); }
+}
+.mff-typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-cream);
+  opacity: 0.5;
+  animation: mff-typing 1s ease-in-out infinite;
+}
+.mff-typing i:nth-of-type(2) { animation-delay: 0.15s; }
+.mff-typing i:nth-of-type(3) { animation-delay: 0.3s; }
+@keyframes mff-typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mff-chat:not([hidden]),
+  .mff-chat-launcher[data-pulse="true"],
+  .mff-typing i {
+    animation: none;
+  }
+}

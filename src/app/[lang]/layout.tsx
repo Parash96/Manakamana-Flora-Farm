@@ -9,6 +9,7 @@ import { toCatalog } from "@/shop/catalog";
 import { ShopProviders } from "@/components/ShopProviders";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { ChatWidget } from "@/chat/ChatWidget";
 import { CartDrawer } from "@/components/CartDrawer";
 import { StickyWhatsApp } from "@/components/StickyWhatsApp";
 import { SmoothScroll } from "@/motion/Lenis";
@@ -44,6 +45,19 @@ export default async function PublicLayout({ children, params }: LayoutProps<"/[
   const store = getStore();
   const [settings, products] = await Promise.all([store.getSettings(), store.listProducts()]);
 
+  // One instance each, so the RSC payload carries them once (shared with the header search and chat).
+  const catalog = toCatalog(products);
+  const searchIndex = buildSearchIndex(products);
+  const chatSettings = {
+    whatsapp: settings.whatsapp,
+    phone: settings.phone,
+    email: settings.email,
+    hours: settings.hours,
+    address: settings.address,
+    mapQuery: settings.mapQuery,
+    faq: settings.faq,
+  };
+
   return (
     <html lang={lang === "ne" ? "ne" : "en"} className="antialiased" suppressHydrationWarning>
       <head>
@@ -55,14 +69,14 @@ export default async function PublicLayout({ children, params }: LayoutProps<"/[
         <script dangerouslySetInnerHTML={{ __html: PRELOADER_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col">
-        <ShopProviders lang={lang} catalog={toCatalog(products)}>
-          <Header lang={lang} searchIndex={buildSearchIndex(products)} />
+        <ShopProviders lang={lang} catalog={catalog}>
+          <Header lang={lang} searchIndex={searchIndex} />
           <main id="main" tabIndex={-1} className="flex-1 outline-none">
             {children}
           </main>
           <Footer lang={lang} settings={settings} />
           <CartDrawer lang={lang} />
-          {/* Chat widget mount point (Task 11): <ChatWidget lang={lang} settings={...} /> — listens to chatBus "mff:open-chat". */}
+          <ChatWidget lang={lang} settings={chatSettings} catalog={catalog} searchIndex={searchIndex} />
           <StickyWhatsApp whatsapp={settings.whatsapp} lang={lang} />
         </ShopProviders>
         <SmoothScroll />

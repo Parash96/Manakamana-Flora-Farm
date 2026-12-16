@@ -108,13 +108,13 @@ export function CartBar({ lang }: { lang: Lang }) {
                   <button
                     type="button"
                     onClick={open}
-                    className="inline-flex min-h-10 items-center rounded-full border border-cream/20 px-3 text-[0.8rem] font-medium whitespace-nowrap md:px-4 md:text-sm transition-colors duration-200 hover:border-leaf hover:text-leaf md:px-4"
+                    className="relative inline-flex min-h-10 items-center rounded-full border after:absolute after:inset-x-0 after:-inset-y-0.5 after:rounded-full after:content-[''] border border-cream/20 px-3 text-[0.8rem] font-medium whitespace-nowrap md:px-4 md:text-sm transition-colors duration-200 hover:border-leaf hover:text-leaf md:px-4"
                   >
                     {t("cartBar.view", lang)}
                   </button>
                   <Link
                     href={localePath(lang, "/checkout")}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-terracotta px-3 text-[0.8rem] font-semibold whitespace-nowrap text-base transition-colors duration-200 hover:bg-[#d6825a] md:px-4 md:text-sm"
+                    className="relative inline-flex min-h-10 items-center gap-1.5 rounded-full after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-[''] bg-terracotta px-3 text-[0.8rem] font-semibold whitespace-nowrap text-base transition-colors duration-200 hover:bg-[#d6825a] md:px-4 md:text-sm"
                   >
                     {t("cart.checkout", lang)}
                     <ArrowRight width={15} height={15} className="max-md:hidden" />
@@ -124,7 +124,7 @@ export function CartBar({ lang }: { lang: Lang }) {
                   type="button"
                   onClick={() => setMinimised(true)}
                   aria-label={t("cartBar.minimise", lang)}
-                  className="-mr-1 inline-flex h-10 w-8 shrink-0 items-center justify-center rounded-full text-cream/60 hover:bg-cream/10 hover:text-cream"
+                  className="relative -mr-1 inline-flex h-10 w-8 shrink-0 after:absolute after:-inset-x-1.5 after:-inset-y-0.5 after:content-[''] items-center justify-center rounded-full text-cream/60 hover:bg-cream/10 hover:text-cream"
                 >
                   <ChevronDown width={18} height={18} className="rotate-180" />
                 </button>

@@ -63,13 +63,13 @@ export default async function PlantPage({ params }: PageProps<"/[lang]/plants/[s
         <nav aria-label={t("product.breadcrumb", lang)} className="mb-6 md:mb-8">
           <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-cream/65">
             <li>
-              <Link href={localePath(lang, "/")} className="inline-flex min-h-8 items-center hover:text-leaf">
+              <Link href={localePath(lang, "/")} className="relative inline-flex min-h-8 items-center after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-[''] hover:text-leaf">
                 {t("nav.home", lang)}
               </Link>
             </li>
             <li aria-hidden="true">›</li>
             <li>
-              <Link href={localePath(lang, `/shop/${product.category}`)} className="inline-flex min-h-8 items-center hover:text-leaf">
+              <Link href={localePath(lang, `/shop/${product.category}`)} className="relative inline-flex min-h-8 items-center after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-[''] hover:text-leaf">
                 {catLabel}
               </Link>
             </li>

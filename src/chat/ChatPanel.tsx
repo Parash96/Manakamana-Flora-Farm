@@ -226,7 +226,7 @@ export default function ChatPanel({ lang, settings, catalog, index, open, reques
                 key={c.id}
                 type="button"
                 onClick={() => send({ type: "quick", id: c.id })}
-                className="min-h-9 rounded-full border border-leaf/50 px-3 py-1 text-left text-[0.8125rem] text-cream transition-colors hover:bg-leaf hover:text-base"
+                className="relative min-h-9 rounded-full border border-leaf/50 after:absolute after:inset-x-0 after:-inset-y-[3px] after:content-[''] px-3 py-1 text-left text-[0.8125rem] text-cream transition-colors hover:bg-leaf hover:text-base"
               >
                 {c.label}
               </button>

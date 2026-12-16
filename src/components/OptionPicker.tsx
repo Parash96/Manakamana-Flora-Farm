@@ -29,9 +29,9 @@ export function OptionPicker({
         onChange={(e) => onChange(e.target.value)}
         className="h-11 w-full cursor-pointer appearance-none truncate rounded-full border border-base/15 bg-white/60 pr-9 pl-3.5 text-[16px] lg:text-[0.85rem] text-base transition-colors duration-200 outline-none hover:border-base/40 focus-visible:border-base disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {value === "" ? <option value="">{t("common.outOfStock", lang)}</option> : null}
+        {value === "" ? <option value="" className="bg-white text-base">{t("common.outOfStock", lang)}</option> : null}
         {options.map((o) => (
-          <option key={o.key} value={o.key} disabled={!o.inStock}>
+          <option key={o.key} value={o.key} disabled={!o.inStock} className="bg-white text-base">
             {o.label[lang]}
             {o.inStock ? "" : ` ${t("card.outOfStockSuffix", lang)}`}
           </option>

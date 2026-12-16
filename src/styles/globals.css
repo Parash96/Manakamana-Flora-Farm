@@ -93,7 +93,8 @@ html:lang(ne) .tracking-ne-safe {
   letter-spacing: normal;
 }
 
-/* Reserve the scrollbar gutter so locking scroll does not shift the page on classic-scrollbar desktops. */
+/* Reserve the scrollbar gutter so locking scroll does not shift the page. Engines that ignore it
+   are handled by src/motion/scrollLock.ts (body padding + --mff-sbw for right-anchored fixed UI). */
 html {
   scrollbar-gutter: stable;
 }
@@ -854,7 +855,7 @@ html:lang(ne) .mff-ring-item {
    --------------------------------------------------------------------------- */
 .mff-cartbar {
   top: calc(4.75rem + 0.75rem);
-  right: 1.5rem;
+  right: calc(1.5rem + var(--mff-sbw, 0px));
   width: auto;
   max-width: calc(100vw - 3rem);
   animation: mff-cartbar-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -868,7 +869,7 @@ html:lang(ne) .mff-ring-item {
 @media (max-width: 767px) {
   .mff-cartbar {
     top: calc(4rem + 0.5rem);
-    right: 0.75rem;
+    right: calc(0.75rem + var(--mff-sbw, 0px));
     left: 0.75rem;
     width: auto;
   }

@@ -6,7 +6,7 @@ import { CATEGORIES } from "@/data/types";
 import { t, type Lang } from "@/i18n/t";
 import { localePath } from "@/i18n/paths";
 import type { SearchIndex } from "@/search/index";
-import { getLenis } from "@/motion/lenisRef";
+import { lockScroll, unlockScroll } from "@/motion/scrollLock";
 import { SearchBox } from "./SearchBox";
 import { LangToggle } from "./LangToggle";
 import { useFocusTrap } from "./useFocusTrap";
@@ -20,13 +20,8 @@ export function MobileMenu({ lang, searchIndex, onClose }: { lang: Lang; searchI
   useFocusTrap(panel, true, onClose, closeBtn);
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.add("mff-lock");
-    getLenis()?.stop();
-    return () => {
-      root.classList.remove("mff-lock");
-      getLenis()?.start();
-    };
+    lockScroll();
+    return unlockScroll;
   }, []);
 
   const big = "mff-menu-item block py-2 font-heading text-[2rem] leading-tight text-cream transition-colors duration-200 hover:text-leaf";

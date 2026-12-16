@@ -8,7 +8,7 @@ import type { CatalogEntry } from "@/shop/catalog";
 import { t, type Lang } from "@/i18n/t";
 import { localePath } from "@/i18n/paths";
 import { formatNumber } from "@/i18n/formatNumber";
-import { getLenis } from "@/motion/lenisRef";
+import { lockScroll, unlockScroll } from "@/motion/scrollLock";
 import { Magnetic } from "@/motion/Magnetic";
 import { useFocusTrap } from "./useFocusTrap";
 import { Price } from "./Price";
@@ -34,13 +34,8 @@ export function CartDrawer({ lang }: { lang: Lang }) {
 
   useEffect(() => {
     if (!isOpen) return;
-    const html = document.documentElement;
-    html.classList.add("mff-lock");
-    getLenis()?.stop();
-    return () => {
-      html.classList.remove("mff-lock");
-      getLenis()?.start();
-    };
+    lockScroll();
+    return unlockScroll;
   }, [isOpen]);
 
   return (

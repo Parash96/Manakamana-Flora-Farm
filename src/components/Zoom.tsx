@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ProductImage } from "@/data/types";
 import { t, type Lang } from "@/i18n/t";
-import { getLenis } from "@/motion/lenisRef";
+import { lockScroll, unlockScroll } from "@/motion/scrollLock";
 import { useFocusTrap } from "./useFocusTrap";
 import { ChevronLeft, ChevronRight, CloseIcon } from "./icons";
 
@@ -35,13 +35,8 @@ export function Zoom({
   useFocusTrap(panel, true, onClose, closeBtn);
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.add("mff-lock");
-    getLenis()?.stop();
-    return () => {
-      root.classList.remove("mff-lock");
-      getLenis()?.start();
-    };
+    lockScroll();
+    return unlockScroll;
   }, []);
 
   const many = images.length > 1;

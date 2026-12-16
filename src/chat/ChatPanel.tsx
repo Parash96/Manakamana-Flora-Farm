@@ -151,7 +151,7 @@ export default function ChatPanel({ lang, settings, catalog, index, open, reques
           onMinimise();
         }
       }}
-      className="mff-chat fixed inset-0 z-[75] flex flex-col overflow-hidden bg-[#122019] text-cream outline-none md:inset-auto md:right-6 md:bottom-24 md:h-[560px] md:max-h-[calc(100dvh-7.5rem)] md:w-[380px] md:rounded-3xl md:border md:border-cream/15 md:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)]"
+      className="mff-chat fixed inset-0 z-[75] flex flex-col overflow-hidden bg-[#122019] text-cream outline-none md:inset-auto md:right-[calc(1.5rem+var(--mff-sbw,0px))] md:bottom-24 md:h-[560px] md:max-h-[calc(100dvh-7.5rem)] md:w-[380px] md:rounded-3xl md:border md:border-cream/15 md:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)]"
     >
       <header className="flex shrink-0 items-center gap-3 border-b border-cream/10 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <span aria-hidden className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-leaf text-lg text-base">

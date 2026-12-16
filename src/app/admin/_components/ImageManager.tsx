@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { ProductImage } from "@/data/types";
-import { prepareForUpload, uploadErrorMessage } from "../_lib/imageUpload";
+import { makeUploadParts, UnreadableImage, uploadErrorMessage } from "../_lib/imageUpload";
 import { SessionExpired } from "../_lib/failure";
 import { btnGhost, errorText } from "./ui";
 
@@ -26,7 +26,7 @@ export function ImageManager({
     setError(null);
     try {
       const fd = new FormData();
-      fd.set("file", await prepareForUpload(file));
+      for (const [k, part] of Object.entries(await makeUploadParts(file))) fd.set(k, part);
       fd.set("slug", slugHint || name || "product");
       const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
       const body = (await res.json().catch(() => undefined)) as { url?: string; error?: string } | undefined;
@@ -35,8 +35,8 @@ export function ImageManager({
         return;
       }
       onChange([...images, { url: body.url, alt: name }]);
-    } catch {
-      setError({ text: "Upload failed", expired: false });
+    } catch (e) {
+      setError({ text: e instanceof UnreadableImage ? e.message : "Upload failed", expired: false });
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";

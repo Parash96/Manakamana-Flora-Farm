@@ -1,0 +1,68 @@
+# Deploying to Cloudflare (Workers Free plan)
+
+The shop runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare). Everything it
+uses is on Cloudflare's free plan and needs **no payment method**: one Worker, static assets, a KV
+namespace (page cache), a D1 database (cache tags for admin edits) and one Cron Trigger. Supabase and
+Telegram stay as in [DEPLOY.md](DEPLOY.md) steps 1 to 4.
+
+> **Never add a card or upgrade to Workers Paid.** On the free plan, going over a limit makes requests
+> fail for the rest of the day; it never bills. Do not enable R2: it asks for a payment method.
+
+## One-time setup
+
+1. Do [DEPLOY.md](DEPLOY.md) steps 1 to 4 (Supabase, seed, Telegram, password and session secret).
+2. Log in to Cloudflare (free account): `npx wrangler login`
+3. Create the cache stores and paste each printed `id` into `wrangler.jsonc`:
+   ```bash
+   npx wrangler kv namespace create NEXT_INC_CACHE_KV      # -> kv_namespaces[0].id
+   npx wrangler d1 create manakamana-flora-farm-tags       # -> d1_databases[0].database_id
+   ```
+4. Set the secrets (each command asks for the value):
+   ```bash
+   for s in SUPABASE_URL SUPABASE_SERVICE_KEY ADMIN_PASSWORD_HASH SESSION_SECRET TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; do npx wrangler secret put $s; done
+   ```
+5. The build reads products from Supabase and bakes the public address into the pages, so create
+   `.env.production.local` (git-ignored) with:
+   ```
+   DATA_STORE=supabase
+   SUPABASE_URL=...
+   SUPABASE_SERVICE_KEY=...
+   SITE_URL=https://manakamana-flora-farm.<your-subdomain>.workers.dev
+   ```
+   and set the same `SITE_URL` in `wrangler.jsonc` → `vars`. `npx wrangler whoami` / the first deploy shows your `workers.dev` subdomain.
+
+## Deploy
+
+```bash
+npm run deploy        # build, fill the page cache, upload
+npm run cf:preview    # optional: run locally in Cloudflare's runtime first (needs .dev.vars, see .dev.vars.example)
+```
+
+## What differs from Vercel
+
+- **Photo uploads:** Workers cannot run `sharp`, so the admin's browser makes the 480/960/1600 px
+  versions (WebP, or JPEG where the browser cannot encode WebP) and a 1200x630 `-og.jpg` share card.
+  The server only checks the files' headers and stores them in Supabase.
+- **Share images:** plant pages use their photo's `-og.jpg` crop instead of a generated card (the card
+  renderer is too big and too CPU-heavy for the free plan). Starter photos' crops are in
+  `public/img/products`; after `npm run images`, run `npm run og-crops`.
+- **Daily health check:** a Cron Trigger (`custom-worker.js`) calls `/api/health` at 06:00 UTC so Supabase never pauses.
+- **Home page** refreshes every 15 minutes (was 5) to stay well inside KV's 1,000 free writes a day.
+
+## Free-plan limits to know
+
+| | Free allowance | This site |
+|---|---|---|
+| Worker requests | 100,000 / day | page views that are not plain files |
+| CPU per request | 10 ms | prerendered pages are served from cache; shop/admin pages render live |
+| Worker size | 3 MiB compressed | about 1.7 MiB |
+| Static files | unlimited requests | images, fonts, JS, CSS |
+| KV | 100,000 reads, 1,000 writes / day | page cache |
+| D1 | 5 M reads, 100,000 writes / day | cache tags |
+
+If live pages ever fail with error 1102 (CPU limit), that is the 10 ms limit, not a bill: tell your developer.
+
+## Custom domain
+
+Add the domain to Cloudflare (free plan), then in the Worker open **Settings, Domains & Routes, Add
+custom domain**. Update `SITE_URL` in both `wrangler.jsonc` and `.env.production.local`, then deploy again.

@@ -27,15 +27,16 @@ interface PageMeta {
   path: string;
   title: string;
   description: string;
-  /** Plant pages use their own generated OG image (opengraph-image.tsx), so they omit the default. */
-  ogImage?: boolean;
+  /** Share image instead of the default: plant pages pass their photo's 1200x630 "-og.jpg" crop. */
+  ogImage?: { url: string; alt: string };
   /** Title already contains the brand, so the layout template must not append it. */
   absoluteTitle?: boolean;
 }
 
 /** Title, description, canonical, hreflang alternates, Open Graph and Twitter card for a public page. */
-export function pageMetadata({ lang, path, title, description, ogImage = true, absoluteTitle }: PageMeta): Metadata {
+export function pageMetadata({ lang, path, title, description, ogImage, absoluteTitle }: PageMeta): Metadata {
   const url = absoluteUrl(lang, path);
+  const image = ogImage ? { ...ogImage, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height } : DEFAULT_OG_IMAGE;
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
@@ -47,9 +48,9 @@ export function pageMetadata({ lang, path, title, description, ogImage = true, a
       title,
       description,
       url,
-      ...(ogImage ? { images: [DEFAULT_OG_IMAGE] } : {}),
+      images: [image],
     },
-    twitter: { card: "summary_large_image", title, description, ...(ogImage ? { images: [DEFAULT_OG_IMAGE.url] } : {}) },
+    twitter: { card: "summary_large_image", title, description, images: [image.url] },
   };
 }
 

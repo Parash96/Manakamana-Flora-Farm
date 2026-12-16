@@ -1,0 +1,8 @@
+# Copy to .dev.vars for `npm run cf:preview` (local Cloudflare runtime). Never commit .dev.vars.
+SUPABASE_URL=
+SUPABASE_SERVICE_KEY=
+ADMIN_PASSWORD_HASH=
+SESSION_SECRET=
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
+SITE_URL=http://localhost:8787

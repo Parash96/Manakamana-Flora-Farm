@@ -1,11 +1,14 @@
 import { cookieFromHeader, readSession, SESSION_COOKIE } from "@/lib/auth";
-import { ImageError, MAX_UPLOAD_BYTES, saveImage } from "@/lib/saveImage";
+import { IMAGE_WIDTHS, ImageError, MAX_UPLOAD_BYTES, saveImage, type ImageParts } from "@/lib/saveImage";
 
 export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
 
 const json = (body: unknown, status: number) => Response.json(body, { status });
 
+/**
+ * Multipart fields: w480, w960, w1600 (WebP or JPEG) and og (1200x630 JPEG), all made in the
+ * browser (admin/_lib/imageUpload.ts), plus slug. The server only checks and stores them.
+ */
 export async function POST(req: Request): Promise<Response> {
   if (!(await readSession(cookieFromHeader(req.headers.get("cookie"), SESSION_COOKIE)))) {
     return json({ error: "Unauthorized" }, 401);
@@ -19,14 +22,16 @@ export async function POST(req: Request): Promise<Response> {
   } catch {
     return json({ error: "Expected a multipart upload" }, 400);
   }
-  const file = form.get("file");
   const slug = String(form.get("slug") ?? "");
-  if (!(file instanceof File) || file.size === 0) return json({ error: "Choose an image" }, 400);
-  if (file.size > MAX_UPLOAD_BYTES) return json({ error: "Image is larger than 4 MB" }, 413);
+  const files = [...IMAGE_WIDTHS.map((w) => `w${w}`), "og"].map((k) => form.get(k));
+  if (files.some((f) => !(f instanceof File) || f.size === 0)) return json({ error: "Choose an image" }, 400);
+  const total = (files as File[]).reduce((n, f) => n + f.size, 0);
+  if (total > MAX_UPLOAD_BYTES) return json({ error: "Image is larger than 4 MB" }, 413);
 
+  const bytes = await Promise.all((files as File[]).map(async (f) => new Uint8Array(await f.arrayBuffer())));
+  const parts = { 480: bytes[0], 960: bytes[1], 1600: bytes[2], og: bytes[3] } as ImageParts;
   try {
-    const saved = await saveImage(Buffer.from(await file.arrayBuffer()), slug);
-    return json(saved, 200);
+    return json(await saveImage(parts, slug), 200);
   } catch (e) {
     if (e instanceof ImageError) return json({ error: e.message }, 415);
     return json({ error: "Could not save the image" }, 500);

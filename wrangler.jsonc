@@ -1,0 +1,28 @@
+// Cloudflare Workers config: Workers Free plan only, nothing here needs a payment method.
+//   npm run cf:preview   build and run locally the way Cloudflare runs it
+//   npm run deploy       build and deploy
+// Secrets (set once each with `npx wrangler secret put <NAME>`): SUPABASE_URL, SUPABASE_SERVICE_KEY,
+// ADMIN_PASSWORD_HASH, SESSION_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID. For cf:preview put them in .dev.vars.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "manakamana-flora-farm",
+  "main": "custom-worker.js",
+  "compatibility_date": "2026-12-16",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "manakamana-flora-farm" }],
+  // Page cache for prerendered/ISR pages. Free plan: 1,000 writes and 100,000 reads a day.
+  "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV", "id": "26a4c47cde2c43e4bcf0152a67797195" }],
+  // revalidatePath() tags, so admin edits show on the site. Free plan: 100,000 writes a day.
+  "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "manakamana-flora-farm-tags", "database_id": "2176eeed-7f62-47aa-a0eb-8107a5883c1a" }],
+  "vars": {
+    "DATA_STORE": "supabase",
+    // Change to the custom domain once there is one.
+    "SITE_URL": "https://manakamana-flora-farm.parash96.workers.dev"
+  },
+  // Daily 06:00 UTC, as on Vercel. Free plan allows 5 cron triggers per account.
+  "triggers": { "crons": ["0 6 * * *"] },
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": { "enabled": true }
+}

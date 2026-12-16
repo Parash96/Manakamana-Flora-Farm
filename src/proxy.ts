@@ -24,9 +24,6 @@ export async function proxy(req: NextRequest) {
   }
 
   if (under(pathname, "en")) {
-    // Generated Open Graph images are served as emitted (/en/plants/<slug>/opengraph-image): scrapers
-    // should not have to follow a redirect to fetch them.
-    if (/\/opengraph-image[^/]*$/.test(pathname)) return NextResponse.next();
     const url = req.nextUrl.clone();
     url.pathname = pathname.slice(3) || "/";
     return NextResponse.redirect(url, 308);

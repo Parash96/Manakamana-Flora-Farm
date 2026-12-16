@@ -5,6 +5,7 @@ import { getStore } from "@/data/store";
 import { LANGS, isLang, localePath } from "@/i18n/paths";
 import { t, type DictKey, type Lang } from "@/i18n/t";
 import { pageMetadata, absoluteUrl } from "@/seo/metadata";
+import { ogUrlFor } from "@/lib/ogImage";
 import { JsonLd } from "@/seo/JsonLdScript";
 import { breadcrumbJsonLd, productJsonLd } from "@/seo/jsonld";
 import { blurFor } from "@/shop/cardProduct";
@@ -24,13 +25,14 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/plants/[sl
   const l: Lang = isLang(lang) ? lang : "en";
   const p = await getStore().getProduct(slug);
   if (!p) return {};
+  const og = p.images[0] && ogUrlFor(p.images[0].url);
   return pageMetadata({
     lang: l,
     path: `/plants/${p.slug}`,
     title: t("product.metaTitle", l, { name: p.name, local: p.localName }),
     description: t("seo.productDesc", l, { name: p.name, local: p.localName, short: p.shortDescription }).trim(),
     absoluteTitle: true,
-    ogImage: false,
+    ...(og ? { ogImage: { url: og, alt: p.name } } : {}),
   });
 }
 

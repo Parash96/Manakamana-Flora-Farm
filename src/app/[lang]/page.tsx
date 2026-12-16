@@ -16,8 +16,12 @@ import { WhyUs } from "@/components/home/WhyUs";
 import { Testimonials } from "@/components/home/Testimonials";
 import { VisitUs } from "@/components/home/VisitUs";
 
-/** Re-render at least every 5 minutes, so the Plant of the Day changes soon after Nepal midnight. */
-export const revalidate = 300;
+/**
+ * Re-render at least every 15 minutes, so the Plant of the Day changes soon after Nepal midnight.
+ * Each re-render is one write to Cloudflare KV (free plan: 1,000 a day); 15 minutes keeps the home
+ * page at most 192 a day for both languages.
+ */
+export const revalidate = 900;
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;

@@ -193,13 +193,6 @@ describe("proxy routing", () => {
     const b = await proxy(req("/en"));
     expect(new URL(b.headers.get("location")!).pathname).toBe("/");
   });
-
-  it("serves the generated Open Graph image of /en/plants/<slug> directly (no redirect, no rewrite)", async () => {
-    const res = await proxy(req("/en/plants/rose/opengraph-image-1a2b3c"));
-    expect(res.headers.get("location")).toBeNull();
-    expect(rewrite(res)).toBeNull();
-    expect((await proxy(req("/plants/rose/opengraph-image")))?.headers.get("x-middleware-rewrite")).toContain("/en/plants/rose/opengraph-image");
-  });
 });
 
 describe("public route config", () => {

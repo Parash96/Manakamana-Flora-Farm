@@ -113,11 +113,13 @@ describe("hreflang and canonical", () => {
     expect(about.alternates?.canonical).toBe(`${SITE}/about`);
   });
 
-  it("plant pages carry hreflang and leave the OG image to opengraph-image.tsx", async () => {
-    __setStoreForTests({ getProduct: async () => makeProduct({ slug: "rose" }) } as unknown as DataStore);
+  it("plant pages carry hreflang and share their photo's 1200x630 -og.jpg crop", async () => {
+    const images = [{ url: "/img/products/rose-960.webp", alt: "Rose" }];
+    __setStoreForTests({ getProduct: async () => makeProduct({ slug: "rose", images }) } as unknown as DataStore);
     const m = await plantMeta({ params: Promise.resolve({ lang: "en", slug: "rose" }) } as Parameters<typeof plantMeta>[0]);
     expect(m.alternates?.languages).toHaveProperty("ne", `${SITE}/ne/plants/rose`);
-    expect((m.openGraph as { images?: unknown } | null)?.images).toBeUndefined();
+    const og = (m.openGraph as { images?: { url: string; width: number; height: number }[] } | null)?.images;
+    expect(og?.[0]).toMatchObject({ url: "/img/products/rose-og.jpg", width: 1200, height: 630 });
   });
 });
 

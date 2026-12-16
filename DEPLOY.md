@@ -1,5 +1,7 @@
 # Putting the shop online (owner's guide)
 
+> **Hosting on Cloudflare instead of Vercel?** Do steps 1 to 4 below, then follow [DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md) instead of step 5.
+
 This guide takes you from nothing to a live shop. It needs about an hour. You will create three free accounts in your own name: **Supabase** (stores the products, orders and photos), **Vercel** (runs the website) and **Telegram** (sends you an alert for every order). Do the steps in order and keep a notes file open: you will copy several values from one place to another.
 
 > **Order matters.** The website reads its products when it is built. Set up Supabase and put the settings into Vercel *before* the first deploy (steps 1 to 4), or the first build will fail or show an empty shop.

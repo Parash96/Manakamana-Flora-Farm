@@ -5,6 +5,7 @@ describe("image loader", () => {
   it("picks the smallest product variant at least as wide as requested, up to 1600", () => {
     expect(imageLoader({ src: "/img/products/rose-960.webp", width: 640 })).toBe("/img/products/rose-960.webp");
     expect(imageLoader({ src: "/img/products/rose-960.webp", width: 3840 })).toBe("/img/products/rose-1600.webp");
+    expect(imageLoader({ src: "https://x.supabase.co/storage/v1/object/public/products/rose-1-960.jpg", width: 400 })).toBe("https://x.supabase.co/storage/v1/object/public/products/rose-1-480.jpg");
   });
 
   it("serves category photos up to their 2400 px variant", () => {

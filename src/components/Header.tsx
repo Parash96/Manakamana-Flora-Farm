@@ -93,6 +93,17 @@ export function Header({ lang, searchIndex }: { lang: Lang; searchIndex: SearchI
     menuButton.current?.focus({ preventScroll: true });
   };
 
+  // The mobile menu is lg:hidden; close it if the viewport grows past that (iPad rotation, window resize).
+  useEffect(() => {
+    if (!menuOpen) return;
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setMenuOpen(false);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [menuOpen]);
+
   return (
     <>
       <a

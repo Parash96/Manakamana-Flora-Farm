@@ -102,7 +102,7 @@ export function SearchBox({
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 120)}
         onKeyDown={onKeyDown}
-        className="h-11 w-full rounded-full border border-cream/15 bg-cream/[0.06] pr-4 pl-10 text-[0.95rem] text-cream placeholder:text-cream/60 transition-colors duration-200 outline-none hover:border-cream/30 focus:border-leaf focus:bg-cream/[0.09]"
+        className="h-11 w-full rounded-full border border-cream/15 bg-cream/[0.06] pr-4 pl-10 text-[16px] text-cream placeholder:text-cream/60 transition-colors duration-200 outline-none hover:border-cream/30 focus:border-leaf focus:bg-cream/[0.09]"
       />
       <div
         id={listId}

@@ -78,7 +78,7 @@ export function CartView({ lang }: { lang: Lang }) {
                       aria-label={`${t("opt.choose", lang)}: ${info.name}`}
                       value={l.optionKey}
                       onChange={(e) => setOption(l.productId, l.optionKey, e.target.value)}
-                      className="h-11 w-full cursor-pointer appearance-none truncate rounded-full border border-cream/25 bg-transparent pr-9 pl-4 text-sm text-cream outline-none hover:border-cream/50 focus-visible:border-leaf"
+                      className="h-11 w-full cursor-pointer appearance-none truncate rounded-full border border-cream/25 bg-transparent pr-9 pl-4 text-[16px] lg:text-sm text-cream outline-none hover:border-cream/50 focus-visible:border-leaf"
                     >
                       {(p?.options ?? []).map((o) => (
                         <option key={o.key} value={o.key} disabled={!o.inStock && o.key !== l.optionKey} className="bg-base text-cream">

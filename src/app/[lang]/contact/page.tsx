@@ -113,7 +113,7 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
             {t("contact.mapHeading", lang)}
           </h2>
           <div className="min-h-[22rem] md:min-h-[32rem]">
-            <LazyMap query={query} title={t("home.mapTitle", lang, { place: address })} loadLabel={t("home.mapLoad", lang)} />
+            <LazyMap query={query} title={t("home.mapTitle", lang, { place: address })} loadLabel={t("home.mapLoad", lang)} openLabel={t("home.directions", lang)} />
           </div>
         </section>
       </div>

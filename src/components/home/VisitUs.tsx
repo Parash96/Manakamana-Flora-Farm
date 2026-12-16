@@ -6,6 +6,7 @@ import { Reveal } from "@/motion/Reveal";
 import { ChatButton } from "@/components/ChatButton";
 import { ClockIcon, MailIcon, PhoneIcon, PinIcon, WhatsAppGlyph } from "@/components/icons";
 import { LazyMap } from "./LazyMap";
+import { mapSearchUrl } from "./mapUrls";
 
 const MAP_FALLBACK = "Hattigauda, Kathmandu";
 const link = "inline-flex min-h-11 items-center text-lg text-cream transition-colors hover:text-leaf";
@@ -25,7 +26,7 @@ export function VisitUs({ settings, lang }: { settings: Settings; lang: Lang }) 
   const wa = settings.whatsapp.trim() ? waNumber(settings.whatsapp) : "";
   const email = settings.email.trim();
   const query = settings.mapQuery.trim() || MAP_FALLBACK;
-  const directions = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  const directions = mapSearchUrl(query);
 
   const rows = [
     { key: "address", Icon: PinIcon, label: t("footer.address", lang), body: <span className="text-lg text-cream">{address}</span> },
@@ -96,7 +97,7 @@ export function VisitUs({ settings, lang }: { settings: Settings; lang: Lang }) 
           </a>
         </Reveal>
         <div className="min-h-[22rem] md:col-span-7 md:min-h-[34rem]">
-          <LazyMap query={query} title={t("home.mapTitle", lang, { place: address })} loadLabel={t("home.mapLoad", lang)} />
+          <LazyMap query={query} title={t("home.mapTitle", lang, { place: address })} loadLabel={t("home.mapLoad", lang)} openLabel={t("home.directions", lang)} />
         </div>
       </div>
     </section>

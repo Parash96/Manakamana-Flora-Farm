@@ -93,6 +93,11 @@ html:lang(ne) .tracking-ne-safe {
   letter-spacing: normal;
 }
 
+/* Reserve the scrollbar gutter so locking scroll does not shift the page on classic-scrollbar desktops. */
+html {
+  scrollbar-gutter: stable;
+}
+
 /* Scroll lock while a modal (drawer, menu) is open. */
 html.mff-lock,
 html.mff-lock body {

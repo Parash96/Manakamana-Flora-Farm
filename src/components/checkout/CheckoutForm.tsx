@@ -368,7 +368,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
           >
             {sending ? t("checkout.placing", lang) : t("checkout.place", lang)}
           </button>
-          <Link href={localePath(lang, "/cart")} className="text-sm text-cream/80 hover:text-leaf">
+          <Link href={localePath(lang, "/cart")} className="relative text-sm text-cream/80 after:absolute after:-inset-y-3 after:inset-x-0 after:content-[''] hover:text-leaf">
             {t("checkout.backToCart", lang)}
           </Link>
         </div>

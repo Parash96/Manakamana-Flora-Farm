@@ -129,9 +129,11 @@ html.lenis body {
   transform-origin: right;
   transition: transform 0.35s var(--ease-out-expo);
 }
-.mff-underline:hover::after {
-  transform: scaleX(1);
-  transform-origin: left;
+@media (hover: hover) {
+  .mff-underline:hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
 }
 
 /* Cart drawer. */
@@ -586,8 +588,10 @@ html:lang(ne) .mff-ring-item {
   text-transform: none;
   font-size: 1.05rem;
 }
-.mff-ring-item:hover {
-  color: var(--color-cream);
+@media (hover: hover) {
+  .mff-ring-item:hover {
+    color: var(--color-cream);
+  }
 }
 .mff-ring-arrow {
   display: inline-grid;

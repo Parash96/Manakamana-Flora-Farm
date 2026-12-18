@@ -16,7 +16,8 @@ export function orderMessage(order: Order | DraftOrder, lang: Lang, opts?: { tem
   lines.push(
     `📍 Address: ${order.address}, Area: ${order.area}`,
     `📅 Delivery date: ${order.deliveryDate}`,
-    `💳 Payment: ${order.payment}`,
+    // This message is written BY the customer TO the shop: our own bank / eSewa details are never put in it.
+    `💳 Payment: ${order.payment}${order.payment === "Bank Transfer" ? " — details shown on the order page" : ""}`,
     "🛒 *Items:*",
   );
   const shown = Math.min(order.items.length, opts?.maxItems ?? order.items.length);

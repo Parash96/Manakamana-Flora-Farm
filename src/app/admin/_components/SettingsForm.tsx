@@ -6,7 +6,9 @@ import type { Settings } from "@/data/types";
 import { saveSettings, sendTestAlert } from "../actions";
 import type { SettingsInput } from "../_lib/types";
 import { explainFailure } from "../_lib/failure";
+import { withPaymentDefaults } from "@/lib/paymentMode";
 import { Field } from "./Field";
+import { QrField } from "./QrField";
 import { Switch } from "./Switch";
 import { btnGhost, btnPrimary, card, errorText, okText } from "./ui";
 
@@ -25,10 +27,13 @@ export function SettingsForm({ settings, telegramConfigured }: { settings: Setti
     faq: settings.faq.map(({ q, a }) => ({ q, a })),
     offer: settings.offer,
     testimonials: settings.testimonials.map(({ name, text }) => ({ name, text })),
+    payments: withPaymentDefaults(settings.payments),
   });
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: ReactNode } | null>(null);
   const [alertState, setAlertState] = useState<{ ok: boolean; text: ReactNode } | null>(null);
+  const setPay = <B extends keyof SettingsInput["payments"]>(b: B, patch: Partial<SettingsInput["payments"][B]>) =>
+    setS((p) => ({ ...p, payments: { ...p.payments, [b]: { ...p.payments[b], ...patch } } }));
   const set = <K extends keyof SettingsInput>(k: K, v: SettingsInput[K]) => setS((p) => ({ ...p, [k]: v }));
 
   async function save(e: React.FormEvent) {
@@ -70,6 +75,48 @@ export function SettingsForm({ settings, telegramConfigured }: { settings: Setti
         <Field label="Email" value={s.email} onChange={(v) => set("email", v)} inputMode="email" type="email" />
         <Field label="Address" value={s.address} onChange={(v) => set("address", v)} />
         <Field label="Map location" value={s.mapQuery} onChange={(v) => set("mapQuery", v)} hint="An address or place name that Google Maps understands." />
+      </section>
+
+      <section className={`${card} space-y-4`}>
+        <h2 className="text-xl font-semibold">Payment details</h2>
+        <p className="text-sm text-base/70">
+          Shown to customers on their order page after they order, so only enter details meant for customers paying you. A block appears only when its switch is on and the account number / ID is filled in. You can change these any time; no code change is needed. You confirm each payment yourself and mark the order paid.
+        </p>
+
+        <fieldset className="space-y-3 rounded-xl border border-base/15 p-3">
+          <legend className="px-1 text-sm font-medium">Bank transfer</legend>
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-medium">Show bank details to customers</span>
+            <Switch checked={s.payments.bank.show} onChange={(v) => setPay("bank", { show: v })} label="Show bank details to customers" />
+          </div>
+          <Field label="Bank name" value={s.payments.bank.bankName} onChange={(v) => setPay("bank", { bankName: v })} />
+          <Field label="Account holder name" value={s.payments.bank.accountName} onChange={(v) => setPay("bank", { accountName: v })} />
+          <Field label="Account number" value={s.payments.bank.accountNumber} onChange={(v) => setPay("bank", { accountNumber: v })} inputMode="text" />
+          <Field label="Branch" value={s.payments.bank.branch} onChange={(v) => setPay("bank", { branch: v })} />
+          <QrField label="Bank / Fonepay QR" url={s.payments.bank.qrUrl} onChange={(v) => setPay("bank", { qrUrl: v })} slug="qr-bank" />
+        </fieldset>
+
+        <fieldset className="space-y-3 rounded-xl border border-base/15 p-3">
+          <legend className="px-1 text-sm font-medium">eSewa (pay to our eSewa ID)</legend>
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-medium">Show eSewa details to customers</span>
+            <Switch checked={s.payments.esewa.show} onChange={(v) => setPay("esewa", { show: v })} label="Show eSewa details to customers" />
+          </div>
+          <Field label="eSewa ID (mobile number)" value={s.payments.esewa.id} onChange={(v) => setPay("esewa", { id: v })} inputMode="tel" hint="Used while online eSewa checkout is not switched on." />
+          <Field label="eSewa account holder name" value={s.payments.esewa.name} onChange={(v) => setPay("esewa", { name: v })} />
+          <QrField label="eSewa QR" url={s.payments.esewa.qrUrl} onChange={(v) => setPay("esewa", { qrUrl: v })} slug="qr-esewa" />
+        </fieldset>
+
+        <fieldset className="space-y-3 rounded-xl border border-base/15 p-3">
+          <legend className="px-1 text-sm font-medium">Khalti (pay to our Khalti ID)</legend>
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-medium">Show Khalti details to customers</span>
+            <Switch checked={s.payments.khalti.show} onChange={(v) => setPay("khalti", { show: v })} label="Show Khalti details to customers" />
+          </div>
+          <Field label="Khalti ID (mobile number)" value={s.payments.khalti.id} onChange={(v) => setPay("khalti", { id: v })} inputMode="tel" />
+          <Field label="Khalti account holder name" value={s.payments.khalti.name} onChange={(v) => setPay("khalti", { name: v })} />
+          <QrField label="Khalti QR" url={s.payments.khalti.qrUrl} onChange={(v) => setPay("khalti", { qrUrl: v })} slug="qr-khalti" />
+        </fieldset>
       </section>
 
       <section className={`${card} space-y-4`}>

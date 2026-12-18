@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { nepalDateKey } from "@/lib/orderId";
 import { normalizeNepalPhone } from "@/lib/phone";
+import { isOwnUploadUrl } from "@/lib/uploadUrl";
 import { CATEGORIES, CHECKOUT_AREAS, ORDER_AREAS, PAYMENT_METHODS, PLANT_OPTION_KEYS } from "./types";
 
 const bilingual = z.object({ en: z.string(), ne: z.string() });
@@ -115,6 +116,28 @@ export const leadInputSchema = z.object({
   lang: z.enum(["en", "ne"]),
 });
 
+/** Plain text only: trimmed, length-capped, no markup characters or control characters. */
+const plain = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Keep this under ${max} characters`)
+    .refine((v) => !/[<>\u0000-\u001f\u007f]/.test(v), "Use plain text only (no < or >)");
+const qrUrl = z.string().trim().refine((v) => v === "" || isOwnUploadUrl(v), "Upload the QR image here; links to other sites are not allowed");
+
+export const manualPaymentsSchema = z.object({
+  bank: z.object({
+    show: z.boolean(),
+    bankName: plain(80),
+    accountName: plain(80),
+    accountNumber: plain(40),
+    branch: plain(80),
+    qrUrl,
+  }),
+  esewa: z.object({ show: z.boolean(), id: plain(40), name: plain(80), qrUrl }),
+  khalti: z.object({ show: z.boolean(), id: plain(40), name: plain(80), qrUrl }),
+});
+
 export const settingsSchema = z.object({
   whatsapp: z.string(),
   phone: z.string(),
@@ -126,6 +149,7 @@ export const settingsSchema = z.object({
   faq: z.array(z.object({ id: z.string(), q: bilingual, a: bilingual })),
   offer: z.object({ enabled: z.boolean(), text: bilingual }),
   testimonials: z.array(z.object({ id: z.string(), name: z.string(), text: bilingual })),
+  payments: manualPaymentsSchema,
 });
 
 // ---- Public API request bodies (server-validated; keys match client form fields) ----

@@ -5,6 +5,8 @@ import { t } from "@/i18n/t";
 import { getStore } from "@/data/store";
 import { isPermanentOrderId } from "@/lib/orderSession";
 import type { PaymentInfo, PaymentQuery } from "@/components/checkout/PaymentBanner";
+import { manualPayFor, type ManualPay } from "@/lib/paymentMode";
+import { isOnlineOrder } from "@/lib/paymentState";
 import { OrderThanks } from "@/components/checkout/OrderThanks";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/order/[id]">): Promise<Metadata> {
@@ -28,11 +30,17 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
   // Payment facts come from the stored order, never from the URL (the banner hint in ?payment= can be forged).
   let pay: PaymentInfo | undefined;
   let phone: string | undefined;
+  let manual: ManualPay | "fallback" | undefined;
+  let subtotal = 0;
   if (isPermanentOrderId(orderId)) {
     try {
       const store = getStore();
       const order = await store.getOrder(orderId);
-      if (order?.payment === "eSewa") {
+      if (order && order.payment !== "Cash on Delivery" && !isOnlineOrder(order)) {
+        // Bank transfer, or eSewa / Khalti saved without a gateway: pay by hand to the owner's own details.
+        manual = manualPayFor(order.payment, (await store.getSettings()).payments) ?? "fallback";
+        subtotal = order.subtotal;
+      } else if (order?.payment === "eSewa") {
         pay = {
           ...(order.paymentStatus ? { status: order.paymentStatus } : {}),
           ...(order.paymentStatus === "paid" && order.esewa?.refId ? { refId: order.esewa.refId } : {}),
@@ -55,7 +63,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
   }
   return (
     <div className="mx-auto max-w-[90rem] px-5 pt-10 pb-24 md:px-8 md:pt-16">
-      <OrderThanks lang={lang} id={orderId} payment={payment} pay={pay} phone={phone} />
+      <OrderThanks lang={lang} id={orderId} payment={payment} pay={pay} phone={phone} manual={manual} subtotal={subtotal} />
     </div>
   );
 }

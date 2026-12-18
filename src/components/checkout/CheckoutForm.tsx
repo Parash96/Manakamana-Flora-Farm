@@ -17,6 +17,7 @@ import { goToKhalti, isKhaltiPaymentUrl } from "@/lib/khaltiClient";
 import { orderMessage, tempOrderId, type DraftOrder } from "@/lib/orderMessage";
 import { waUrl } from "@/lib/whatsapp";
 import { waNumber } from "@/lib/waNumber";
+import type { PayMode } from "@/lib/paymentMode";
 import { WhatsAppGlyph, LeafPlaceholder } from "../icons";
 import { OrderSummary } from "./OrderSummary";
 
@@ -31,6 +32,19 @@ const PAY_KEY: Record<(typeof PAYMENT_METHODS)[number], DictKey> = {
   Khalti: "pay.khalti",
   "Bank Transfer": "pay.bank",
 };
+
+/** Server-derived (booleans only, never keys): how each method works today. Defaults keep eSewa online. */
+export type PayModes = Record<(typeof PAYMENT_METHODS)[number], PayMode>;
+const DEFAULT_MODES: PayModes = { "Cash on Delivery": "cod", eSewa: "online", Khalti: "whatsapp", "Bank Transfer": "whatsapp" };
+
+function optionLabel(m: (typeof PAYMENT_METHODS)[number], mode: PayMode, lang: Lang): string {
+  if (m === "eSewa" && mode === "online") return t("pay.opt.esewaOnline", lang);
+  if (m === "eSewa" && mode === "manual") return t("pay.opt.esewaManual", lang);
+  if (m === "Khalti" && mode === "online") return t("pay.opt.khaltiOnline", lang);
+  if (m === "Khalti" && mode === "manual") return t("pay.opt.khaltiManual", lang);
+  if (m === "Bank Transfer" && mode === "manual") return t("pay.opt.bankManual", lang);
+  return t(PAY_KEY[m], lang);
+}
 
 const initial: Values = {
   name: "",
@@ -86,7 +100,7 @@ function FieldBox({ id, label, hint, error, children }: { id: string; label: str
   );
 }
 
-export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: string; phone: string }) {
+export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: { lang: Lang; whatsapp: string; phone: string; modes?: PayModes }) {
   const router = useRouter();
   const { lines, ready, catalog, subtotal, replaceLines, clear } = useCart();
   const [values, setValues] = useState<Values>(initial);
@@ -186,8 +200,8 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
 
     // Desktop: reserve the WhatsApp tab now, while we are still inside the click (popup blockers).
     const mobile = isMobileDevice();
-    // eSewa orders leave this tab for eSewa, so no WhatsApp window is opened for them.
-    const win: ReservedWindow | null = mobile || v.data.payment === "eSewa" ? null : reserveWindow();
+    // Online eSewa orders leave this tab for eSewa, so no WhatsApp window is opened for them.
+    const win: ReservedWindow | null = mobile || (v.data.payment === "eSewa" && modes.eSewa === "online") ? null : reserveWindow();
     const snapshot = lines;
     const fail = (p: Problem) => {
       win?.close();
@@ -222,7 +236,8 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
 
     if (res.status === 201 && typeof body.id === "string" && body.id) {
       const wa = typeof body.waUrl === "string" && body.waUrl.startsWith("https://wa.me/") ? body.waUrl : null;
-      if (v.data.payment === "eSewa") {
+      // eSewa without a gateway (manual) is a normal order below: the order page shows our eSewa ID / QR.
+      if (v.data.payment === "eSewa" && (body.esewa || body.esewaUnavailable)) {
         saveHandoff(body.id, { waUrl: wa, auto: false });
         if (body.esewa) {
           const action = (body.esewa as { action?: unknown }).action;
@@ -383,7 +398,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
           <select {...bind("payment")}>
             {PAYMENT_METHODS.map((m) => (
               <option key={m} value={m} className="bg-base text-cream">
-                {t(PAY_KEY[m], lang)}
+                {optionLabel(m, modes[m], lang)}
               </option>
             ))}
           </select>

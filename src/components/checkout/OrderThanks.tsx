@@ -7,6 +7,8 @@ import { localePath } from "@/i18n/paths";
 import { openUrl } from "@/lib/openUrl";
 import { consumeAuto, isPermanentOrderId, loadHandoff } from "@/lib/orderSession";
 import { WhatsAppGlyph } from "../icons";
+import type { ManualPay } from "@/lib/paymentMode";
+import { ManualPayCard } from "./ManualPayCard";
 import { PaymentBanner, type PaymentInfo, type PaymentQuery } from "./PaymentBanner";
 
 /**
@@ -19,6 +21,8 @@ export function OrderThanks({
   payment = null,
   pay,
   phone,
+  manual,
+  subtotal = 0,
 }: {
   lang: Lang;
   id: string;
@@ -27,6 +31,9 @@ export function OrderThanks({
   /** Payment facts read from the stored order on the server; undefined for non-eSewa orders. */
   pay?: PaymentInfo;
   phone?: string;
+  /** Manual-payment order (bank transfer, or eSewa / Khalti without a gateway): the details to pay to, or "fallback" when the owner has none to show. */
+  manual?: ManualPay | "fallback";
+  subtotal?: number;
 }) {
   const known = isPermanentOrderId(id);
   const [wa, setWa] = useState<string | null>(null);
@@ -70,6 +77,12 @@ export function OrderThanks({
         <p className="mt-1 font-heading text-3xl tracking-wide break-all tabular-nums">{id}</p>
         <p className="mt-2 text-sm text-cream/60">{t("order.keepId", lang)}</p>
       </div>
+      {manual && manual !== "fallback" ? <ManualPayCard lang={lang} id={id} subtotal={subtotal} pay={manual} /> : null}
+      {manual === "fallback" ? (
+        <p role="status" className="mt-6 rounded-[1.5rem] border border-cream/25 bg-cream/[0.05] p-5 text-cream/90 md:p-6" data-testid="manual-pay-fallback">
+          {t("pay.manual.fallback", lang)}
+        </p>
+      ) : null}
       {pay ? <PaymentBanner lang={lang} id={id} query={payment} info={pay} wa={wa} phone={phone} /> : null}
       {wa && !bannerHasContact ? (
         <div className="mt-6">

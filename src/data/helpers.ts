@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { AdminCredentials, EsewaPayment, KhaltiPayment, Order, PaymentStatus, Product, ProductFilter, Settings } from "./types";
 import { MAP_QUERY_FALLBACK, siteFallback } from "../config/site.ts";
 import { plantInStock } from "./stock.ts";
+import { defaultManualPayments } from "../lib/paymentMode.ts";
 
 export function defaultSettings(): Settings {
   return {
@@ -19,6 +20,7 @@ export function defaultSettings(): Settings {
     faq: [],
     offer: { enabled: false, text: { en: "", ne: "" } },
     testimonials: [],
+    payments: defaultManualPayments(),
   };
 }
 

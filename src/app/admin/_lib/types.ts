@@ -1,4 +1,4 @@
-import type { Category, ProductImage, Subcategory } from "@/data/types";
+import type { Category, ManualPayments, ProductImage, Subcategory } from "@/data/types";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -36,4 +36,5 @@ export interface SettingsInput {
   faq: FaqInput[];
   offer: { enabled: boolean; text: { en: string; ne: string } };
   testimonials: TestimonialInput[];
+  payments: ManualPayments;
 }

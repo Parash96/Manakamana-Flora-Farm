@@ -204,7 +204,7 @@ describe("saveSettings", () => {
     const s = await ctx.store.getSettings();
     return {
       whatsapp: "", phone: s.phone, email: "", address: s.address, mapQuery: s.mapQuery,
-      hours: s.hours, social: s.social, faq: [], offer: s.offer, testimonials: [],
+      hours: s.hours, social: s.social, faq: [], offer: s.offer, testimonials: [], payments: s.payments,
     };
   };
   it("normalises the WhatsApp number", async () => {
@@ -212,6 +212,16 @@ describe("saveSettings", () => {
     expect(await actions.saveSettings({ ...(await base()), whatsapp: "98-0106-9699" })).toEqual({ ok: true });
     expect((await ctx.store.getSettings()).whatsapp).toBe("9779801069699");
     expect(reval).toHaveBeenCalledWith("/[lang]", "layout");
+  });
+  it("saves payment details and rejects a QR link to another site", async () => {
+    await signIn();
+    const pay = { show: true, bankName: "Nabil", accountName: "PH", accountNumber: "0123", branch: "", qrUrl: "/uploads/qr-1-960.webp" };
+    const b = await base();
+    expect(await actions.saveSettings({ ...b, payments: { ...b.payments, bank: pay } })).toEqual({ ok: true });
+    expect((await ctx.store.getSettings()).payments.bank).toMatchObject({ show: true, accountNumber: "0123" });
+    const r = await actions.saveSettings({ ...b, payments: { ...b.payments, bank: { ...pay, qrUrl: "https://evil.example/q.png" } } });
+    expect(r.ok).toBe(false);
+    expect((await ctx.store.getSettings()).payments.bank.qrUrl).toBe("/uploads/qr-1-960.webp");
   });
   it("rejects an invalid number and keeps the old settings", async () => {
     await signIn();

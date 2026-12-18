@@ -63,9 +63,10 @@ export async function POST(req: Request): Promise<Response> {
     };
   });
 
-  const isEsewa = customer.payment === "eSewa";
-  const esewaCfg = isEsewa ? getEsewaConfig() : null;
-  // Khalti is online only when configured; otherwise it stays the old "arranged over WhatsApp" option (no payment state).
+  // eSewa and Khalti are online only when their gateway is configured. Otherwise the order is saved as a normal
+  // manual-payment order (no gateway data, no payment status): the customer pays to the owner's own ID / QR and
+  // the owner marks it paid (see lib/paymentMode.ts).
+  const esewaCfg = customer.payment === "eSewa" ? getEsewaConfig() : null;
   const khaltiCfg = customer.payment === "Khalti" ? getKhaltiConfig() : null;
   if (khaltiCfg && toPaisa(priced.subtotal) < KHALTI_MIN_PAISA) return json({ errors: { payment: "khalti-min" } }, 422);
 
@@ -85,8 +86,8 @@ export async function POST(req: Request): Promise<Response> {
       status: "new",
       telegramSent: false,
       lang,
-      // eSewa orders start unpaid; with eSewa unconfigured the order is still saved (we contact the customer).
-      ...(isEsewa || khaltiCfg ? { paymentStatus: "pending" as const } : {}),
+      // Online orders start unpaid; manual ones carry no payment state.
+      ...(esewaCfg || khaltiCfg ? { paymentStatus: "pending" as const } : {}),
     },
     now,
   );
@@ -118,7 +119,7 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   let esewa: EsewaForm | undefined;
-  if (isEsewa && esewaCfg) {
+  if (esewaCfg) {
     try {
       esewa = await startAttempt(order, esewaCfg, siteBase(req));
     } catch {
@@ -140,7 +141,8 @@ export async function POST(req: Request): Promise<Response> {
       message,
       waUrl: wa,
       ...(esewa ? { esewa } : {}),
-      ...(isEsewa && !esewa ? { esewaUnavailable: true } : {}),
+      // Configured but could not be started (not the same as unconfigured, which is a manual order).
+      ...(esewaCfg && !esewa ? { esewaUnavailable: true } : {}),
       ...(khaltiUrl ? { khalti: { paymentUrl: khaltiUrl } } : {}),
       ...(khaltiCfg && !khaltiUrl ? { khaltiUnavailable: true } : {}),
     },

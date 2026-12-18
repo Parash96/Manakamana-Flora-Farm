@@ -5,6 +5,7 @@ import { useState } from "react";
 import { t, type Lang } from "@/i18n/t";
 import { localePath } from "@/i18n/paths";
 import { submitToEsewa } from "@/lib/esewaClient";
+import { goToKhalti } from "@/lib/khaltiClient";
 import { WhatsAppGlyph } from "../icons";
 
 export type PaymentQuery = "success" | "failed" | "pending" | "unavailable";
@@ -14,6 +15,8 @@ export interface PaymentInfo {
   status?: "pending" | "paid" | "failed";
   refId?: string;
   env?: "test" | "live";
+  /** Which online method the order uses; eSewa when absent. */
+  method?: "eSewa" | "Khalti";
 }
 
 const box = "mt-6 rounded-[1.5rem] border p-5 md:p-6";
@@ -38,18 +41,19 @@ export function PaymentBanner({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"retry" | "wait" | "limit" | null>(null);
+  const khalti = info.method === "Khalti";
 
   async function retry() {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/payments/esewa/start", {
+      const res = await fetch(khalti ? "/api/payments/khalti/start" : "/api/payments/esewa/start", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ orderId: id }),
       });
-      const body = (await res.json()) as { paid?: boolean; pending?: boolean; action?: unknown; fields?: unknown };
+      const body = (await res.json()) as { paid?: boolean; pending?: boolean; action?: unknown; fields?: unknown; paymentUrl?: unknown };
       if (res.status === 409) {
         setError("limit");
         setBusy(false);
@@ -66,7 +70,8 @@ export function PaymentBanner({
         setBusy(false);
         return;
       }
-      if (res.ok && submitToEsewa({ action: body.action, fields: body.fields })) return; // leaving for eSewa
+      if (res.ok && khalti && goToKhalti(body.paymentUrl)) return; // leaving for Khalti
+      if (res.ok && !khalti && submitToEsewa({ action: body.action, fields: body.fields })) return; // leaving for eSewa
     } catch {
       /* fall through to the error message */
     }
@@ -99,10 +104,10 @@ export function PaymentBanner({
     return (
       <div role="status" className={`${box} border-leaf/50 bg-leaf/10`} data-testid="pay-banner-paid">
         <p className="font-heading text-xl text-leaf">
-          {t("pay.paidTitle", lang)}
+          {t(khalti ? "pay.paidTitleKhalti" : "pay.paidTitle", lang)}
           {info.env === "test" ? " (TEST)" : ""}
         </p>
-        {info.refId ? <p className="mt-1.5 text-cream/85">{t("pay.paidRef", lang, { ref: info.refId })}</p> : null}
+        {info.refId ? <p className="mt-1.5 text-cream/85">{t(khalti ? "pay.paidRefKhalti" : "pay.paidRef", lang, { ref: info.refId })}</p> : null}
       </div>
     );
   }
@@ -110,10 +115,10 @@ export function PaymentBanner({
   if (query === "failed") {
     return (
       <div role="alert" className={`${box} border-terracotta/60 bg-terracotta/10`} data-testid="pay-banner-failed">
-        <p className="font-heading text-xl">{t("pay.failedTitle", lang)}</p>
+        <p className="font-heading text-xl">{t(khalti ? "pay.failedTitleKhalti" : "pay.failedTitle", lang)}</p>
         <p className="mt-1.5 text-cream/90">{t("pay.failedBody", lang)}</p>
         <button type="button" onClick={retry} disabled={busy} className={btn}>
-          {busy ? t("checkout.redirectingEsewa", lang) : t("pay.retry", lang)}
+          {busy ? t(khalti ? "checkout.redirectingKhalti" : "checkout.redirectingEsewa", lang) : t(khalti ? "pay.retryKhalti" : "pay.retry", lang)}
         </button>
         {error ? (
           <p role="alert" className="mt-2 text-sm text-terracotta">
@@ -139,7 +144,7 @@ export function PaymentBanner({
   if (query === "unavailable") {
     return (
       <div role="status" className={`${box} border-terracotta/60 bg-terracotta/10`} data-testid="pay-banner-unavailable">
-        <p className="font-heading text-xl">{t("pay.unavailableTitle", lang)}</p>
+        <p className="font-heading text-xl">{t(khalti ? "pay.unavailableTitleKhalti" : "pay.unavailableTitle", lang)}</p>
         <p className="mt-1.5 text-cream/90">{t("pay.unavailableBody", lang)}</p>
         {contact}
       </div>

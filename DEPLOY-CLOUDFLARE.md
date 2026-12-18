@@ -54,6 +54,22 @@ Customers who pick eSewa at checkout are sent to eSewa's page to log in and pay,
 - Every payment is confirmed server-side with eSewa's status API before an order is marked paid; the redirect alone is never trusted.
 - Delivery is not charged online: only the plants subtotal is paid through eSewa.
 
+## Khalti payments
+
+Customers who pick Khalti at checkout are sent to Khalti's page to pay, then return to their order page. Khalti has no public test key, so this stays **off until you add your own key**: with no key (or in production with `KHALTI_ENV` unset), Khalti keeps working as before, "arranged with you over WhatsApp", and nothing breaks.
+
+- **Sandbox keys:** sign up at <https://test-admin.khalti.com>, open the keys page and copy the secret key shown there (test wallet logins and OTP are listed in Khalti's docs: <https://docs.khalti.com/khalti-epayment/>).
+  ```bash
+  npx wrangler secret put KHALTI_SECRET_KEY
+  ```
+  and set `"KHALTI_ENV": "test"` in `wrangler.jsonc` → `vars`. Paid orders show a **TEST** badge in the admin. For `cf:preview` put both values in `.dev.vars`.
+- **Live keys:** register as a merchant at <https://admin.khalti.com>, copy the live secret key from *Keys*, `wrangler secret put KHALTI_SECRET_KEY` with it, and set `"KHALTI_ENV": "live"`. Khalti checks that `website_url` matches the site registered on your merchant account, so `SITE_URL` must be exactly that address.
+- **Production is fail-closed:** `KHALTI_ENV` must be set explicitly, `SITE_URL` must be a real URL (Khalti's return and website URLs are built from it, never from the visitor's address), and the key must be present. Otherwise Khalti is not started and the order is saved for you to arrange.
+- Every payment is confirmed server-side with Khalti's lookup API (status `Completed`, amount and order matching what we initiated) before an order is marked paid; the redirect back is never trusted.
+- Khalti needs at least **Rs 10**: a smaller order is refused at checkout with a message. Only the plants subtotal is paid online; delivery is not charged.
+- If Khalti later reports a **refund** on a paid order, the order stays marked paid but the admin shows a "Refunded on Khalti" note and you get a Telegram alert: check your Khalti dashboard before delivering.
+- A payment link lasts about an hour. If a customer abandons it without cancelling, a retry waits until Khalti reports that attempt as expired or cancelled (the page tells them to wait or contact you), so nobody is charged twice.
+
 ## What differs from Vercel
 
 - **Photo uploads:** Workers cannot run `sharp`, so the admin's browser makes the 480/960/1600 px

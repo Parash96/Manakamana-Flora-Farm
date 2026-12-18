@@ -22,6 +22,7 @@ export function noticeText(n: RepriceNotice, catalog: Map<string, CatalogEntry>,
   const option = p?.options.find((o) => o.key === n.optionKey)?.label[lang] ?? n.optionKey;
   if (n.kind === "price") return t("cart.noticePrice", lang, { name });
   if (n.kind === "out-of-stock" && p) return t("cart.noticeOut", lang, { name, option });
+  if (n.kind === "low-stock" && p) return t("cart.noticeLow", lang, { name, option, n: formatNumber(n.available ?? 0, lang) });
   return t("cart.noticeRemoved", lang);
 }
 

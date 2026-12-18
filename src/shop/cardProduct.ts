@@ -1,3 +1,4 @@
+import { plantInStock } from "@/data/stock";
 import type { Product } from "@/data/types";
 import images from "@/data/seed/images.json";
 
@@ -32,7 +33,7 @@ export function toCardProduct(p: Product): CardProduct {
     category: p.category,
     images: image ? [image] : [],
     options: p.options,
-    inStock: p.inStock,
+    inStock: plantInStock(p),
     ...(blur ? { blur } : {}),
   };
 }

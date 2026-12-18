@@ -27,6 +27,7 @@ export const productSchema = z
     images: z.array(z.object({ url: z.string(), alt: z.string(), credit: z.string().optional() })),
     options: z.array(productOptionSchema).min(1),
     inStock: z.boolean(),
+    stockQty: z.number().int().min(0).nullable().optional(),
     featured: z.boolean(),
     plantOfTheMonth: z.boolean(),
     sortOrder: z.number(),
@@ -77,6 +78,8 @@ export const orderInputSchema = z.object({
   telegramSent: z.boolean(),
   lang: z.enum(["en", "ne"]),
   paymentStatus: z.enum(["pending", "paid", "failed"]).optional(),
+  seenAt: z.string().optional(),
+  stockReturned: z.boolean().optional(),
   esewa: z
     .object({
       env: z.enum(["test", "live"]),

@@ -1,3 +1,4 @@
+import { plantInStock } from "@/data/stock";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -96,7 +97,7 @@ export default async function PlantPage({ params }: PageProps<"/[lang]/plants/[s
               {product.scientificName ? <p className="mt-1 text-cream/60 italic">{product.scientificName}</p> : null}
             </header>
 
-            <ProductBuy product={product} lang={lang} />
+            <ProductBuy product={{ ...product, inStock: plantInStock(product) }} lang={lang} />
 
             {product.description ? (
               <section aria-labelledby="about-title">

@@ -2,9 +2,9 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { applyPayment, applyStock, defaultSettings, matchesFilter, sortProducts } from "./helpers";
+import { applyPayment, applyStock, applyStockDelta, defaultSettings, matchesFilter, sortProducts } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
-import type { Lead, Order, Product, Settings } from "./types";
+import type { Lead, Order, OrderRange, Product, Settings } from "./types";
 
 export class LocalStore implements DataStore {
   private dir: string;
@@ -96,9 +96,13 @@ export class LocalStore implements DataStore {
     });
   }
 
-  listOrders() {
+  listOrders(range?: OrderRange) {
+    const from = range?.from?.toISOString();
+    const to = range?.to?.toISOString();
     return this.run(async () =>
-      (await this.read<Order[]>("orders.json", [])).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)),
+      (await this.read<Order[]>("orders.json", []))
+        .filter((o) => (!from || o.createdAt >= from) && (!to || o.createdAt < to))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)),
     );
   }
 
@@ -123,6 +127,49 @@ export class LocalStore implements DataStore {
       if (!o) return;
       o.status = status;
       await this.write("orders.json", orders);
+    });
+  }
+
+  adjustStock(id: string, delta: number) {
+    return this.run(async () => {
+      const list = await this.read<Product[]>("products.json", []);
+      const i = list.findIndex((p) => p.id === id);
+      if (i < 0) return null;
+      const next = applyStockDelta(list[i], delta);
+      if (next === list[i]) return list[i];
+      list[i] = next;
+      await this.write("products.json", list);
+      return next;
+    });
+  }
+
+  bulkUpdateProducts(products: Product[]) {
+    return this.run(async () => {
+      if (products.length === 0) return;
+      const list = await this.read<Product[]>("products.json", []);
+      const byId = new Map(products.map((p) => [p.id, p]));
+      await this.write("products.json", list.map((p) => byId.get(p.id) ?? p));
+    });
+  }
+
+  markOrderSeen(id: string, at: Date) {
+    return this.run(async () => {
+      const orders = await this.read<Order[]>("orders.json", []);
+      const o = orders.find((x) => x.id === id);
+      if (!o || o.seenAt) return;
+      o.seenAt = at.toISOString();
+      await this.write("orders.json", orders);
+    });
+  }
+
+  claimStockReturn(id: string) {
+    return this.run(async () => {
+      const orders = await this.read<Order[]>("orders.json", []);
+      const o = orders.find((x) => x.id === id);
+      if (!o || o.stockReturned) return false;
+      o.stockReturned = true;
+      await this.write("orders.json", orders);
+      return true;
     });
   }
 

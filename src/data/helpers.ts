@@ -1,5 +1,6 @@
 import type { EsewaPayment, Order, PaymentStatus, Product, ProductFilter, Settings } from "./types";
 import { siteFallback } from "../config/site.ts";
+import { plantInStock } from "./stock.ts";
 
 export function defaultSettings(): Settings {
   return {
@@ -24,7 +25,7 @@ export function matchesFilter(p: Product, f: ProductFilter = {}): boolean {
   if (f.category && p.category !== f.category) return false;
   if (f.subcategory && p.subcategory !== f.subcategory) return false;
   if (f.featured !== undefined && p.featured !== f.featured) return false;
-  if (f.inStock !== undefined && p.inStock !== f.inStock) return false;
+  if (f.inStock !== undefined && plantInStock(p) !== f.inStock) return false;
   if (f.q) {
     const q = f.q.toLowerCase();
     const hay = `${p.name} ${p.localName} ${p.scientificName}`.toLowerCase();
@@ -70,4 +71,12 @@ export function applyPayment(
     next.esewa = merged as EsewaPayment;
   }
   return next;
+}
+
+/** New product with a tracked stock count moved by `delta` (never below 0); the same object when nothing changes. */
+export function applyStockDelta(p: Product, delta: number): Product {
+  if (p.stockQty == null) return p;
+  const stockQty = Math.max(0, p.stockQty + Math.trunc(delta));
+  if (stockQty === p.stockQty) return p;
+  return { ...p, stockQty, updatedAt: new Date().toISOString() };
 }

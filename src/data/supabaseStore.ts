@@ -2,9 +2,9 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { applyPayment, applyStock, defaultSettings, matchesFilter, sortProducts } from "./helpers";
+import { applyPayment, applyStock, applyStockDelta, defaultSettings, matchesFilter, sortProducts } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
-import type { Lead, Order, Product, Settings } from "./types";
+import type { Lead, Order, OrderRange, Product, Settings } from "./types";
 
 type Row<T> = { data: T };
 
@@ -64,8 +64,11 @@ export class SupabaseStore implements DataStore {
     return order;
   }
 
-  async listOrders() {
-    const { data, error } = await this.db.from("orders").select("data").order("created_at", { ascending: false });
+  async listOrders(range?: OrderRange) {
+    let q = this.db.from("orders").select("data");
+    if (range?.from) q = q.gte("created_at", range.from.toISOString());
+    if (range?.to) q = q.lt("created_at", range.to.toISOString());
+    const { data, error } = await q.order("created_at", { ascending: false });
     fail("listOrders", error);
     return ((data ?? []) as Row<Order>[]).map((r) => r.data);
   }
@@ -74,13 +77,15 @@ export class SupabaseStore implements DataStore {
    * Read-compute-write with a compare-and-set on the payment fields, retried: a concurrent payment write
    * (or an admin status write) can never be overwritten with a stale copy.
    */
-  private async updateOrder(id: string, compute: (cur: Order) => Order) {
+  private async updateOrder(id: string, compute: (cur: Order) => Order, opts: { stockNotReturned?: boolean } = {}) {
     for (let i = 0; i < 3; i++) {
       const cur = await this.getOrder(id);
       if (!cur) return;
       let q = this.db.from("orders").update({ data: compute(cur) }).eq("id", id);
       if (cur.esewa) q = q.eq("data->esewa->>attempts", String(cur.esewa.attempts));
       if (cur.paymentStatus) q = q.eq("data->>paymentStatus", cur.paymentStatus);
+      // The stock-return claim only wins while nobody else has claimed it.
+      if (opts.stockNotReturned && !cur.stockReturned) q = q.is("data->>stockReturned", null);
       const { data, error } = await q.select("id");
       fail("orders update", error);
       if ((data ?? []).length > 0) return;
@@ -106,6 +111,52 @@ export class SupabaseStore implements DataStore {
 
   async setPayment(id: string, patch: Parameters<DataStore["setPayment"]>[1]) {
     await this.updateOrder(id, (cur) => applyPayment(cur, patch));
+  }
+
+  async adjustStock(id: string, delta: number) {
+    for (let i = 0; i < 5; i++) {
+      const cur = await this.getProductById(id);
+      if (!cur) return null;
+      const next = applyStockDelta(cur, delta);
+      if (next === cur) return cur;
+      // Compare-and-set on the count we read: a concurrent order's decrement makes this match nothing, and we retry.
+      const { data, error } = await this.db
+        .from("products")
+        .update({ data: next })
+        .eq("id", id)
+        .eq("data->>stockQty", String(cur.stockQty))
+        .select("id");
+      fail("adjustStock", error);
+      if ((data ?? []).length > 0) return next;
+    }
+    throw new Error("supabase adjustStock: row kept changing, gave up");
+  }
+
+  async bulkUpdateProducts(products: Product[]) {
+    if (products.length === 0) return;
+    const { error } = await this.db
+      .from("products")
+      .upsert(products.map((p) => ({ id: p.id, slug: p.slug, category: p.category, sort_order: p.sortOrder, data: p })));
+    fail("bulkUpdateProducts", error);
+  }
+
+  async markOrderSeen(id: string, at: Date) {
+    const cur = await this.getOrder(id);
+    if (!cur || cur.seenAt) return;
+    await this.updateOrder(id, (o) => (o.seenAt ? o : { ...o, seenAt: at.toISOString() }));
+  }
+
+  async claimStockReturn(id: string) {
+    let claimed = false;
+    await this.updateOrder(
+      id,
+      (o) => {
+        claimed = !o.stockReturned;
+        return claimed ? { ...o, stockReturned: true } : o;
+      },
+      { stockNotReturned: true },
+    );
+    return claimed;
   }
 
   setOrderStatus(id: string, status: Order["status"]) {

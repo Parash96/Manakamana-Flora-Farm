@@ -1,3 +1,4 @@
+import { plantInStock } from "@/data/stock";
 import type { Category, Product, Subcategory } from "@/data/types";
 import { buildSearchIndex, suggest } from "@/search/index";
 
@@ -13,16 +14,16 @@ export interface ShopQuery {
 }
 
 /** Options a customer can actually buy right now (none when the whole plant is off). */
-function buyable(p: Pick<Product, "inStock" | "options">) {
-  return p.inStock ? p.options.filter((o) => o.inStock) : [];
+function buyable(p: Pick<Product, "inStock" | "options"> & { stockQty?: number | null }) {
+  return plantInStock(p) ? p.options.filter((o) => o.inStock) : [];
 }
 
-export function isAvailable(p: Pick<Product, "inStock" | "options">): boolean {
+export function isAvailable(p: Pick<Product, "inStock" | "options"> & { stockQty?: number | null }): boolean {
   return buyable(p).length > 0;
 }
 
 /** Lowest price among in-stock options, or null when nothing can be bought. */
-export function lowestInStockPrice(p: Pick<Product, "inStock" | "options">): number | null {
+export function lowestInStockPrice(p: Pick<Product, "inStock" | "options"> & { stockQty?: number | null }): number | null {
   const o = buyable(p);
   return o.length ? Math.min(...o.map((x) => x.price)) : null;
 }

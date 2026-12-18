@@ -57,7 +57,11 @@ export interface Product {
   updatedAt: string;
 }
 
-export const ORDER_AREAS = ["Kathmandu", "Lalitpur", "Bhaktapur", "Other"] as const;
+/** Areas the checkout offers today. */
+export const CHECKOUT_AREAS = ["Pokhara", "Kaski", "Other"] as const;
+/** Valid on orders placed before the move to Pokhara; kept so they still load and render. */
+export const LEGACY_ORDER_AREAS = ["Kathmandu", "Lalitpur", "Bhaktapur"] as const;
+export const ORDER_AREAS = [...CHECKOUT_AREAS, ...LEGACY_ORDER_AREAS] as const;
 export type OrderArea = (typeof ORDER_AREAS)[number];
 export const PAYMENT_METHODS = ["Cash on Delivery", "eSewa", "Khalti", "Bank Transfer"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];

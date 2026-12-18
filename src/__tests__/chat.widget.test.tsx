@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const GREETING = "Namaste 🙏 Welcome to Manakamana Flora Farm! 🌿 How can we help you today?";
+const GREETING = "Namaste 🙏 Welcome to Plant House Manakamana Nursery! 🌿 How can we help you today?";
 
 async function openPanel(over: Parameters<typeof mount>[0] = {}) {
   const user = userEvent.setup();

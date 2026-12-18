@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import type { AdminCredentials, EsewaPayment, Order, PaymentStatus, Product, ProductFilter, Settings } from "./types";
-import { siteFallback } from "../config/site.ts";
+import { MAP_QUERY_FALLBACK, siteFallback } from "../config/site.ts";
 import { plantInStock } from "./stock.ts";
 
 export function defaultSettings(): Settings {
@@ -9,7 +9,7 @@ export function defaultSettings(): Settings {
     phone: siteFallback.phone,
     email: siteFallback.email,
     address: siteFallback.location,
-    mapQuery: siteFallback.mapUrl || siteFallback.location,
+    mapQuery: siteFallback.mapUrl || MAP_QUERY_FALLBACK,
     hours: { en: siteFallback.hours, ne: siteFallback.hours },
     social: {
       facebook: siteFallback.facebook,

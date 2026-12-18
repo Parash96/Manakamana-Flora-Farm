@@ -44,7 +44,7 @@ const POINTS = [
   { icon: DeliveryIcon, title: "home.why3Title", body: "home.why3Body" },
 ] as const;
 
-/** Why Manakamana Flora Farm: exactly the three points from the brief, no invented figures. */
+/** Why Plant House Manakamana Nursery: exactly the three points from the brief, no invented figures. */
 export function WhyUs({ lang }: { lang: Lang }) {
   return (
     <section aria-labelledby="why-title" className="mx-auto max-w-[90rem] px-5 py-24 md:px-8 md:py-32">

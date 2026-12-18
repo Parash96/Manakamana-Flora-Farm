@@ -1,4 +1,4 @@
-import { siteFallback } from "@/config/site";
+import { MAP_QUERY_FALLBACK, siteFallback } from "@/config/site";
 import type { Settings } from "@/data/types";
 import { t, type Lang } from "@/i18n/t";
 import { waNumber } from "@/lib/waNumber";
@@ -8,7 +8,6 @@ import { ClockIcon, MailIcon, PhoneIcon, PinIcon, WhatsAppGlyph } from "@/compon
 import { LazyMap } from "./LazyMap";
 import { mapSearchUrl } from "./mapUrls";
 
-const MAP_FALLBACK = "Hattigauda, Kathmandu";
 const link = "inline-flex min-h-11 items-center text-lg text-cream transition-colors hover:text-leaf";
 const btn =
   "inline-flex min-h-13 items-center justify-center gap-2 rounded-full px-6 text-[1.02rem] font-semibold transition-[transform,background-color,border-color,color] duration-200 active:scale-[0.97]";
@@ -25,7 +24,7 @@ export function VisitUs({ settings, lang }: { settings: Settings; lang: Lang }) 
   const tel = phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : "";
   const wa = settings.whatsapp.trim() ? waNumber(settings.whatsapp) : "";
   const email = settings.email.trim();
-  const query = settings.mapQuery.trim() || MAP_FALLBACK;
+  const query = settings.mapQuery.trim() || MAP_QUERY_FALLBACK;
   const directions = mapSearchUrl(query);
 
   const rows = [

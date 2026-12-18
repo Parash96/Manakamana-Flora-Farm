@@ -140,7 +140,7 @@ describe("footer", () => {
     const { unmount } = render(<Footer lang="en" settings={s} />);
     expect(screen.queryByText(/@/)).toBeNull();
     expect(screen.queryByRole("link", { name: /facebook|instagram|tiktok/i })).toBeNull();
-    expect(screen.getByText("© 2026 Manakamana Flora Farm, Hattigauda, Kathmandu")).toBeInTheDocument();
+    expect(screen.getByText("© 2026 Plant House Manakamana Nursery, Chauthe, Pokhara")).toBeInTheDocument();
     unmount();
     render(
       <Footer

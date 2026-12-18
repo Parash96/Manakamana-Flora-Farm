@@ -3,7 +3,7 @@ import "@/styles/globals.css";
 import { LogoMark } from "@/components/Logo";
 
 export const metadata: Metadata = {
-  title: "Page not found | Manakamana Flora Farm",
+  title: "Page not found | Plant House Manakamana Nursery",
   robots: { index: false },
 };
 

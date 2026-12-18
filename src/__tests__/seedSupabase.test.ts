@@ -27,7 +27,7 @@ describe("seedSupabase", () => {
     expect(rows[0]).toMatchObject({ id: expected[0].id, slug: expected[0].slug, data: { id: expected[0].id } });
     expect(products.opts).toEqual({ onConflict: "id", ignoreDuplicates: true });
     const settings = calls.find((c) => c.table === "settings")!;
-    expect(settings.rows).toMatchObject({ id: 1, data: { address: expect.stringContaining("Hattigauda") } });
+    expect(settings.rows).toMatchObject({ id: 1, data: { address: expect.stringContaining("Chauthe") } });
     expect(settings.opts?.ignoreDuplicates).toBe(true);
   });
 

@@ -10,8 +10,8 @@ export const DEFAULT_FAQ: FaqEntry[] = [
     id: "delivery",
     q: { en: "Do you deliver?", ne: "के तपाईंहरू डेलिभरी गर्नुहुन्छ?" },
     a: {
-      en: "Yes, we deliver across the Kathmandu valley. Delivery charges apply according to distance — we'll confirm.",
-      ne: "हो, हामी काठमाडौं उपत्यकाभर डेलिभरी गर्छौं। दूरीअनुसार डेलिभरी शुल्क लाग्छ — हामी पुष्टि गर्नेछौं।",
+      en: "Yes, we deliver across Pokhara and nearby areas. Delivery charges apply according to distance — we'll confirm.",
+      ne: "हो, हामी पोखरा र वरपरका क्षेत्रभर डेलिभरी गर्छौं। दूरीअनुसार डेलिभरी शुल्क लाग्छ — हामी पुष्टि गर्नेछौं।",
     },
   },
   {
@@ -23,8 +23,8 @@ export const DEFAULT_FAQ: FaqEntry[] = [
     id: "location",
     q: { en: "Where is the nursery?", ne: "नर्सरी कहाँ छ?" },
     a: {
-      en: "Our nursery is in Hattigauda, Kathmandu. You're welcome to visit.",
-      ne: "हाम्रो नर्सरी हात्तीगौंडा, काठमाडौंमा छ। तपाईंलाई भेट्न स्वागत छ।",
+      en: "Our nursery is in Chauthe, Pokhara. You're welcome to visit.",
+      ne: "हाम्रो नर्सरी चौथे, पोखरामा छ। तपाईंलाई भेट्न स्वागत छ।",
     },
   },
   {
@@ -49,7 +49,7 @@ export const DEFAULT_FAQ: FaqEntry[] = [
 export const FAQ_KEYWORDS: Record<string, string[]> = {
   delivery: ["deliver", "delivery", "shipping", "ship", "courier", "dispatch", "pathau", "pathaunu", "dhuwani", "shulka", "charge", "डेलिभरी", "पठाउ", "ढुवानी", "शुल्क", "होम डेलिभरी"],
   hours: ["hours", "open", "opening", "timing", "timings", "closed", "close", "kahile", "khulcha", "khulne", "khulchha", "samay", "baje", "खुल्छ", "खुल्ने", "समय", "बन्द", "बजे", "कहिले"],
-  location: ["where", "location", "address", "map", "visit", "direction", "directions", "nursery", "hattigauda", "kaha", "kahan", "kata", "thegana", "ठेगाना", "कहाँ", "हात्तीगौंडा", "नर्सरी", "भेट्न"],
+  location: ["where", "location", "address", "map", "visit", "direction", "directions", "nursery", "chauthe", "pokhara", "kaha", "kahan", "kata", "thegana", "ठेगाना", "कहाँ", "चौथे", "पोखरा", "नर्सरी", "भेट्न"],
   payment: ["pay", "payment", "esewa", "khalti", "cash", "bank", "cod", "paisa", "tirne", "bhuktani", "भुक्तानी", "पैसा", "तिर्न", "तिर्ने", "खल्ती", "नगद"],
   care: ["care", "water", "watering", "sunlight", "sun", "fertilizer", "fertiliser", "soil", "repot", "pani", "dhup", "mal", "hercah", "herchah", "हेरचाह", "पानी", "घाम", "मल", "माटो"],
 };

@@ -19,7 +19,7 @@ export function alternatesFor(path: string): Record<string, string> {
   return { en, ne: absoluteUrl("ne", path), "x-default": en };
 }
 
-export const DEFAULT_OG_IMAGE = { url: "/og-base.png", width: 1200, height: 630, alt: "Manakamana Flora Farm" };
+export const DEFAULT_OG_IMAGE = { url: "/og-base.png", width: 1200, height: 630, alt: "Plant House Manakamana Nursery" };
 
 interface PageMeta {
   lang: Lang;
@@ -43,7 +43,7 @@ export function pageMetadata({ lang, path, title, description, ogImage, absolute
     alternates: { canonical: url, languages: alternatesFor(path) },
     openGraph: {
       type: "website",
-      siteName: "Manakamana Flora Farm",
+      siteName: "Plant House Manakamana Nursery",
       locale: lang === "ne" ? "ne_NP" : "en_US",
       title,
       description,

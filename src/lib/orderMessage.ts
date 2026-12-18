@@ -9,7 +9,7 @@ export type DraftOrder = Omit<Order, "id" | "createdAt" | "status" | "telegramSe
 /** Message to the owner: always English labels; `lang` only adds a trailing language line. */
 export function orderMessage(order: Order | DraftOrder, lang: Lang, opts?: { temporary?: boolean; maxItems?: number }): string {
   const money = (n: number) => formatNpr(n, "en");
-  const lines: string[] = ["🌿 *New Order – Manakamana Flora Farm*", `Order ID: ${order.id}`];
+  const lines: string[] = ["🌿 *New Order – Plant House Manakamana Nursery*", `Order ID: ${order.id}`];
   if (opts?.temporary) lines.push("⚠️ Not recorded online: please confirm by reply.");
   lines.push(`👤 Name: ${order.name}`, `📞 Phone: ${order.phone}`);
   if (order.email) lines.push(`✉️ Email: ${order.email}`);
@@ -59,7 +59,7 @@ export function leadAlert(
   lead: { name: string; phone: string; productName?: string; question: string },
   adminUrl?: string,
 ): string {
-  const lines = ["💬 New chat lead – Manakamana Flora Farm", `👤 Name: ${cut(lead.name, 200)}`, `📞 Phone: ${cut(lead.phone, 50)}`];
+  const lines = ["💬 New chat lead – Plant House Manakamana Nursery", `👤 Name: ${cut(lead.name, 200)}`, `📞 Phone: ${cut(lead.phone, 50)}`];
   if (lead.productName) lines.push(`🌱 Product: ${cut(lead.productName, 200)}`);
   lines.push(`❓ Question: ${cut(lead.question, 2000)}`);
   const wa = toWhatsAppNumber(lead.phone);

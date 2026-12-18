@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { siteFallback } from "@/config/site";
+import { MAP_QUERY_FALLBACK, siteFallback } from "@/config/site";
 import { getStore } from "@/data/store";
 import { isLang } from "@/i18n/paths";
 import { t } from "@/i18n/t";
@@ -32,7 +32,7 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
   const wa = s.whatsapp.trim() ? waNumber(s.whatsapp) : "";
   const email = s.email.trim();
   const hours = (s.hours[lang] || s.hours.en).trim();
-  const query = s.mapQuery.trim() || "Hattigauda, Kathmandu";
+  const query = s.mapQuery.trim() || MAP_QUERY_FALLBACK;
 
   const rows = [
     { key: "address", Icon: PinIcon, label: t("footer.address", lang), body: <span className="text-lg text-cream">{address}</span> },

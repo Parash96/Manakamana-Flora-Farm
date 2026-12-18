@@ -1,10 +1,10 @@
 import { plantInStock } from "@/data/stock";
 import type { Product, Settings } from "@/data/types";
-import { siteFallback } from "@/config/site";
+import { NURSERY_GEO, siteFallback } from "@/config/site";
 import { t, type DictKey, type Lang } from "@/i18n/t";
 import { absoluteUrl, siteUrl } from "./metadata";
 
-const STREET = "Hattigauda";
+const STREET = "Chauthe";
 
 /** Store / LocalBusiness for every page. Phone and hours are included only when set in admin. */
 export function storeJsonLd(settings: Settings, lang: Lang): Record<string, unknown> {
@@ -26,9 +26,11 @@ export function storeJsonLd(settings: Settings, lang: Lang): Record<string, unkn
     address: {
       "@type": "PostalAddress",
       streetAddress: street.includes(STREET) ? street : `${STREET}, ${street}`,
-      addressLocality: "Kathmandu",
+      addressLocality: "Pokhara",
+      addressRegion: "Gandaki Province",
       addressCountry: "NP",
     },
+    geo: { "@type": "GeoCoordinates", ...NURSERY_GEO },
     ...(phone ? { telephone: phone } : {}),
     ...(hours ? { openingHours: hours } : {}),
     ...(sameAs.length ? { sameAs } : {}),

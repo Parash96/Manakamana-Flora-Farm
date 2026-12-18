@@ -37,7 +37,7 @@ export function MobileMenu({ lang, searchIndex, onClose }: { lang: Lang; searchI
       className="mff-menu fixed inset-0 z-[70] flex flex-col overflow-y-auto overscroll-contain bg-base lg:hidden"
     >
       <div className="flex h-16 shrink-0 items-center justify-between px-5 md:h-[4.75rem] md:px-8">
-        <Link href={localePath(lang, "/")} onClick={onClose} aria-label="Manakamana Flora Farm">
+        <Link href={localePath(lang, "/")} onClick={onClose} aria-label="Plant House Manakamana Nursery">
           <Logo lang={lang} />
         </Link>
         <button

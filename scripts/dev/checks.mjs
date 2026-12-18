@@ -220,8 +220,8 @@ if (ONLY.has("order")) {
   await go(page, "/checkout");
   await page.type("#co-name", "ZZ Check Order");
   await page.type("#co-phone", "9812345678");
-  await page.type("#co-address", "Test lane 1, Hattigauda, Kathmandu");
-  await page.select("#co-area", "Kathmandu");
+  await page.type("#co-address", "Test lane 1, Chauthe, Pokhara");
+  await page.select("#co-area", "Pokhara");
   // Delivery date: three days out, set the way React expects (native setter + input event).
   await page.evaluate(() => {
     const d = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);

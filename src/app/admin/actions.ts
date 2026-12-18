@@ -223,7 +223,7 @@ export async function saveSettings(input: SettingsInput): Promise<ActionResult> 
 
 export async function sendTestAlert(): Promise<ActionResult> {
   await requireAdmin();
-  const res = await sendTelegram("✅ Test alert from Manakamana Flora Farm admin");
+  const res = await sendTelegram("✅ Test alert from Plant House Manakamana Nursery admin");
   return res.ok
     ? { ok: true }
     : { ok: false, error: "Telegram did not accept the message. Check TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID." };

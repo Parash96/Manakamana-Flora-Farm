@@ -16,7 +16,7 @@ const SITE = "https://shop.example";
 function orderBody(payment: string) {
   return {
     lines: [{ productId: "p1", slug: "rose", optionKey: "pot-big", qty: 2, unitPrice: 100 }],
-    customer: { name: "Sita Rai", phone: "9812345678", email: "", address: "Hattigauda", area: "Kathmandu", deliveryDate: tomorrowNepal(), payment, notes: "" },
+    customer: { name: "Sita Rai", phone: "9812345678", email: "", address: "Chauthe", area: "Pokhara", deliveryDate: tomorrowNepal(), payment, notes: "" },
     lang: "ne",
     hp: "",
     elapsedMs: 10_000,

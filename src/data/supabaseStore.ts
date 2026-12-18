@@ -2,7 +2,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { applyPayment, applyStock, defaultSettings, matchesFilter, sortProducts, tokenMatches } from "./helpers";
+import { AdminStorageMissing, revOf, applyPayment, applyStock, defaultSettings, matchesFilter, sortProducts, tokenMatches } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
 import type { AdminCredentials, Lead, Order, Product, Settings } from "./types";
 
@@ -172,25 +172,54 @@ export class SupabaseStore implements DataStore {
     return (data as Row<AdminCredentials> | null)?.data ?? null;
   }
 
+  private adminWriteFail(op: string, error: { message: string; code?: string } | null): void {
+    if (error && MISSING_TABLE.has(error.code ?? "")) throw new AdminStorageMissing();
+    fail(op, error);
+  }
+
   async saveAdminCredentials(c: AdminCredentials) {
-    const { error } = await this.db.from("admin_credentials").upsert({ id: 1, data: c });
-    fail("saveAdminCredentials", error);
+    const { error } = await this.db.from("admin_credentials").upsert({ id: 1, data: { ...c, rev: revOf(c) } });
+    this.adminWriteFail("saveAdminCredentials", error);
+  }
+
+  async createAdminCredentials(seed: AdminCredentials) {
+    const { data, error } = await this.db
+      .from("admin_credentials")
+      .upsert({ id: 1, data: { ...seed, rev: revOf(seed) } }, { onConflict: "id", ignoreDuplicates: true })
+      .select("id");
+    this.adminWriteFail("createAdminCredentials", error);
+    return (data?.length ?? 0) === 1;
+  }
+
+  async updateAdminCredentials(expectedRev: number, next: AdminCredentials) {
+    const { data, error } = await this.db
+      .from("admin_credentials")
+      .update({ data: { ...next, rev: expectedRev + 1 } })
+      .eq("id", 1)
+      .eq("data->>rev", String(expectedRev))
+      .select("id");
+    this.adminWriteFail("updateAdminCredentials", error);
+    return (data?.length ?? 0) === 1;
   }
 
   async consumeResetToken(tokenHash: string, newPasswordHash: string, now: Date) {
-    const cur = await this.getAdminCredentials();
-    if (!cur || !tokenMatches(cur, tokenHash, now)) return false;
-    const { resetTokenHash: _h, resetExpiresAt: _e, ...rest } = cur;
-    // Compare-and-set: the row only updates if this very token hash is still stored, so of two
-    // concurrent submissions exactly one gets a row back.
-    const { data, error } = await this.db
-      .from("admin_credentials")
-      .update({ data: { ...rest, passwordHash: newPasswordHash, sv: cur.sv + 1 } })
-      .eq("id", 1)
-      .eq("data->>resetTokenHash", tokenHash)
-      .select("id");
-    fail("consumeResetToken", error);
-    return (data?.length ?? 0) === 1;
+    // Compare-and-set on the token hash AND the write counter: of two concurrent submissions exactly
+    // one gets a row back, and a concurrent account edit is never reverted (we re-read and retry).
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const cur = await this.getAdminCredentials();
+      if (!cur || !tokenMatches(cur, tokenHash, now)) return false;
+      const { resetTokenHash: _h, resetExpiresAt: _e, ...rest } = cur;
+      const { data, error } = await this.db
+        .from("admin_credentials")
+        .update({ data: { ...rest, passwordHash: newPasswordHash, sv: cur.sv + 1, rev: revOf(cur) + 1 } })
+        .eq("id", 1)
+        .eq("data->>resetTokenHash", tokenHash)
+        .eq("data->>rev", String(revOf(cur)))
+        .select("id");
+      this.adminWriteFail("consumeResetToken", error);
+      if ((data?.length ?? 0) === 1) return true;
+    }
+    return false;
   }
 }
 

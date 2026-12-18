@@ -163,6 +163,8 @@ export interface AdminCredentials {
   passwordHash: string;
   /** Session version: bumping it invalidates every signed cookie. */
   sv: number;
+  /** Write counter for compare-and-set: every store write bumps it. Absent = 0. */
+  rev?: number;
   /** SHA-256 hex of the pending reset token (the token itself is never stored). */
   resetTokenHash?: string;
   /** ISO time after which the pending reset token is dead. */

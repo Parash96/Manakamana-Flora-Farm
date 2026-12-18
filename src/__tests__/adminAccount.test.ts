@@ -4,7 +4,8 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { changeAccount, hashToken, isResetTokenValid, requestPasswordReset, resetPassword, RESET_TTL_MS } from "@/lib/adminAccount";
-import { attemptLogin, createSession, hashPassword, verifySession } from "@/lib/auth";
+import { AdminStorageMissing } from "@/data/helpers";
+import { attemptLogin, createSession, hashPassword, verifyPassword, verifySession } from "@/lib/auth";
 import { sendMail } from "@/lib/mail";
 import { setupStore } from "./api.helpers";
 
@@ -133,6 +134,57 @@ describe("reset", () => {
     expect(await resetPassword(token, "short", "1.1.1.1", now)).toMatchObject({ ok: false, error: expect.stringMatching(/12/) });
     for (let i = 0; i < 5; i++) await resetPassword("bad", "a brand new password", "5.5.5.5", now);
     expect(await resetPassword(token, "a brand new password", "5.5.5.5", now)).toMatchObject({ ok: false, error: expect.stringMatching(/Too many/) });
+  });
+});
+
+describe("lost-update races", () => {
+  it("forgot-password does not write an old password/sv back over a reset that lands mid-request", async () => {
+    // seed a record, then make a password change land right after forgot-password reads the account
+    await ctx.store.saveAdminCredentials({ username: "admin", email: "owner@example.com", passwordHash: hashPassword("correct horse battery"), sv: 0 });
+    const real = ctx.store.updateAdminCredentials.bind(ctx.store);
+    let first = true;
+    ctx.store.updateAdminCredentials = async (rev, next) => {
+      if (first) {
+        first = false;
+        const cur = (await ctx.store.getAdminCredentials())!;
+        await real(rev, { ...cur, passwordHash: hashPassword("racing new password"), sv: cur.sv + 1 }); // lands mid-flight
+      }
+      return real(rev, next);
+    };
+    await requestPasswordReset("admin", "1.1.1.1", now);
+    const c = (await ctx.store.getAdminCredentials())!;
+    expect(c.sv).toBe(1);
+    expect(verifyPassword("racing new password", c.passwordHash)).toBe(true);
+    expect(c.resetTokenHash).toBe(hashToken(await tokenFromLog())); // retried against the fresh record
+  });
+  it("Account save refuses (and writes nothing) when the account changed since it was read", async () => {
+    await ctx.store.saveAdminCredentials({ username: "admin", email: "owner@example.com", passwordHash: hashPassword("correct horse battery"), sv: 0 });
+    const real = ctx.store.updateAdminCredentials.bind(ctx.store);
+    ctx.store.updateAdminCredentials = async (rev, next) => {
+      const cur = (await ctx.store.getAdminCredentials())!;
+      await real(rev, { ...cur, sv: cur.sv + 1, passwordHash: hashPassword("racing new password") });
+      return real(rev, next);
+    };
+    const r = await changeAccount({ currentPassword: "correct horse battery", username: "owner", email: "me@example.com" }, "1.1.1.1", now);
+    expect(r).toMatchObject({ ok: false });
+    const c = (await ctx.store.getAdminCredentials())!;
+    expect(c.username).toBe("admin");
+    expect(c.sv).toBe(1);
+  });
+  it("Account save before migration 0002 shows a clear message instead of throwing", async () => {
+    ctx.store.createAdminCredentials = async () => {
+      throw new AdminStorageMissing();
+    };
+    const r = await changeAccount({ currentPassword: "correct horse battery", username: "owner", email: "me@example.com" }, "1.1.1.1", now);
+    expect(r).toEqual({ ok: false, error: expect.stringContaining("migration 0002") });
+  });
+  it("a store error while rate limiting does not throw out of forgot/reset", async () => {
+    ctx.store.hit = async () => {
+      throw new Error("db down");
+    };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await requestPasswordReset("admin", "1.1.1.1", now)).toEqual({ ok: true });
+    expect(await resetPassword("t", "a brand new password", "1.1.1.1", now)).toMatchObject({ ok: false });
   });
 });
 

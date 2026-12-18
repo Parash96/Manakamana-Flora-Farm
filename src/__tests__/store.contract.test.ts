@@ -99,6 +99,20 @@ describe("LocalStore contract", () => {
     expect(await store.getSettings()).toEqual(s);
   });
 
+  it("getOrder and setPayment: uuids accumulate and paid is final", async () => {
+    const o = await store.createOrder({ ...orderInput, payment: "eSewa", paymentStatus: "pending", esewa: { env: "test", uuids: ["u1"], attempts: 1 } }, new Date());
+    expect((await store.getOrder(o.id))?.paymentStatus).toBe("pending");
+    expect(await store.getOrder("MFF-20200101-0001")).toBeNull();
+    await store.setPayment(o.id, { esewa: { env: "test", uuids: ["u2"], attempts: 2 } });
+    expect((await store.getOrder(o.id))!.esewa).toMatchObject({ uuids: ["u1", "u2"], attempts: 2 });
+    await store.setPayment(o.id, { paymentStatus: "paid", esewa: { env: "test", uuids: [], attempts: 0, refId: "R1", paidAt: "2026-12-18T00:00:00.000Z" } });
+    await store.setPayment(o.id, { paymentStatus: "failed", esewa: { env: "test", uuids: ["u3"], attempts: 3, refId: "OTHER" } });
+    const got = (await store.getOrder(o.id))!;
+    expect(got.paymentStatus).toBe("paid");
+    expect(got.esewa).toMatchObject({ refId: "R1", paidAt: "2026-12-18T00:00:00.000Z", uuids: ["u1", "u2", "u3"] });
+    await store.setPayment("nope", { paymentStatus: "paid" }); // no throw
+  });
+
   it("order status, leads and telegram flags", async () => {
     const o = await store.createOrder(orderInput, new Date());
     await store.setOrderStatus(o.id, "confirmed");

@@ -76,6 +76,16 @@ export const orderInputSchema = z.object({
   status: z.enum(["new", "confirmed", "delivered", "cancelled"]),
   telegramSent: z.boolean(),
   lang: z.enum(["en", "ne"]),
+  paymentStatus: z.enum(["pending", "paid", "failed"]).optional(),
+  esewa: z
+    .object({
+      env: z.enum(["test", "live"]),
+      uuids: z.array(z.string()),
+      attempts: z.number().int().min(0),
+      refId: z.string().optional(),
+      paidAt: z.string().optional(),
+    })
+    .optional(),
 });
 
 export const leadInputSchema = z.object({

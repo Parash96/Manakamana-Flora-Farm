@@ -7,12 +7,27 @@ import { localePath } from "@/i18n/paths";
 import { openUrl } from "@/lib/openUrl";
 import { consumeAuto, isPermanentOrderId, loadHandoff } from "@/lib/orderSession";
 import { WhatsAppGlyph } from "../icons";
+import { PaymentBanner, type PaymentInfo, type PaymentQuery } from "./PaymentBanner";
 
 /**
  * Only a server-issued id (MFF-YYYYMMDD-NNNN) is ever shown as "received". Temporary ids from the
  * offline fallback, or anything else, get the "can't confirm" message instead.
  */
-export function OrderThanks({ lang, id }: { lang: Lang; id: string }) {
+export function OrderThanks({
+  lang,
+  id,
+  payment = null,
+  pay,
+  phone,
+}: {
+  lang: Lang;
+  id: string;
+  /** ?payment= from the URL (display hint only). */
+  payment?: PaymentQuery | null;
+  /** Payment facts read from the stored order on the server; undefined for non-eSewa orders. */
+  pay?: PaymentInfo;
+  phone?: string;
+}) {
   const known = isPermanentOrderId(id);
   const [wa, setWa] = useState<string | null>(null);
 
@@ -43,6 +58,8 @@ export function OrderThanks({ lang, id }: { lang: Lang; id: string }) {
     );
   }
 
+  const bannerHasContact = !!pay && pay.status !== "paid" && payment !== null;
+
   return (
     <div className="max-w-2xl">
       <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-leaf/15 px-4 py-1.5 text-sm font-medium text-leaf">{t("order.title", lang)}</p>
@@ -52,7 +69,8 @@ export function OrderThanks({ lang, id }: { lang: Lang; id: string }) {
         <p className="mt-1 font-heading text-3xl tracking-wide break-all tabular-nums">{id}</p>
         <p className="mt-2 text-sm text-cream/60">{t("order.keepId", lang)}</p>
       </div>
-      {wa ? (
+      {pay ? <PaymentBanner lang={lang} id={id} query={payment} info={pay} wa={wa} phone={phone} /> : null}
+      {wa && !bannerHasContact ? (
         <div className="mt-6">
           <a
             href={wa}

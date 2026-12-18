@@ -1,4 +1,4 @@
-import type { Product, ProductFilter, Settings } from "./types";
+import type { EsewaPayment, Order, PaymentStatus, Product, ProductFilter, Settings } from "./types";
 import { siteFallback } from "../config/site.ts";
 
 export function defaultSettings(): Settings {
@@ -45,4 +45,29 @@ export function applyStock(p: Product, optionKey: string | null, inStock: boolea
     options: p.options.map((o) => (o.key === optionKey ? { ...o, inStock } : o)),
     updatedAt,
   };
+}
+
+/** Pure merge for setPayment, shared by both stores. "paid" is final; esewa is merged shallowly. */
+export function applyPayment(
+  o: Order,
+  patch: { paymentStatus?: PaymentStatus; esewa?: Partial<EsewaPayment> },
+): Order {
+  const paid = o.paymentStatus === "paid";
+  const next: Order = { ...o };
+  if (patch.paymentStatus && !paid) next.paymentStatus = patch.paymentStatus;
+  if (patch.esewa) {
+    const cur = o.esewa;
+    const merged = { ...(cur ?? { env: "test" as const, uuids: [], attempts: 0 }), ...patch.esewa };
+    if (cur) {
+      // Never lose an issued uuid to a stale write, and never rewrite a settled payment.
+      merged.uuids = [...new Set([...cur.uuids, ...(patch.esewa.uuids ?? [])])];
+      merged.attempts = Math.max(cur.attempts, patch.esewa.attempts ?? 0);
+      if (paid) {
+        merged.refId = cur.refId;
+        merged.paidAt = cur.paidAt;
+      }
+    }
+    next.esewa = merged as EsewaPayment;
+  }
+  return next;
 }

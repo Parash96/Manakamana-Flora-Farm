@@ -8,6 +8,8 @@ import { sendTelegram } from "@/lib/telegram";
 import { readJsonBody } from "@/lib/readBody";
 import { clientIp } from "@/lib/clientIp";
 import { allow, looksLikeBot } from "@/lib/rateLimit";
+import { getEsewaConfig, type EsewaForm } from "@/lib/esewa";
+import { siteBase, startAttempt } from "@/lib/esewaFlow";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +59,9 @@ export async function POST(req: Request): Promise<Response> {
     };
   });
 
+  const isEsewa = customer.payment === "eSewa";
+  const esewaCfg = isEsewa ? getEsewaConfig() : null;
+
   const order = await store.createOrder(
     {
       name: customer.name,
@@ -73,6 +78,8 @@ export async function POST(req: Request): Promise<Response> {
       status: "new",
       telegramSent: false,
       lang,
+      // eSewa orders start unpaid; with eSewa unconfigured the order is still saved (we contact the customer).
+      ...(isEsewa ? { paymentStatus: "pending" as const } : {}),
     },
     now,
   );
@@ -94,5 +101,17 @@ export async function POST(req: Request): Promise<Response> {
   } catch {
     /* no WhatsApp link */
   }
-  return json({ id: order.id, message, waUrl: wa }, 201);
+
+  let esewa: EsewaForm | undefined;
+  if (isEsewa && esewaCfg) {
+    try {
+      esewa = await startAttempt(order, esewaCfg, siteBase(req));
+    } catch {
+      /* order is saved; the order page offers "Pay with eSewa again" */
+    }
+  }
+  return json(
+    { id: order.id, message, waUrl: wa, ...(esewa ? { esewa } : {}), ...(isEsewa && !esewa ? { esewaUnavailable: true } : {}) },
+    201,
+  );
 }

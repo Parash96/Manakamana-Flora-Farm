@@ -2,7 +2,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { applyStock, defaultSettings, matchesFilter, sortProducts } from "./helpers";
+import { applyPayment, applyStock, defaultSettings, matchesFilter, sortProducts } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
 import type { Lead, Order, Product, Settings } from "./types";
 
@@ -70,13 +70,42 @@ export class SupabaseStore implements DataStore {
     return ((data ?? []) as Row<Order>[]).map((r) => r.data);
   }
 
+  /**
+   * Read-compute-write with a compare-and-set on the payment fields, retried: a concurrent payment write
+   * (or an admin status write) can never be overwritten with a stale copy.
+   */
+  private async updateOrder(id: string, compute: (cur: Order) => Order) {
+    for (let i = 0; i < 3; i++) {
+      const cur = await this.getOrder(id);
+      if (!cur) return;
+      let q = this.db.from("orders").update({ data: compute(cur) }).eq("id", id);
+      if (cur.esewa) q = q.eq("data->esewa->>attempts", String(cur.esewa.attempts));
+      if (cur.paymentStatus) q = q.eq("data->>paymentStatus", cur.paymentStatus);
+      const { data, error } = await q.select("id");
+      fail("orders update", error);
+      if ((data ?? []).length > 0) return;
+    }
+    throw new Error("supabase orders update: row kept changing, gave up");
+  }
+
   private async patch<T extends { id: string }>(table: "orders" | "leads", id: string, change: Partial<T>) {
+    if (table === "orders") return this.updateOrder(id, (cur) => ({ ...cur, ...(change as Partial<Order>) }));
     const { data, error } = await this.db.from(table).select("data").eq("id", id).maybeSingle();
     fail(`${table} read`, error);
     const cur = (data as Row<T> | null)?.data;
     if (!cur) return;
     const { error: e2 } = await this.db.from(table).update({ data: { ...cur, ...change } }).eq("id", id);
     fail(`${table} update`, e2);
+  }
+
+  async getOrder(id: string) {
+    const { data, error } = await this.db.from("orders").select("data").eq("id", id).maybeSingle();
+    fail("getOrder", error);
+    return (data as Row<Order> | null)?.data ?? null;
+  }
+
+  async setPayment(id: string, patch: Parameters<DataStore["setPayment"]>[1]) {
+    await this.updateOrder(id, (cur) => applyPayment(cur, patch));
   }
 
   setOrderStatus(id: string, status: Order["status"]) {

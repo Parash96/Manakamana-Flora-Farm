@@ -38,6 +38,22 @@ npm run deploy        # build, fill the page cache, upload
 npm run cf:preview    # optional: run locally in Cloudflare's runtime first (needs .dev.vars, see .dev.vars.example)
 ```
 
+## eSewa payments
+
+Customers who pick eSewa at checkout are sent to eSewa's page to log in and pay, then return to their order page.
+
+- **Test mode (default):** with nothing set, the site uses eSewa's public sandbox (`ESEWA_ENV=test`, product code `EPAYTEST`).
+  No real money moves, and paid orders show a **TEST** badge in the admin. Sandbox login: ID `9711111111`, password `Test@123`, token `123456`.
+- **Live mode:** register as a merchant with eSewa (merchant onboarding gives you a product/merchant code and a secret key). Then:
+  ```bash
+  npx wrangler secret put ESEWA_PRODUCT_CODE
+  npx wrangler secret put ESEWA_SECRET_KEY
+  ```
+  and set `"ESEWA_ENV": "live"` in `wrangler.jsonc` → `vars`. If live mode is on but a key is missing, eSewa checkout is refused:
+  the order is still saved and the customer is told to contact you. For `cf:preview` put the values in `.dev.vars`.
+- Every payment is confirmed server-side with eSewa's status API before an order is marked paid; the redirect alone is never trusted.
+- Delivery is not charged online: only the plants subtotal is paid through eSewa.
+
 ## What differs from Vercel
 
 - **Photo uploads:** Workers cannot run `sharp`, so the admin's browser makes the 480/960/1600 px

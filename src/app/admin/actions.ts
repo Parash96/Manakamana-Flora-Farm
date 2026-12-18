@@ -25,11 +25,12 @@ import { revalidateProduct, revalidateSettings, slugify } from "./_lib/revalidat
 
 // ---------- auth ----------
 
-export async function login(_prev: { error?: string } | undefined, form: FormData): Promise<{ error: string }> {
+export async function login(_prev: { error?: string } | undefined, form: FormData): Promise<{ error: string; username?: string }> {
   const h = await headers();
   const ip = clientIp({ headers: h } as unknown as Request);
-  const res = await attemptLogin(String(form.get("password") ?? ""), ip);
-  if (!res.ok) return { error: res.error };
+  const username = String(form.get("username") ?? "");
+  const res = await attemptLogin(username, String(form.get("password") ?? ""), ip);
+  if (!res.ok) return { error: res.error, username }; // React clears the form after an action: hand the name back
   const jar = await cookies();
   jar.set(SESSION_COOKIE, res.token, {
     httpOnly: true,

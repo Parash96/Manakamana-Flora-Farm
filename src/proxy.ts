@@ -4,6 +4,9 @@ import { readSession, SESSION_COOKIE } from "@/lib/auth";
 /** First path segments that are never language-routed. */
 const PASSTHROUGH = ["ne", "api", "_next", "uploads", "img", "fonts"];
 
+/** Admin pages reachable without a session (login, and the forgot/reset password flow). */
+export const ADMIN_PUBLIC = ["/admin/login", "/admin/forgot", "/admin/reset"];
+
 const under = (pathname: string, seg: string) => pathname === `/${seg}` || pathname.startsWith(`/${seg}/`);
 
 /**
@@ -16,7 +19,7 @@ export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (under(pathname, "admin")) {
-    if (pathname !== "/admin/login") {
+    if (!ADMIN_PUBLIC.includes(pathname)) {
       const session = await readSession(req.cookies.get(SESSION_COOKIE)?.value);
       if (!session) return NextResponse.redirect(new URL("/admin/login", req.url));
     }

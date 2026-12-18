@@ -2,9 +2,9 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { applyPayment, applyStock, applyOptionPrices, applyStockDelta, defaultSettings, matchesFilter, sortProducts } from "./helpers";
+import { revOf, applyPayment, applyStock, applyOptionPrices, applyStockDelta, defaultSettings, matchesFilter, sortProducts, tokenMatches } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
-import type { Lead, Order, OrderRange, Product, Settings } from "./types";
+import type { AdminCredentials, Lead, Order, OrderRange, Product, Settings } from "./types";
 
 export class LocalStore implements DataStore {
   private dir: string;
@@ -240,6 +240,42 @@ export class LocalStore implements DataStore {
       all[bucket] = recent;
       await this.write("rate_hits.json", all);
       return allowed;
+    });
+  }
+
+  // ---- admin account ----
+  getAdminCredentials() {
+    return this.run(() => this.read<AdminCredentials | null>("admin.json", null));
+  }
+
+  saveAdminCredentials(c: AdminCredentials) {
+    return this.run(() => this.write("admin.json", { ...c, rev: revOf(c) }));
+  }
+
+  createAdminCredentials(seed: AdminCredentials) {
+    return this.run(async () => {
+      if (await this.read<AdminCredentials | null>("admin.json", null)) return false;
+      await this.write("admin.json", { ...seed, rev: revOf(seed) });
+      return true;
+    });
+  }
+
+  updateAdminCredentials(expectedRev: number, next: AdminCredentials) {
+    return this.run(async () => {
+      const cur = await this.read<AdminCredentials | null>("admin.json", null);
+      if (!cur || revOf(cur) !== expectedRev) return false;
+      await this.write("admin.json", { ...next, rev: expectedRev + 1 });
+      return true;
+    });
+  }
+
+  consumeResetToken(tokenHash: string, newPasswordHash: string, now: Date) {
+    return this.run(async () => {
+      const cur = await this.read<AdminCredentials | null>("admin.json", null);
+      if (!cur || !tokenMatches(cur, tokenHash, now)) return false;
+      const { resetTokenHash: _h, resetExpiresAt: _e, ...rest } = cur;
+      await this.write("admin.json", { ...rest, passwordHash: newPasswordHash, sv: cur.sv + 1, rev: revOf(cur) + 1 });
+      return true;
     });
   }
 }

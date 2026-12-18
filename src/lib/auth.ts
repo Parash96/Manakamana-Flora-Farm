@@ -1,6 +1,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { jwtVerify, SignJWT } from "jose";
 import { getStore } from "@/data/store";
+import { loadEffectiveCreds, normalizeId } from "./adminCreds";
 
 export const SESSION_COOKIE = "mff_admin";
 export const SESSION_MAX_AGE_S = 7 * 24 * 3600;
@@ -31,28 +32,50 @@ function secretKey(): Uint8Array | null {
   return s && s.length >= 32 ? new TextEncoder().encode(s) : null;
 }
 
-export function isAdminConfigured(): boolean {
-  return !!process.env.ADMIN_PASSWORD_HASH && !!secretKey();
+/** Configured = a session secret plus an admin account (stored, or the env bootstrap). */
+export async function isAdminConfigured(): Promise<boolean> {
+  if (!secretKey()) return false;
+  try {
+    return (await loadEffectiveCreds()) !== null;
+  } catch {
+    return false;
+  }
 }
 
-/** Signed HS256 JWT valid for 7 days. */
-export async function createSession(): Promise<string> {
+/** Signed HS256 JWT valid for 7 days. `sv` is the session version it was issued under. */
+export async function createSession(sv = 0): Promise<string> {
   const key = secretKey();
   if (!key) throw new Error("SESSION_SECRET is not configured");
-  return new SignJWT({ role: "admin" })
+  return new SignJWT({ role: "admin", sv })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${SESSION_MAX_AGE_S}s`)
     .sign(key);
 }
 
-/** Returns the payload for a valid, unexpired cookie value; otherwise null. */
-export async function readSession(cookie: string | undefined | null): Promise<{ role: "admin" } | null> {
+/**
+ * Signature + expiry only (no store read, so the proxy can use it). A cookie without `sv` counts as 0.
+ * Pages, server actions and the upload route must use `verifySession`, which also checks the version.
+ */
+export async function readSession(cookie: string | undefined | null): Promise<{ role: "admin"; sv: number } | null> {
   const key = secretKey();
   if (!cookie || !key) return null;
   try {
     const { payload } = await jwtVerify(cookie, key, { algorithms: ["HS256"] });
-    return payload.role === "admin" ? { role: "admin" } : null;
+    if (payload.role !== "admin") return null;
+    return { role: "admin", sv: typeof payload.sv === "number" ? payload.sv : 0 };
+  } catch {
+    return null;
+  }
+}
+
+/** readSession plus the session-version check against the account (one store read). Fails closed. */
+export async function verifySession(cookie: string | undefined | null): Promise<{ role: "admin"; sv: number } | null> {
+  const session = await readSession(cookie);
+  if (!session) return null;
+  try {
+    const eff = await loadEffectiveCreds();
+    return eff && eff.creds.sv === session.sv ? session : null;
   } catch {
     return null;
   }
@@ -69,15 +92,28 @@ export function cookieFromHeader(header: string | null | undefined, name = SESSI
 
 export type LoginResult = { ok: true; token: string } | { ok: false; error: string };
 
+export const WRONG_LOGIN = "Wrong username or password";
+
 /**
- * Checks the password. Every attempt is counted against `login:<ip>` (5 per 15 min), so the 6th
- * attempt in the window is refused even with the correct password.
+ * Checks username + password. Every attempt is counted against `login:<ip>` (5 per 15 min), so the 6th
+ * attempt in the window is refused even with the correct credentials. The scrypt check always runs
+ * (against the real hash) whatever the username, so a wrong username and a wrong password take the
+ * same time and give the same error and status.
  */
-export async function attemptLogin(password: string, ip: string, now = new Date()): Promise<LoginResult> {
-  const hash = process.env.ADMIN_PASSWORD_HASH;
-  if (!hash || !secretKey()) return { ok: false, error: "Admin is not configured" };
+export async function attemptLogin(username: string, password: string, ip: string, now = new Date()): Promise<LoginResult> {
+  if (!secretKey()) return { ok: false, error: "Admin is not configured" };
+  let eff;
+  try {
+    eff = await loadEffectiveCreds();
+  } catch {
+    console.error("auth: could not read the admin account");
+    return { ok: false, error: "Sign-in is unavailable right now. Try again in a minute." };
+  }
+  if (!eff) return { ok: false, error: "Admin is not configured" };
   const allowed = await getStore().hit(`login:${ip}`, LOGIN_LIMIT, LOGIN_WINDOW_MS, now);
   if (!allowed) return { ok: false, error: "Too many attempts. Try again in 15 minutes." };
-  if (!password || !verifyPassword(password, hash)) return { ok: false, error: "Wrong password" };
-  return { ok: true, token: await createSession() };
+  const passwordOk = verifyPassword(password ?? "", eff.creds.passwordHash);
+  const userOk = normalizeId(username ?? "") === normalizeId(eff.creds.username);
+  if (!passwordOk || !userOk) return { ok: false, error: WRONG_LOGIN };
+  return { ok: true, token: await createSession(eff.creds.sv) };
 }

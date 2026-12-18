@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createSession, SESSION_COOKIE } from "@/lib/auth";
+import { createSession, hashPassword, SESSION_COOKIE } from "@/lib/auth";
+import { LocalStore } from "@/data/localStore";
+import { __setStoreForTests } from "@/data/store";
 import { imageInfo } from "@/lib/imageInfo";
 import { ogUrlFor } from "@/lib/ogImage";
 import { saveImage, type ImageParts } from "@/lib/saveImage";
@@ -13,9 +15,13 @@ let dir: string;
 beforeAll(async () => {
   dir = await mkdtemp(path.join(tmpdir(), "mff-up-"));
   process.env.SESSION_SECRET = "s".repeat(40);
+  process.env.ADMIN_PASSWORD_HASH = hashPassword("pw"); // sessions are checked against the account
+  __setStoreForTests(new LocalStore({ dir }));
 });
 afterAll(async () => {
   delete process.env.SESSION_SECRET;
+  delete process.env.ADMIN_PASSWORD_HASH;
+  __setStoreForTests(undefined);
   await rm(dir, { recursive: true, force: true });
 });
 

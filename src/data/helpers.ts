@@ -1,4 +1,5 @@
-import type { EsewaPayment, Order, PaymentStatus, Product, ProductFilter, Settings } from "./types";
+import { timingSafeEqual } from "node:crypto";
+import type { AdminCredentials, EsewaPayment, Order, PaymentStatus, Product, ProductFilter, Settings } from "./types";
 import { siteFallback } from "../config/site.ts";
 import { plantInStock } from "./stock.ts";
 
@@ -91,4 +92,23 @@ export function applyOptionPrices(p: Product, prices: Record<string, number>): P
     return { ...o, price: next };
   });
   return changed ? { ...p, options, updatedAt: new Date().toISOString() } : p;
+}
+
+/** Constant-time hash compare plus a server-side expiry check. */
+export function tokenMatches(c: AdminCredentials, tokenHash: string, now: Date): boolean {
+  if (!c.resetTokenHash || !c.resetExpiresAt) return false;
+  const a = Buffer.from(c.resetTokenHash);
+  const b = Buffer.from(tokenHash);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
+  return new Date(c.resetExpiresAt).getTime() > now.getTime();
+}
+
+export const revOf = (c: AdminCredentials) => c.rev ?? 0;
+
+/** Migration 0002 has not been run: the admin_credentials table does not exist yet. */
+export class AdminStorageMissing extends Error {
+  constructor() {
+    super("Account storage isn't set up yet: run Supabase migration 0002");
+    this.name = "AdminStorageMissing";
+  }
 }

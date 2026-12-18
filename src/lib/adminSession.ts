@@ -1,10 +1,10 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { readSession, SESSION_COOKIE } from "./auth";
+import { SESSION_COOKIE, verifySession } from "./auth";
 
 export async function hasAdminSession(): Promise<boolean> {
   const jar = await cookies();
-  return (await readSession(jar.get(SESSION_COOKIE)?.value)) !== null;
+  return (await verifySession(jar.get(SESSION_COOKIE)?.value)) !== null;
 }
 
 /** Every server action calls this first; never rely on the proxy alone. */

@@ -1,5 +1,6 @@
 import "server-only";
 import type {
+  AdminCredentials,
   Lead,
   LeadStatus,
   EsewaPayment,
@@ -61,6 +62,25 @@ export interface DataStore {
 
   /** Rate limit. true = allowed (and counted), false = denied. */
   hit(bucket: string, limit: number, windowMs: number, now: Date): Promise<boolean>;
+
+  // ---- admin account (server-only) ----
+  /** null = no record yet (callers fall back to env). Throws on any real storage error (fail closed). */
+  getAdminCredentials(): Promise<AdminCredentials | null>;
+  /** Unconditional write (seeding and tests). Normal code uses createAdminCredentials / updateAdminCredentials. */
+  saveAdminCredentials(c: AdminCredentials): Promise<void>;
+  /** Insert only if no record exists (env bootstrap). true = inserted. */
+  createAdminCredentials(seed: AdminCredentials): Promise<boolean>;
+  /**
+   * Compare-and-set on the write counter: writes `next` (with rev bumped) only if the stored record still has
+   * `rev === expectedRev`. A concurrent reset or password change makes this return false instead of being undone.
+   */
+  updateAdminCredentials(expectedRev: number, next: AdminCredentials): Promise<boolean>;
+  /**
+   * Atomic compare-and-set. Only if the stored resetTokenHash equals `tokenHash` (constant-time) and
+   * resetExpiresAt is after `now`: set the new password hash, bump `sv`, clear the token, return true.
+   * Otherwise change nothing and return false. A token can therefore be used at most once.
+   */
+  consumeResetToken(tokenHash: string, newPasswordHash: string, now: Date): Promise<boolean>;
 }
 
 import { LocalStore } from "./localStore";

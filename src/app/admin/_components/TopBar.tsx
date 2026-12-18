@@ -55,7 +55,7 @@ export const TopBar = forwardRef<HTMLButtonElement, { unseen: number; menuOpen: 
           </span>
         )}
       </Link>
-      <a href="/" target="_blank" rel="noopener noreferrer" className={`${bar} ${hover} hidden sm:inline-flex`}>
+      <a href="/" target="_blank" rel="noopener noreferrer" className={`${bar} ${hover} max-sm:hidden`}>
         View shop
       </a>
       <form action={logout}>

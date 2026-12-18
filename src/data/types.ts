@@ -154,3 +154,17 @@ export interface ProductFilter {
   inStock?: boolean;
   q?: string;
 }
+
+/** The single admin account. Server-only: never part of Settings (which public pages read). */
+export interface AdminCredentials {
+  username: string;
+  email: string;
+  /** `scrypt$salt$hash` */
+  passwordHash: string;
+  /** Session version: bumping it invalidates every signed cookie. */
+  sv: number;
+  /** SHA-256 hex of the pending reset token (the token itself is never stored). */
+  resetTokenHash?: string;
+  /** ISO time after which the pending reset token is dead. */
+  resetExpiresAt?: string;
+}

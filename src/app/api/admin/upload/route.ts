@@ -1,4 +1,4 @@
-import { cookieFromHeader, readSession, SESSION_COOKIE } from "@/lib/auth";
+import { cookieFromHeader, SESSION_COOKIE, verifySession } from "@/lib/auth";
 import { IMAGE_WIDTHS, ImageError, MAX_UPLOAD_BYTES, saveImage, type ImageParts } from "@/lib/saveImage";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ const json = (body: unknown, status: number) => Response.json(body, { status });
  * browser (admin/_lib/imageUpload.ts), plus slug. The server only checks and stores them.
  */
 export async function POST(req: Request): Promise<Response> {
-  if (!(await readSession(cookieFromHeader(req.headers.get("cookie"), SESSION_COOKIE)))) {
+  if (!(await verifySession(cookieFromHeader(req.headers.get("cookie"), SESSION_COOKIE)))) {
     return json({ error: "Unauthorized" }, 401);
   }
   const declared = Number(req.headers.get("content-length"));

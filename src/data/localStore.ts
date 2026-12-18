@@ -2,9 +2,9 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { applyPayment, applyStock, defaultSettings, matchesFilter, sortProducts } from "./helpers";
+import { applyPayment, applyStock, defaultSettings, matchesFilter, sortProducts, tokenMatches } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
-import type { Lead, Order, Product, Settings } from "./types";
+import type { AdminCredentials, Lead, Order, Product, Settings } from "./types";
 
 export class LocalStore implements DataStore {
   private dir: string;
@@ -181,6 +181,25 @@ export class LocalStore implements DataStore {
       all[bucket] = recent;
       await this.write("rate_hits.json", all);
       return allowed;
+    });
+  }
+
+  // ---- admin account ----
+  getAdminCredentials() {
+    return this.run(() => this.read<AdminCredentials | null>("admin.json", null));
+  }
+
+  saveAdminCredentials(c: AdminCredentials) {
+    return this.run(() => this.write("admin.json", c));
+  }
+
+  consumeResetToken(tokenHash: string, newPasswordHash: string, now: Date) {
+    return this.run(async () => {
+      const cur = await this.read<AdminCredentials | null>("admin.json", null);
+      if (!cur || !tokenMatches(cur, tokenHash, now)) return false;
+      const { resetTokenHash: _h, resetExpiresAt: _e, ...rest } = cur;
+      await this.write("admin.json", { ...rest, passwordHash: newPasswordHash, sv: cur.sv + 1 });
+      return true;
     });
   }
 }

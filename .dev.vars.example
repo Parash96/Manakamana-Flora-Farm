@@ -1,10 +1,14 @@
 # Copy to .dev.vars for `npm run cf:preview` (local Cloudflare runtime). Never commit .dev.vars.
 SUPABASE_URL=
 SUPABASE_SERVICE_KEY=
+ADMIN_USERNAME=admin
 ADMIN_PASSWORD_HASH=
+ADMIN_EMAIL=
 SESSION_SECRET=
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=
+RESEND_API_KEY=
+RESEND_FROM=
 SITE_URL=http://localhost:8787
 # eSewa ePay v2. ESEWA_ENV=test (default) uses eSewa's public sandbox keys: no real money moves.
 # For live set ESEWA_ENV=live plus both values below (from eSewa merchant onboarding). Never prefix with NEXT_PUBLIC_.

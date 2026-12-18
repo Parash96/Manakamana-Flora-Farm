@@ -2,9 +2,9 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { applyPayment, applyStock, defaultSettings, matchesFilter, sortProducts } from "./helpers";
+import { applyPayment, applyStock, defaultSettings, matchesFilter, sortProducts, tokenMatches } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
-import type { Lead, Order, Product, Settings } from "./types";
+import type { AdminCredentials, Lead, Order, Product, Settings } from "./types";
 
 type Row<T> = { data: T };
 
@@ -161,7 +161,41 @@ export class SupabaseStore implements DataStore {
     await this.db.from("rate_hits").delete().eq("bucket", bucket).lt("at", since);
     return true;
   }
+
+  // ---- admin account ----
+  async getAdminCredentials(): Promise<AdminCredentials | null> {
+    const { data, error } = await this.db.from("admin_credentials").select("data").eq("id", 1).maybeSingle();
+    // Only "table missing" means "no record" (env fallback). Any other error must fail closed, otherwise
+    // a database blip would re-enable an old env password after a reset.
+    if (error && MISSING_TABLE.has((error as { code?: string }).code ?? "")) return null;
+    fail("getAdminCredentials", error);
+    return (data as Row<AdminCredentials> | null)?.data ?? null;
+  }
+
+  async saveAdminCredentials(c: AdminCredentials) {
+    const { error } = await this.db.from("admin_credentials").upsert({ id: 1, data: c });
+    fail("saveAdminCredentials", error);
+  }
+
+  async consumeResetToken(tokenHash: string, newPasswordHash: string, now: Date) {
+    const cur = await this.getAdminCredentials();
+    if (!cur || !tokenMatches(cur, tokenHash, now)) return false;
+    const { resetTokenHash: _h, resetExpiresAt: _e, ...rest } = cur;
+    // Compare-and-set: the row only updates if this very token hash is still stored, so of two
+    // concurrent submissions exactly one gets a row back.
+    const { data, error } = await this.db
+      .from("admin_credentials")
+      .update({ data: { ...rest, passwordHash: newPasswordHash, sv: cur.sv + 1 } })
+      .eq("id", 1)
+      .eq("data->>resetTokenHash", tokenHash)
+      .select("id");
+    fail("consumeResetToken", error);
+    return (data?.length ?? 0) === 1;
+  }
 }
+
+/** Postgres "undefined_table" / PostgREST "table not in schema cache": migration 0002 not run yet. */
+const MISSING_TABLE = new Set(["42P01", "PGRST205"]);
 
 export function createSupabaseStore(): SupabaseStore {
   const url = process.env.SUPABASE_URL;

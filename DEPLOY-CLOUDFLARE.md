@@ -19,7 +19,7 @@ Telegram stay as in [DEPLOY.md](DEPLOY.md) steps 1 to 4.
    ```
 4. Set the secrets (each command asks for the value):
    ```bash
-   for s in SUPABASE_URL SUPABASE_SERVICE_KEY ADMIN_PASSWORD_HASH SESSION_SECRET TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; do npx wrangler secret put $s; done
+   for s in SUPABASE_URL SUPABASE_SERVICE_KEY ADMIN_USERNAME ADMIN_PASSWORD_HASH ADMIN_EMAIL SESSION_SECRET TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID RESEND_API_KEY RESEND_FROM; do npx wrangler secret put $s; done
    ```
 5. The build reads products from Supabase and bakes the public address into the pages, so create
    `.env.production.local` (git-ignored) with:
@@ -82,3 +82,33 @@ If live pages ever fail with error 1102 (CPU limit), that is the 10 ms limit, no
 
 Add the domain to Cloudflare (free plan), then in the Worker open **Settings, Domains & Routes, Add
 custom domain**. Update `SITE_URL` in both `wrangler.jsonc` and `.env.production.local`, then deploy again.
+
+## Admin sign-in, forgot password and email (Resend)
+
+The admin signs in with a **username and password**. The account (username, email, password hash) lives in
+the database table `admin_credentials` once the owner has changed anything (Settings > Account, or a
+password reset). Until then the Worker uses the secrets as the starting point:
+
+| Secret | Meaning |
+|---|---|
+| `ADMIN_USERNAME` | sign-in name. Leave it unset to use `admin`. |
+| `ADMIN_PASSWORD_HASH` | `npm run hash-password -- '<12+ character password>'` |
+| `ADMIN_EMAIL` | where reset links go. Without it "Forgot password" sends nothing (the page still shows the same neutral message and the server logs a warning). |
+| `RESEND_API_KEY` | API key from [resend.com](https://resend.com) (free plan is enough) |
+| `RESEND_FROM` | sender, e.g. `Plant House <admin@yourdomain.com>`. Default `onboarding@resend.dev`, which **only delivers to the email address of your own Resend account**. To send to any other address, verify a domain in Resend and use an address on it. |
+| `SITE_URL` | **required in production**: reset links are built from it, never from the request. If it is unset nothing is sent. |
+
+**Once a record exists in the database the secrets above are ignored for sign-in** (so a reset really
+retires the old password). Changing the password, from Settings > Account or a reset link, signs every
+other device out.
+
+**Deploy order (do not skip):**
+1. Supabase > SQL editor > run `supabase/migrations/0002_admin_auth.sql` (additive: one new table, nothing existing is touched).
+2. Set the new secrets (`ADMIN_EMAIL`, `RESEND_API_KEY`, optionally `ADMIN_USERNAME`, `RESEND_FROM`).
+3. `npm run deploy`.
+
+If the code is deployed before step 1 it still works: a missing table is treated as "no account saved yet"
+and the secrets are used. Any other database error blocks sign-in on purpose instead of falling back.
+
+Reset links expire after 30 minutes and work once. Limits: 3 reset requests per hour per IP, 3 reset emails per hour in total, 5 reset submissions per hour per IP, 5 sign-in attempts per 15 minutes per IP.
+In development (no `RESEND_API_KEY`) the email, with its link, is written to `.data/mail.log` instead of being sent.

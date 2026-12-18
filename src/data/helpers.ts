@@ -1,4 +1,5 @@
-import type { EsewaPayment, Order, PaymentStatus, Product, ProductFilter, Settings } from "./types";
+import { timingSafeEqual } from "node:crypto";
+import type { AdminCredentials, EsewaPayment, Order, PaymentStatus, Product, ProductFilter, Settings } from "./types";
 import { siteFallback } from "../config/site.ts";
 
 export function defaultSettings(): Settings {
@@ -70,4 +71,12 @@ export function applyPayment(
     next.esewa = merged as EsewaPayment;
   }
   return next;
+
+/** Constant-time hash compare plus a server-side expiry check. */
+export function tokenMatches(c: AdminCredentials, tokenHash: string, now: Date): boolean {
+  if (!c.resetTokenHash || !c.resetExpiresAt) return false;
+  const a = Buffer.from(c.resetTokenHash);
+  const b = Buffer.from(tokenHash);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
+  return new Date(c.resetExpiresAt).getTime() > now.getTime();
 }

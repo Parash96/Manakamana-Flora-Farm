@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getStore } from "@/data/store";
 import { getEsewaConfig } from "@/lib/esewa";
 import { orderPageUrl, settleOrder, siteBase } from "@/lib/esewaFlow";
+import { clientIp } from "@/lib/clientIp";
+import { allow } from "@/lib/rateLimit";
 import { isPermanentOrderId } from "@/lib/orderSession";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +31,7 @@ export async function GET(req: Request): Promise<Response> {
   const cfg = getEsewaConfig();
   const uuid = order.esewa?.uuids.at(-1);
   if (!cfg || !uuid) return go("failed");
+  if (!(await allow(`esewa-return:${clientIp(req)}`, 60, new Date()))) return go("failed");
   const result = await settleOrder(order, cfg, [uuid]);
   return go(result === "paid" ? "success" : result === "pending" ? "pending" : "failed");
 }

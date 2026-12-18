@@ -114,6 +114,18 @@ describe("order page payment banner", () => {
     expect(await screen.findByText(/couldn't start the payment/i)).toBeInTheDocument();
     expect(submitted).toHaveLength(0);
   });
+  it("retry says we're still confirming when the server answers pending, and points to contact at the attempt limit", async () => {
+    vi.stubGlobal("fetch", respond(200, { pending: true }));
+    const { unmount } = render(<OrderThanks lang="en" id={ID} payment="failed" pay={{ status: "pending" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Pay with eSewa again" }));
+    expect(await screen.findByText(/still confirming your earlier payment/i)).toBeInTheDocument();
+    unmount();
+    vi.stubGlobal("fetch", respond(409, { error: "too-many-attempts" }));
+    render(<OrderThanks lang="en" id={ID} payment="failed" pay={{ status: "pending" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Pay with eSewa again" }));
+    expect(await screen.findByText(/too many payment attempts/i)).toBeInTheDocument();
+    expect(submitted).toHaveLength(0);
+  });
   it("renders nothing extra for non-eSewa orders", () => {
     render(<OrderThanks lang="en" id={ID} payment="failed" />);
     expect(screen.queryByText(/esewa/i)).toBeNull();

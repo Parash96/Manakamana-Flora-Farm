@@ -8,6 +8,9 @@ import { allow } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
+const MAX_ATTEMPTS = 10;
+const CHECKED_ATTEMPTS = 3;
+
 const json = (body: unknown, status: number) => Response.json(body, { status });
 
 /**
@@ -27,12 +30,15 @@ export async function POST(req: Request): Promise<Response> {
   if (!order || order.payment !== "eSewa") return json({ error: "not-found" }, 404);
   if (order.paymentStatus === "paid") return json({ paid: true }, 200);
 
-  // A redirect may have been lost after the customer paid: ask eSewa about every attempt (newest first) before
-  // offering a new form, otherwise they could be charged twice.
-  const issued = [...(order.esewa?.uuids ?? [])].reverse();
+  if ((order.esewa?.attempts ?? 0) >= MAX_ATTEMPTS) return json({ error: "too-many-attempts" }, 409);
+
+  // A redirect may have been lost after the customer paid: ask eSewa about the newest attempts before offering a
+  // new form. Only when every checked attempt is definitely NOT paid do we issue another; unknown means wait.
+  const issued = (order.esewa?.uuids ?? []).slice(-CHECKED_ATTEMPTS).reverse();
   if (issued.length > 0) {
     const r = await settleOrder(order, cfg, issued);
     if (r === "paid") return json({ paid: true }, 200);
+    if (r !== "not-paid") return json({ pending: true }, 200);
   }
   const { action, fields } = await startAttempt(order, cfg, siteBase(req));
   return json({ action, fields }, 200);

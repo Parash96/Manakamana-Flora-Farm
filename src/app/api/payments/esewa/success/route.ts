@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getStore } from "@/data/store";
 import { getEsewaConfig, orderIdFromUuid, parseAmount, verifyReturnData } from "@/lib/esewa";
 import { orderPageUrl, settleOrder, siteBase } from "@/lib/esewaFlow";
+import { clientIp } from "@/lib/clientIp";
+import { allow } from "@/lib/rateLimit";
 import { isPermanentOrderId } from "@/lib/orderSession";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +37,8 @@ export async function GET(req: Request): Promise<Response> {
   if (data.status === "PENDING" || data.status === "AMBIGUOUS") return go("pending");
   if (data.status !== "COMPLETE") return go("failed");
 
+  // Each settle is an outbound status call: bound it per client (the customer's own return is one hit).
+  if (!(await allow(`esewa-return:${clientIp(req)}`, 60, new Date()))) return go("pending");
   const result = await settleOrder(order, cfg, [data.transaction_uuid]);
   return go(result === "paid" ? "success" : result === "pending" || result === "unavailable" ? "pending" : "failed");
 }

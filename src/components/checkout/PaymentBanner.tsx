@@ -37,19 +37,29 @@ export function PaymentBanner({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<"retry" | "wait" | "limit" | null>(null);
 
   async function retry() {
     if (busy) return;
     setBusy(true);
-    setError(false);
+    setError(null);
     try {
       const res = await fetch("/api/payments/esewa/start", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ orderId: id }),
       });
-      const body = (await res.json()) as { paid?: boolean; action?: unknown; fields?: unknown };
+      const body = (await res.json()) as { paid?: boolean; pending?: boolean; action?: unknown; fields?: unknown };
+      if (res.status === 409) {
+        setError("limit");
+        setBusy(false);
+        return;
+      }
+      if (res.ok && body.pending) {
+        setError("wait");
+        setBusy(false);
+        return;
+      }
       if (res.ok && body.paid) {
         router.replace(localePath(lang, `/order/${id}?payment=success`));
         router.refresh();
@@ -60,7 +70,7 @@ export function PaymentBanner({
     } catch {
       /* fall through to the error message */
     }
-    setError(true);
+    setError("retry");
     setBusy(false);
   }
 
@@ -105,7 +115,11 @@ export function PaymentBanner({
         <button type="button" onClick={retry} disabled={busy} className={btn}>
           {busy ? t("checkout.redirectingEsewa", lang) : t("pay.retry", lang)}
         </button>
-        {error ? <p role="alert" className="mt-2 text-sm text-terracotta">{t("pay.retryError", lang)}</p> : null}
+        {error ? (
+          <p role="alert" className="mt-2 text-sm text-terracotta">
+            {t(error === "wait" ? "pay.retryWait" : error === "limit" ? "pay.retryLimit" : "pay.retryError", lang)}
+          </p>
+        ) : null}
         {contact}
       </div>
     );

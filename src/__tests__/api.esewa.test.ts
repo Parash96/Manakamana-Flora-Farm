@@ -206,6 +206,21 @@ describe("GET /api/payments/esewa/failure", () => {
   });
 });
 
+describe("return handlers are rate limited (each hit is an outbound status call)", () => {
+  it("falls back to pending / failed instead of calling eSewa after 60 hits", async () => {
+    const { order, uuid } = await esewaOrder();
+    const f = vi.fn(() => status());
+    vi.stubGlobal("fetch", f);
+    const hit = (path: string, q: string) => new Request(`http://localhost${path}?${q}`, { headers: { "x-forwarded-for": "5.5.5.5" } });
+    const data = encodeURIComponent(await payload(uuid));
+    for (let i = 0; i < 60; i++) await success(hit("/api/payments/esewa/success", `data=${data}`));
+    expect(f).toHaveBeenCalledTimes(60);
+    expect(loc(await success(hit("/api/payments/esewa/success", `data=${data}`)))).toContain("payment=pending");
+    expect(loc(await failure(hit("/api/payments/esewa/failure", `oid=${order.id}`)))).toContain("payment=failed");
+    expect(f).toHaveBeenCalledTimes(60);
+  });
+});
+
 describe("POST /api/payments/esewa/start", () => {
   const startReq = (orderId: unknown, ip?: string) => post("/api/payments/esewa/start", { orderId }, ip);
 
@@ -227,6 +242,27 @@ describe("POST /api/payments/esewa/start", () => {
     const got = (await ctx.store.getOrder(order.id))!;
     expect(got).toMatchObject({ paymentStatus: "paid" });
     expect(got.esewa!.uuids).toEqual([uuid]);
+  });
+
+  it("returns {pending:true} and no form while an earlier attempt is pending or eSewa is unreachable", async () => {
+    const { order } = await esewaOrder();
+    status = statusJson({ status: "PENDING" });
+    expect(await (await start(startReq(order.id))).json()).toEqual({ pending: true });
+    status = () => Promise.reject(new DOMException("t", "TimeoutError"));
+    expect(await (await start(startReq(order.id))).json()).toEqual({ pending: true });
+    expect((await ctx.store.getOrder(order.id))!.esewa!.attempts).toBe(1); // no new attempt was issued
+  });
+
+  it("checks only the newest 3 attempts and stops at 10 attempts (409)", async () => {
+    const { order } = await esewaOrder();
+    const uuids = Array.from({ length: 6 }, (_, i) => `${order.id}-${i + 2}-aaaaa${i}`);
+    await ctx.store.setPayment(order.id, { esewa: { env: "test", uuids, attempts: 7 } });
+    const f = vi.fn(() => status());
+    vi.stubGlobal("fetch", f);
+    expect((await start(startReq(order.id))).status).toBe(200);
+    expect(f).toHaveBeenCalledTimes(3);
+    await ctx.store.setPayment(order.id, { esewa: { env: "test", uuids: [], attempts: 10 } });
+    expect((await start(startReq(order.id))).status).toBe(409);
   });
 
   it("404s for unknown, malformed and non-eSewa orders, and 503s when eSewa is unconfigured", async () => {

@@ -19,9 +19,15 @@ function fakeClient() {
     let head = false;
     let orderBy: { col: string; asc: boolean } | null = null;
     const filters: Filter[] = [];
+    const get = (r: Record<string, unknown>, col: string): unknown => {
+      const [head, ...rest] = col.split(/->>?/);
+      let v: unknown = r[head];
+      for (const k of rest) v = (v as Record<string, unknown> | undefined)?.[k];
+      return rest.length && v != null ? String(v) : v;
+    };
     const match = (r: Record<string, unknown>) =>
       filters.every((f) =>
-        f.op === "eq" ? r[f.col] === f.val : f.op === "gte" ? String(r[f.col]) >= String(f.val) : String(r[f.col]) < String(f.val),
+        f.op === "eq" ? get(r, f.col) === f.val : f.op === "gte" ? String(r[f.col]) >= String(f.val) : String(r[f.col]) < String(f.val),
       );
     const exec = () => {
       let rows = t(table).filter(match);
@@ -31,7 +37,7 @@ function fakeClient() {
       }
       if (mode === "update") {
         rows.forEach((r) => Object.assign(r, patch));
-        return { data: null, error: null };
+        return { data: rows.map((r) => ({ id: r.id })), error: null };
       }
       if (orderBy) {
         const { col, asc } = orderBy;
@@ -118,6 +124,56 @@ describe("SupabaseStore (mocked client)", () => {
     await s.setPayment(o.id, { paymentStatus: "paid", esewa: { env: "test", uuids: [], attempts: 0, refId: "R1", paidAt: "t" } });
     await s.setPayment(o.id, { paymentStatus: "failed", esewa: { env: "test", uuids: ["u2"], attempts: 2, refId: "X" } });
     expect(await s.getOrder(o.id)).toMatchObject({ paymentStatus: "paid", esewa: { refId: "R1", uuids: ["u1", "u2"], attempts: 2 } });
+  });
+
+  it("a stale admin write cannot undo a payment that landed in between (compare-and-set + retry)", async () => {
+    const { client } = fakeClient();
+    const s = new SupabaseStore(client);
+    const other = new SupabaseStore(client);
+    const o = await s.createOrder(
+      {
+        name: "A", phone: "+9779812345678", address: "x", area: "Kathmandu", deliveryDate: "d", payment: "eSewa", items: [], subtotal: 200,
+        delivery: "by-distance", status: "new", telegramSent: false, lang: "en", paymentStatus: "pending", esewa: { env: "test", uuids: ["u1"], attempts: 1 },
+      },
+      new Date("2026-12-13T18:20:00Z"),
+    );
+    const orig = s.getOrder.bind(s);
+    let first = true;
+    s.getOrder = async (id: string) => {
+      const stale = await orig(id);
+      if (first) {
+        first = false;
+        await other.setPayment(id, { paymentStatus: "paid", esewa: { env: "test", uuids: ["u2"], attempts: 2, refId: "R" } });
+      }
+      return stale;
+    };
+    await s.setOrderStatus(o.id, "delivered");
+    expect(await other.getOrder(o.id)).toMatchObject({ status: "delivered", paymentStatus: "paid", esewa: { refId: "R", uuids: ["u1", "u2"] } });
+  });
+
+  it("two concurrent attempts both keep their uuid", async () => {
+    const { client } = fakeClient();
+    const a = new SupabaseStore(client);
+    const b = new SupabaseStore(client);
+    const o = await a.createOrder(
+      {
+        name: "A", phone: "+9779812345678", address: "x", area: "Kathmandu", deliveryDate: "d", payment: "eSewa", items: [], subtotal: 200,
+        delivery: "by-distance", status: "new", telegramSent: false, lang: "en", paymentStatus: "pending", esewa: { env: "test", uuids: ["u1"], attempts: 1 },
+      },
+      new Date("2026-12-13T18:20:00Z"),
+    );
+    const orig = a.getOrder.bind(a);
+    let first = true;
+    a.getOrder = async (id: string) => {
+      const stale = await orig(id);
+      if (first) {
+        first = false;
+        await b.setPayment(id, { esewa: { env: "test", uuids: ["u2"], attempts: 2 } });
+      }
+      return stale;
+    };
+    await a.setPayment(o.id, { esewa: { env: "test", uuids: ["u2b"], attempts: 2 } });
+    expect((await a.getOrder(o.id))!.esewa!.uuids).toEqual(["u1", "u2", "u2b"]);
   });
 
   it("settings default and round-trip; hit limits", async () => {

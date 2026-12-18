@@ -42,7 +42,7 @@ npm run cf:preview    # optional: run locally in Cloudflare's runtime first (nee
 
 Customers who pick eSewa at checkout are sent to eSewa's page to log in and pay, then return to their order page.
 
-- **Test mode (default):** with nothing set, the site uses eSewa's public sandbox (`ESEWA_ENV=test`, product code `EPAYTEST`).
+- **Test mode:** `ESEWA_ENV=test` uses eSewa's public sandbox (product code `EPAYTEST`). Outside production it is the default; **in production it must be set explicitly**: with `ESEWA_ENV` unset a production deploy refuses eSewa (order saved, customer told to contact you), so real customers never reach the sandbox.
   No real money moves, and paid orders show a **TEST** badge in the admin. Sandbox login: ID `9711111111`, password `Test@123`, token `123456`.
 - **Live mode:** register as a merchant with eSewa (merchant onboarding gives you a product/merchant code and a secret key). Then:
   ```bash

@@ -57,6 +57,15 @@ describe("eSewa config", () => {
     vi.stubEnv("ESEWA_SECRET_KEY", "");
     expect(cfg()).toMatchObject({ env: "test", productCode: "EPAYTEST" });
   });
+  it("in production an unset ESEWA_ENV fails closed; an explicit test or live opts in", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ESEWA_ENV", "");
+    vi.stubEnv("ESEWA_PRODUCT_CODE", "");
+    vi.stubEnv("ESEWA_SECRET_KEY", "");
+    expect(getEsewaConfig()).toBeNull();
+    vi.stubEnv("ESEWA_ENV", "test");
+    expect(getEsewaConfig()).toMatchObject({ env: "test" });
+  });
   it("fails closed in live mode when a key is missing", () => {
     vi.stubEnv("ESEWA_ENV", "live");
     vi.stubEnv("ESEWA_PRODUCT_CODE", "NP-ES-X");

@@ -31,7 +31,10 @@ export interface EsewaConfig {
 
 /** null = eSewa cannot be used (live mode without both keys): callers must fail closed. */
 export function getEsewaConfig(): EsewaConfig | null {
-  const env: EsewaEnv = process.env.ESEWA_ENV?.trim().toLowerCase() === "live" ? "live" : "test";
+  const raw = process.env.ESEWA_ENV?.trim().toLowerCase();
+  // Production must opt in explicitly: an unset ESEWA_ENV must never send real customers to the public sandbox.
+  if (process.env.NODE_ENV === "production" && raw !== "live" && raw !== "test") return null;
+  const env: EsewaEnv = raw === "live" ? "live" : "test";
   const productCode = process.env.ESEWA_PRODUCT_CODE?.trim() || (env === "test" ? TEST_PRODUCT_CODE : "");
   const secretKey = process.env.ESEWA_SECRET_KEY?.trim() || (env === "test" ? TEST_SECRET_KEY : "");
   if (!productCode || !secretKey) return null;

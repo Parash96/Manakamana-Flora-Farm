@@ -44,6 +44,11 @@ export interface Product {
   images: ProductImage[];
   options: ProductOption[];
   inStock: boolean;
+  /**
+   * Units on hand for the whole plant (all sizes together). undefined/null = not tracked.
+   * Tracked 0 counts as out of stock on the shop, whatever `inStock` says.
+   */
+  stockQty?: number | null;
   featured: boolean;
   plantOfTheMonth: boolean;
   sortOrder: number;
@@ -99,6 +104,12 @@ export interface Order {
   /** Only set for online-payment methods (eSewa). Moves pending -> paid only; "paid" is final. */
   paymentStatus?: PaymentStatus;
   esewa?: EsewaPayment;
+  /** When the owner first opened this order in admin (ISO). Unset = never opened. */
+  seenAt?: string;
+  /** Set once the order's units went back into tracked stock (cancel), so it never happens twice. */
+  stockReturned?: boolean;
+  /** Units actually taken out of tracked stock for this order (0-qty lines are left out). Cancel restores exactly this. */
+  stockTaken?: { productId: string; qty: number }[];
 }
 
 export type LeadStatus = "new" | "handled";
@@ -153,4 +164,10 @@ export interface ProductFilter {
   featured?: boolean;
   inStock?: boolean;
   q?: string;
+}
+
+/** Order list window by created time: `from` inclusive, `to` exclusive. */
+export interface OrderRange {
+  from?: Date;
+  to?: Date;
 }

@@ -22,6 +22,7 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
   const [prices, setPrices] = useState<Record<string, string>>(
     Object.fromEntries(product.options.map((o) => [o.key, String(o.price)])),
   );
+  const [stockText, setStockText] = useState(product.stockQty == null ? "" : String(product.stockQty));
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: ReactNode } | null>(null);
   const set = <K extends keyof Product>(k: K, v: Product[K]) => setP((x) => ({ ...x, [k]: v }));
@@ -58,6 +59,7 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
       images: p.images,
       options: p.options.map((o) => ({ key: o.key, price: Number(prices[o.key] || 0), inStock: o.inStock })),
       inStock: p.inStock,
+      stockQty: stockText.trim() === "" ? null : Number(stockText),
       featured: p.featured,
       plantOfTheMonth: p.plantOfTheMonth,
     };
@@ -119,6 +121,21 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
           <span className="font-medium">Plant is in stock</span>
           <Switch checked={p.inStock} onChange={(v) => set("inStock", v)} label="Plant is in stock" />
         </div>
+        <div>
+          <label htmlFor="stock-qty" className={label}>Plants in stock (optional)</label>
+          <input
+            id="stock-qty"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="Not counted"
+            value={stockText}
+            onChange={(e) => setStockText(e.target.value.replace(/[^\d]/g, ""))}
+            className={input}
+          />
+          <p className="mt-1 text-sm text-base/70">
+            Counts the plant in all sizes together. Orders take units off automatically, and at 0 the shop shows it as out of stock. Leave empty to not count; the switches above still work.
+          </p>
+        </div>
         {p.options.map((o) => (
           <div key={o.key} className="flex items-end gap-3">
             <div className="flex-1">
@@ -159,7 +176,7 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
         <ImageManager images={p.images} onChange={(v) => set("images", v)} slugHint={slug} name={p.name} />
       </section>
 
-      <div className="sticky bottom-20 z-10 space-y-2 md:bottom-4">
+      <div className="sticky bottom-4 z-10 space-y-2 pb-[env(safe-area-inset-bottom)]">
         {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? okText : errorText}>{msg.text}</p>}
         <button type="submit" disabled={saving} className={`${btnPrimary} w-full shadow-lg`}>{saving ? "Saving…" : "Save product"}</button>
       </div>

@@ -2,6 +2,8 @@ import { getStore } from "@/data/store";
 import { orderRequestSchema } from "@/data/schemas";
 import type { OrderItem } from "@/data/types";
 import { reprice } from "@/cart/reprice";
+import { reserveStock } from "@/lib/stock";
+import { revalidateProduct } from "@/app/admin/_lib/revalidate";
 import { orderAlert, orderMessage } from "@/lib/orderMessage";
 import { waUrl } from "@/lib/whatsapp";
 import { sendTelegram } from "@/lib/telegram";
@@ -85,6 +87,14 @@ export async function POST(req: Request): Promise<Response> {
   );
 
   // The order is saved; nothing below may turn this into a failure.
+  const reserved = await reserveStock(store, order.id, items);
+  if (reserved.length > 0) {
+    try {
+      revalidateProduct(reserved.map((p) => p.slug)); // the shop shows the new count / sold-out state
+    } catch {
+      /* the page refreshes on its own schedule */
+    }
+  }
   const site = process.env.SITE_URL?.replace(/\/$/, "");
   try {
     const { ok } = await sendTelegram(orderAlert(order, site ? `${site}/admin/orders` : undefined));

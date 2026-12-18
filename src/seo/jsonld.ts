@@ -1,3 +1,4 @@
+import { plantInStock } from "@/data/stock";
 import type { Product, Settings } from "@/data/types";
 import { siteFallback } from "@/config/site";
 import { t, type DictKey, type Lang } from "@/i18n/t";
@@ -37,7 +38,7 @@ export function storeJsonLd(settings: Settings, lang: Lang): Record<string, unkn
 /** Product with an AggregateOffer over the size options; availability follows live stock. */
 export function productJsonLd(p: Product, lang: Lang): Record<string, unknown> {
   const prices = p.options.map((o) => o.price).filter((n) => n > 0);
-  const available = p.inStock && p.options.some((o) => o.inStock);
+  const available = plantInStock(p) && p.options.some((o) => o.inStock);
   const url = absoluteUrl(lang, `/plants/${p.slug}`);
   return {
     "@context": "https://schema.org",

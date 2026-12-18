@@ -19,6 +19,11 @@ vi.mock("@/app/admin/actions", () => ({
   login: vi.fn(),
   logout: vi.fn(),
 }));
+vi.mock("@/app/admin/panelActions", () => ({
+  openOrder: vi.fn(async () => undefined),
+  previewBulkPrices: vi.fn(),
+  applyBulkPrices: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/admin/products",
@@ -103,11 +108,12 @@ const order = (over: Partial<Order> = {}): Order => ({
 });
 
 describe("OrdersList", () => {
-  it("shows newest first with items, totals, WhatsApp and call links", () => {
+  it("shows newest first with items, totals, WhatsApp and call links", async () => {
     render(<OrdersList orders={[order({ id: "OLD", createdAt: "2026-12-01T00:00:00.000Z" }), order()]} />);
     const ids = screen.getAllByTestId("order-id").map((e) => e.textContent);
     expect(ids).toEqual(["MFF-20261213-0001", "OLD"]);
     const first = screen.getAllByRole("article")[0];
+    await userEvent.click(within(first).getByRole("button", { name: /MFF-20261213-0001/ }));
     expect(within(first).getByText(/Rose \(Big pot\) × 2/)).toBeInTheDocument();
     expect(within(first).getByText(/Total \(plants\): Rs\. 200/)).toBeInTheDocument();
     expect(within(first).getByRole("link", { name: /message on whatsapp/i }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/9779801234567\?text=/);
@@ -129,6 +135,7 @@ describe("OrdersList", () => {
   });
   it("changes status via the select", async () => {
     render(<OrdersList orders={[order()]} />);
+    await userEvent.click(screen.getByRole("button", { name: /MFF-20261213-0001/ }));
     await userEvent.selectOptions(screen.getByRole("combobox", { name: /status/i }), "confirmed");
     expect(actions.setOrderStatus).toHaveBeenCalledWith("MFF-20261213-0001", "confirmed");
   });

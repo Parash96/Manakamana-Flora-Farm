@@ -155,6 +155,7 @@ const en = {
   "cart.noticePrice": "The price of {name} has changed.",
   "cart.noticeOut": "{name} ({option}) is out of stock and was removed.",
   "cart.noticeRemoved": "An item is no longer available and was removed.",
+  "cart.noticeLow": "Only {n} of {name} ({option}) left, so the quantity was reduced.",
 
   "wa.chat": "Chat on WhatsApp",
 
@@ -524,6 +525,7 @@ const ne: Record<DictKey, string> = {
   "cart.noticePrice": "{name} को मूल्य परिवर्तन भएको छ।",
   "cart.noticeOut": "{name} ({option}) स्टकमा छैन, त्यसैले हटाइयो।",
   "cart.noticeRemoved": "एउटा सामान अब उपलब्ध छैन, त्यसैले हटाइयो।",
+  "cart.noticeLow": "{name} ({option}) केवल {n} मात्र बाँकी छ, त्यसैले संख्या घटाइयो।",
 
   "wa.chat": "व्हाट्सएपमा कुरा गर्नुहोस्",
 

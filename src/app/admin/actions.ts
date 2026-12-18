@@ -18,6 +18,7 @@ import { hasAdminSession, requireAdmin } from "@/lib/adminSession";
 import { clientIp } from "@/lib/clientIp";
 import { leadAlert, orderAlert } from "@/lib/orderMessage";
 import { normalizeNepalPhone, toWhatsAppNumber } from "@/lib/phone";
+import { restoreOrderStock } from "@/lib/stock";
 import { sendTelegram } from "@/lib/telegram";
 import type { ActionResult, ProductInput, SettingsInput } from "./_lib/types";
 import { revalidateProduct, revalidateSettings, slugify } from "./_lib/revalidate";
@@ -101,6 +102,13 @@ export async function saveProduct(
     return { ok: false, error: `${unpriced.label.en} price: enter a price above Rs. 0, or switch that option off` };
   }
 
+  // Saving the form writes the count it was opened with. An order that arrives while the form is open
+  // is overwritten by this save (the one stock race left; adjustStock itself is safe).
+  const stockQty = input.stockQty ?? null;
+  if (stockQty !== null && !(Number.isInteger(stockQty) && stockQty >= 0)) {
+    return { ok: false, error: "Stock count must be a whole number, 0 or more (leave it empty to not count)" };
+  }
+
   const now = new Date().toISOString();
   const candidate: Product = {
     id: existing?.id ?? crypto.randomUUID(),
@@ -116,6 +124,7 @@ export async function saveProduct(
     images: (input.images ?? []).filter((i) => i.url),
     options,
     inStock: !!input.inStock,
+    stockQty,
     featured: !!input.featured,
     plantOfTheMonth: !!input.plantOfTheMonth,
     sortOrder: existing?.sortOrder ?? (await store.listProducts()).length,
@@ -147,7 +156,13 @@ export async function deleteProduct(id: string): Promise<void> {
 
 export async function setOrderStatus(id: string, status: OrderStatus): Promise<void> {
   await requireAdmin();
-  await getStore().setOrderStatus(id, status);
+  const store = getStore();
+  await store.setOrderStatus(id, status);
+  // Cancelling gives the order's units back to tracked stock, once.
+  if (status === "cancelled") {
+    const back = await restoreOrderStock(store, id);
+    if (back.length > 0) revalidateProduct(back.map((p) => p.slug));
+  }
 }
 
 export async function setLeadStatus(id: string, status: LeadStatus): Promise<void> {

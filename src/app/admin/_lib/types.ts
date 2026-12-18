@@ -16,6 +16,8 @@ export interface ProductInput {
   images: ProductImage[];
   options: { key: string; price: number; inStock: boolean }[];
   inStock: boolean;
+  /** Units on hand for the plant; null/undefined = not counted. */
+  stockQty?: number | null;
   featured: boolean;
   plantOfTheMonth: boolean;
 }

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { plantInStock } from "@/data/stock";
 import type { Product } from "@/data/types";
 import { localePath } from "@/i18n/paths";
 import { t, type Lang } from "@/i18n/t";
@@ -10,8 +11,8 @@ import { ArrowRight } from "@/components/icons";
 import { NextPlantCountdown, PlantOfDayStage } from "./PlantOfDayFx";
 
 /** Lowest in-stock option price, or null when nothing can be bought right now. */
-export function fromPrice(p: Pick<Product, "options" | "inStock">): number | null {
-  if (!p.inStock) return null;
+export function fromPrice(p: Pick<Product, "options" | "inStock"> & { stockQty?: number | null }): number | null {
+  if (!plantInStock(p)) return null;
   const prices = p.options.filter((o) => o.inStock).map((o) => o.price);
   return prices.length ? Math.min(...prices) : null;
 }

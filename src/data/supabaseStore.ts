@@ -2,9 +2,9 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { applyPayment, applyStock, defaultSettings, matchesFilter, sortProducts } from "./helpers";
+import { applyPayment, applyStock, applyOptionPrices, applyStockDelta, defaultSettings, matchesFilter, sortProducts } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
-import type { Lead, Order, Product, Settings } from "./types";
+import type { Lead, Order, OrderRange, Product, Settings } from "./types";
 
 type Row<T> = { data: T };
 
@@ -64,14 +64,17 @@ export class SupabaseStore implements DataStore {
     return order;
   }
 
-  async listOrders() {
-    const { data, error } = await this.db.from("orders").select("data").order("created_at", { ascending: false });
+  async listOrders(range?: OrderRange) {
+    let q = this.db.from("orders").select("data");
+    if (range?.from) q = q.gte("created_at", range.from.toISOString());
+    if (range?.to) q = q.lt("created_at", range.to.toISOString());
+    const { data, error } = await q.order("created_at", { ascending: false });
     fail("listOrders", error);
     return ((data ?? []) as Row<Order>[]).map((r) => r.data);
   }
 
   /**
-   * Read-compute-write with a compare-and-set on the payment fields, retried: a concurrent payment write
+   * Read-compute-write with a compare-and-set on the payment fields and the seen/stock markers, retried: a concurrent payment write
    * (or an admin status write) can never be overwritten with a stale copy.
    */
   private async updateOrder(id: string, compute: (cur: Order) => Order) {
@@ -81,6 +84,11 @@ export class SupabaseStore implements DataStore {
       let q = this.db.from("orders").update({ data: compute(cur) }).eq("id", id);
       if (cur.esewa) q = q.eq("data->esewa->>attempts", String(cur.esewa.attempts));
       if (cur.paymentStatus) q = q.eq("data->>paymentStatus", cur.paymentStatus);
+      // Also guard the admin-owned markers, so a write computed from a stale copy can never clear
+      // seenAt / stockReturned / stockTaken (that would allow a second stock restore).
+      q = cur.seenAt ? q.eq("data->>seenAt", cur.seenAt) : q.is("data->>seenAt", null);
+      q = cur.stockReturned ? q.eq("data->>stockReturned", "true") : q.is("data->>stockReturned", null);
+      if (!cur.stockTaken) q = q.is("data->>stockTaken", null);
       const { data, error } = await q.select("id");
       fail("orders update", error);
       if ((data ?? []).length > 0) return;
@@ -106,6 +114,70 @@ export class SupabaseStore implements DataStore {
 
   async setPayment(id: string, patch: Parameters<DataStore["setPayment"]>[1]) {
     await this.updateOrder(id, (cur) => applyPayment(cur, patch));
+  }
+
+  async adjustStock(id: string, delta: number) {
+    for (let i = 0; i < 5; i++) {
+      const cur = await this.getProductById(id);
+      if (!cur) return null;
+      const next = applyStockDelta(cur, delta);
+      if (next === cur) return { product: cur, applied: 0 };
+      // Compare-and-set on the count we read: a concurrent order's decrement makes this match nothing, and we retry.
+      const { data, error } = await this.db
+        .from("products")
+        .update({ data: next })
+        .eq("id", id)
+        .eq("data->>stockQty", String(cur.stockQty))
+        .select("id");
+      fail("adjustStock", error);
+      if ((data ?? []).length > 0) return { product: next, applied: (next.stockQty ?? 0) - (cur.stockQty ?? 0) };
+    }
+    throw new Error("supabase adjustStock: row kept changing, gave up");
+  }
+
+  async setOptionPrices(changes: { id: string; prices: Record<string, number> }[]) {
+    for (const c of changes) {
+      for (let i = 0; i < 5; i++) {
+        const cur = await this.getProductById(c.id);
+        if (!cur) break;
+        const next = applyOptionPrices(cur, c.prices);
+        if (next === cur) break;
+        // Compare-and-set on updatedAt (every product write bumps it), so a concurrent stock/admin write retries.
+        const { data, error } = await this.db
+          .from("products")
+          .update({ data: next })
+          .eq("id", c.id)
+          .eq("data->>updatedAt", cur.updatedAt)
+          .select("id");
+        fail("setOptionPrices", error);
+        if ((data ?? []).length > 0) break;
+        if (i === 4) throw new Error("supabase setOptionPrices: row kept changing, gave up");
+      }
+    }
+  }
+
+  async setStockTaken(id: string, taken: { productId: string; qty: number }[]) {
+    const cur = await this.getOrder(id);
+    if (!cur || cur.stockTaken) return;
+    await this.updateOrder(id, (o) => (o.stockTaken ? o : { ...o, stockTaken: taken }));
+  }
+
+  async markOrderSeen(id: string, at: Date) {
+    const cur = await this.getOrder(id);
+    if (!cur || cur.seenAt) return;
+    await this.updateOrder(id, (o) => (o.seenAt ? o : { ...o, seenAt: at.toISOString() }));
+  }
+
+  async claimStockReturn(id: string) {
+    let claimed = false;
+    await this.updateOrder(
+      id,
+      (o) => {
+        claimed = !o.stockReturned;
+        return claimed ? { ...o, stockReturned: true } : o;
+      },
+    );
+    return claimed;
   }
 
   setOrderStatus(id: string, status: Order["status"]) {

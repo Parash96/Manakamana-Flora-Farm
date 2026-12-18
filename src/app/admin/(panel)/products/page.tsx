@@ -8,7 +8,6 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const products = await getStore().listProducts();
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-semibold">Products</h1>
       <ProductsList products={products} initialRefOnly={ref === "1"} />
     </div>
   );

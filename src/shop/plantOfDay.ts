@@ -1,10 +1,11 @@
+import { plantInStock } from "@/data/stock";
 import type { Product } from "@/data/types";
 import { nepalDayNumber } from "@/lib/orderId";
 
 /** Plants that can be Plant of the Day: in stock (some size buyable), with a photo, not supplies. */
 export function plantOfDayPool<P extends Pick<Product, "id" | "category" | "inStock" | "options" | "images">>(products: P[]): P[] {
   return products
-    .filter((p) => p.category !== "supplies" && p.inStock && p.options.some((o) => o.inStock) && p.images.length > 0)
+    .filter((p) => p.category !== "supplies" && plantInStock(p) && p.options.some((o) => o.inStock) && p.images.length > 0)
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 

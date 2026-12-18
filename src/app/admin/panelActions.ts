@@ -3,6 +3,8 @@
 import { getStore } from "@/data/store";
 import { bulkPriceRequestSchema, planBulkPriceChange, type BulkPriceRow } from "@/data/bulkPrice";
 import { requireAdmin } from "@/lib/adminSession";
+import { derivePayment } from "@/lib/paymentState";
+import { revalidatePath } from "next/cache";
 import { revalidateProduct } from "./_lib/revalidate";
 
 // Server actions of the admin panel (bulk rates, seen orders). The older actions stay in actions.ts.
@@ -11,6 +13,34 @@ import { revalidateProduct } from "./_lib/revalidate";
 export async function openOrder(id: string): Promise<void> {
   await requireAdmin();
   await getStore().markOrderSeen(String(id), new Date());
+}
+
+export type PaidResult = { ok: true; paid: boolean } | { ok: false; error: string };
+
+/**
+ * The owner marks an order paid (cash at the door, bank transfer checked) or undoes that. The rules live here and in the
+ * store, not only in the UI: a gateway-confirmed payment is never changed, a cancelled order cannot be marked, and gateway
+ * fields are never touched. Cash, bank transfer, manual Khalti and an awaiting/failed eSewa or Khalti order may be marked.
+ */
+export async function setOrderPaid(id: string, paid: boolean): Promise<PaidResult> {
+  await requireAdmin();
+  const store = getStore();
+  const orderId = String(id);
+  const cur = await store.getOrder(orderId);
+  if (!cur) return { ok: false, error: "Order not found" };
+  const before = derivePayment(cur);
+  if (before.source === "gateway") return { ok: false, error: "Paid online and confirmed by the payment gateway, so it can't be changed here." };
+  if (paid && before.state === "cancelled") return { ok: false, error: "This order is cancelled, so it can't be marked paid." };
+  const after = await store.setManualPayment(orderId, !!paid, new Date());
+  if (!after) return { ok: false, error: "Order not found" };
+  const now = derivePayment(after);
+  // A gateway payment that landed in between wins: say so rather than pretend the mark was saved.
+  if ((now.state === "paid") !== !!paid) {
+    return { ok: false, error: now.source === "gateway" ? "The customer just paid online, so nothing was changed." : "Couldn't save that. Refresh and try again." };
+  }
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin");
+  return { ok: true, paid: !!paid };
 }
 
 export type BulkPreview =

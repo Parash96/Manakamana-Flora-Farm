@@ -7,7 +7,7 @@ import { parsePeriod, rankSales } from "../_lib/salesRanking";
 import { Checklist } from "../_components/Checklist";
 import { RecentOrders } from "../_components/RecentOrders";
 import { SalesCard } from "../_components/SalesCard";
-import { recentOrders, isUnseen } from "../_lib/orderView";
+import { recentOrders, isUnseen, pendingPaymentCount } from "../_lib/orderView";
 import { card } from "../_components/ui";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +41,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   const stats = [
     { label: "New orders", value: orders.filter((o) => o.status === "new").length, href: "/admin/orders", sub: `${orders.filter(isUnseen).length} not opened yet` },
+    { label: "Payment pending", value: pendingPaymentCount(orders), href: "/admin/orders?view=history&range=30d&pay=pending", sub: "open orders not paid yet" },
     { label: "New leads", value: leads.filter((l) => l.status === "new").length, href: "/admin/leads" },
     { label: "Out of stock", value: outOfStock, href: "/admin/products", sub: `${optionsOut} sizes out` },
     { label: "Reference prices left", value: referenceCount, href: "/admin/products?ref=1" },
@@ -48,7 +49,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-5">
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {stats.map((s) => (
           <li key={s.label}>
             <Link href={s.href} className={`${card} block min-h-24 hover:bg-white/70`}>

@@ -71,6 +71,30 @@ function suite(name: string, make: () => Promise<{ store: DataStore; cleanup?: (
       expect((await store.getOrder(o.id))?.stockTaken).toEqual([{ productId: "p1", qty: 1 }]);
     });
 
+    it("setManualPayment marks, keeps the first time, undoes, and never touches gateway fields", async () => {
+      const o = await store.createOrder({ ...orderInput, payment: "eSewa", paymentStatus: "pending", esewa: { env: "test", uuids: ["u1"], attempts: 1 } }, new Date("2026-12-13T06:00:00Z"));
+      const first = await store.setManualPayment(o.id, true, new Date("2026-12-14T01:00:00Z"));
+      expect(first?.manualPayment).toEqual({ paidAt: "2026-12-14T01:00:00.000Z", by: "owner" });
+      await store.setManualPayment(o.id, true, new Date("2026-12-15T01:00:00Z"));
+      expect((await store.getOrder(o.id))?.manualPayment?.paidAt).toBe("2026-12-14T01:00:00.000Z");
+      expect(await store.getOrder(o.id)).toMatchObject({ paymentStatus: "pending", esewa: { uuids: ["u1"], attempts: 1 } });
+      const undone = await store.setManualPayment(o.id, false, new Date());
+      expect(undone).not.toHaveProperty("manualPayment");
+      expect(await store.getOrder(o.id)).not.toHaveProperty("manualPayment");
+      expect(await store.setManualPayment("missing", true, new Date())).toBeNull();
+    });
+
+    it("setManualPayment refuses a gateway-paid order and a cancelled one; seenAt and stock markers survive", async () => {
+      const paid = await store.createOrder({ ...orderInput, payment: "eSewa", paymentStatus: "paid", esewa: { env: "live", uuids: ["u"], attempts: 1, refId: "R" } }, new Date());
+      expect((await store.setManualPayment(paid.id, true, new Date()))).not.toHaveProperty("manualPayment");
+      const cancelled = await store.createOrder({ ...orderInput, status: "cancelled" }, new Date());
+      expect(await store.setManualPayment(cancelled.id, true, new Date())).not.toHaveProperty("manualPayment");
+      const o = await store.createOrder(orderInput, new Date());
+      await store.markOrderSeen(o.id, new Date("2026-12-14T01:00:00Z"));
+      await store.setManualPayment(o.id, true, new Date("2026-12-14T02:00:00Z"));
+      expect(await store.getOrder(o.id)).toMatchObject({ seenAt: "2026-12-14T01:00:00.000Z", manualPayment: { by: "owner" } });
+    });
+
     it("markOrderSeen sets seenAt once; the first open wins", async () => {
       const o = await store.createOrder(orderInput, new Date("2026-12-13T06:00:00Z"));
       expect((await store.getOrder(o.id))?.seenAt).toBeUndefined();
@@ -200,5 +224,62 @@ describe("SupabaseStore setOptionPrices", () => {
     const p = (await store.getProductById("p1"))!;
     expect(p.stockQty).toBe(2);
     expect(p.options[1].price).toBe(777);
+  });
+});
+
+describe("SupabaseStore: the owner's paid mark vs stale writes", () => {
+  function raced(inject: (rows: Record<string, unknown>[]) => void) {
+    const f = fakeClient();
+    let fired = false;
+    const real = f.client.from.bind(f.client);
+    (f.client as unknown as { from: unknown }).from = (table: string) => {
+      const b = real(table) as unknown as Record<string, (...a: unknown[]) => unknown>;
+      if (table !== "orders") return b;
+      const update = b.update.bind(b);
+      b.update = (patch: unknown) => {
+        if (!fired) {
+          fired = true;
+          inject(f.tables.orders);
+        }
+        return update(patch);
+      };
+      return b;
+    };
+    return f;
+  }
+  const withData = (rows: Record<string, unknown>[], extra: object) => {
+    rows[0].data = { ...(rows[0].data as object), ...extra };
+  };
+
+  it("a status write computed before the owner's mark does not clear it", async () => {
+    const f = raced((rows) => withData(rows, { manualPayment: { paidAt: "2026-12-14T00:00:00.000Z", by: "owner" } }));
+    const store = new SupabaseStore(f.client);
+    const o = await store.createOrder(orderInput, new Date("2026-12-13T06:00:00Z"));
+    await store.setOrderStatus(o.id, "confirmed");
+    expect(await store.getOrder(o.id)).toMatchObject({ status: "confirmed", manualPayment: { paidAt: "2026-12-14T00:00:00.000Z" } });
+  });
+  it("an undo computed from a stale (marked) copy cannot clear a newer mark", async () => {
+    const f = raced((rows) => withData(rows, { manualPayment: { paidAt: "2026-12-15T00:00:00.000Z", by: "owner" } }));
+    const store = new SupabaseStore(f.client);
+    const o = await store.createOrder({ ...orderInput, manualPayment: { paidAt: "2026-12-14T00:00:00.000Z", by: "owner" } }, new Date("2026-12-13T06:00:00Z"));
+    await store.setManualPayment(o.id, false, new Date());
+    // The stale undo lost and retried against the newer copy, so the final state follows the latest request: cleared once, from fresh data.
+    expect(await store.getOrder(o.id)).not.toHaveProperty("manualPayment");
+  });
+  it("a mark computed before the gateway confirmed payment loses to it", async () => {
+    const f = raced((rows) => withData(rows, { paymentStatus: "paid", esewa: { env: "live", uuids: ["u"], attempts: 1, refId: "R" } }));
+    const store = new SupabaseStore(f.client);
+    const o = await store.createOrder({ ...orderInput, payment: "eSewa", paymentStatus: "pending", esewa: { env: "live", uuids: ["u"], attempts: 1 } }, new Date("2026-12-13T06:00:00Z"));
+    const got = await store.setManualPayment(o.id, true, new Date());
+    expect(got).not.toHaveProperty("manualPayment");
+    expect(await store.getOrder(o.id)).toMatchObject({ paymentStatus: "paid", esewa: { refId: "R" } });
+    expect(await store.getOrder(o.id)).not.toHaveProperty("manualPayment");
+  });
+  it("a gateway write computed before the owner's mark keeps the mark", async () => {
+    const f = raced((rows) => withData(rows, { manualPayment: { paidAt: "2026-12-14T00:00:00.000Z", by: "owner" } }));
+    const store = new SupabaseStore(f.client);
+    const o = await store.createOrder({ ...orderInput, payment: "eSewa", paymentStatus: "pending", esewa: { env: "live", uuids: ["u"], attempts: 1 } }, new Date("2026-12-13T06:00:00Z"));
+    expect(await store.setPayment(o.id, { paymentStatus: "paid", esewa: { refId: "R" } })).toBe(true);
+    expect(await store.getOrder(o.id)).toMatchObject({ paymentStatus: "paid", manualPayment: { paidAt: "2026-12-14T00:00:00.000Z" } });
   });
 });

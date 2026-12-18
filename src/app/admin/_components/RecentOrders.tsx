@@ -3,7 +3,7 @@ import type { Order } from "@/data/types";
 import { formatNpr } from "@/lib/money";
 import { nepalDateTime } from "../_lib/format";
 import { isUnseen } from "../_lib/orderView";
-import { PaymentBadge } from "./PaymentBadge";
+import { PaymentStatus } from "./PaymentStatus";
 import { card } from "./ui";
 
 /** Dashboard card: the newest orders of the last 7 days. Links only; opening one happens on the Orders page. */
@@ -35,7 +35,7 @@ export function RecentOrders({ orders, limit = 5 }: { orders: Order[]; limit?: n
                       <time dateTime={o.createdAt}>{nepalDateTime(o.createdAt)}</time> · {o.name}
                     </span>
                   </span>
-                  <PaymentBadge order={o} />
+                  <PaymentStatus order={o} />
                   <span className="font-semibold">{formatNpr(o.subtotal, "en")}</span>
                 </Link>
               </li>

@@ -1,5 +1,6 @@
 import { nepalDateKey, nextNepalMidnight } from "@/lib/orderId";
 import type { Order } from "@/data/types";
+import { derivePayment, isOpenOrder, isPaymentPending } from "@/lib/paymentState";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -72,4 +73,30 @@ export function groupByNepalDay(orders: Order[]): DayGroup[] {
     else groups.push({ key, label: dayLabel(key), orders: [o] });
   }
   return groups;
+}
+
+export const PAY_FILTERS = [
+  { key: "all", label: "All" },
+  { key: "paid", label: "Paid" },
+  { key: "pending", label: "Payment pending" },
+] as const;
+export type PayFilter = (typeof PAY_FILTERS)[number]["key"];
+
+/** Unknown values mean "all", so a hand-edited URL never hides orders by accident. */
+export function parsePayFilter(raw: string | string[] | undefined): PayFilter {
+  return raw === "paid" || raw === "pending" ? raw : "all";
+}
+
+/** Paid = confirmed by a gateway or marked by the owner. Pending = not paid yet (awaiting and failed online payments too); cancelled never counts as pending. */
+export function filterByPayment<T extends Order>(orders: T[], filter: PayFilter): T[] {
+  if (filter === "all") return orders;
+  return orders.filter((o) => {
+    const s = derivePayment(o);
+    return filter === "paid" ? s.state === "paid" : isPaymentPending(s);
+  });
+}
+
+/** Payment pending among open (new or confirmed) orders: the dashboard number. */
+export function pendingPaymentCount(orders: Order[]): number {
+  return orders.filter((o) => isOpenOrder(o) && isPaymentPending(derivePayment(o))).length;
 }

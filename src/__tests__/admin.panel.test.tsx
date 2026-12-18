@@ -15,6 +15,7 @@ vi.mock("@/app/admin/actions", () => ({
 }));
 vi.mock("@/app/admin/panelActions", () => ({
   openOrder: vi.fn(async () => undefined),
+  setOrderPaid: vi.fn(async (_id: string, paid: boolean) => ({ ok: true as const, paid })),
   previewBulkPrices: vi.fn(),
   applyBulkPrices: vi.fn(),
 }));
@@ -119,7 +120,7 @@ describe("orders: new vs opened", () => {
   it("keeps a payment badge slot visible on the collapsed row", () => {
     render(<OrdersList orders={[order({ payment: "eSewa", paymentStatus: "pending" })]} />);
     const slot = screen.getByRole("article").querySelector('[data-slot="payment-badge"]')!;
-    expect(within(slot as HTMLElement).getByTestId("esewa-badge")).toHaveTextContent("Awaiting payment");
+    expect(within(slot as HTMLElement).getByTestId("esewa-badge")).toHaveTextContent("Awaiting payment · eSewa");
   });
 
   it("groups history by Nepal day with a heading per day", () => {
@@ -166,7 +167,7 @@ describe("orders page", () => {
     __setStoreForTests({ listOrders } as unknown as DataStore);
     return listOrders;
   }
-  async function show(sp: { view?: string; range?: string }) {
+  async function show(sp: { view?: string; range?: string; pay?: string }) {
     render(await OrdersPage({ searchParams: Promise.resolve(sp) }));
   }
   const ids = () => screen.getAllByTestId("order-id").map((e) => e.textContent);
@@ -360,5 +361,115 @@ describe("AdminShell", () => {
       view.rerender(<AdminShell brand="Test Nursery" unseen={3}><p>page body</p></AdminShell>);
     });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("payment status bar", () => {
+  const rows = () => [
+    order({ id: "PAID", payment: "eSewa", paymentStatus: "paid", esewa: { env: "live", uuids: ["u"], attempts: 1, refId: "R9", paidAt: "2026-12-13T06:30:00.000Z" }, createdAt: "2026-12-13T05:00:00.000Z" }),
+    order({ id: "COD", createdAt: "2026-12-13T04:00:00.000Z" }),
+    order({ id: "BANK", payment: "Bank Transfer", createdAt: "2026-12-13T03:00:00.000Z" }),
+    order({ id: "GONE", status: "cancelled", createdAt: "2026-12-13T02:00:00.000Z" }),
+    order({ id: "MAN", payment: "eSewa", createdAt: "2026-12-13T01:30:00.000Z" }),
+  ];
+  const pillOf = (id: string) => within(screen.getByRole("article", { name: `Order ${id}` })).getByTestId(/badge|payment-pill/);
+
+  it("every order shows its state on the row, whatever the method", () => {
+    render(<OrdersList orders={rows()} />);
+    expect(pillOf("PAID")).toHaveTextContent("Paid · eSewa · 13 Dec, 12:15 · ref R9");
+    expect(pillOf("COD")).toHaveTextContent("Pending · Cash on delivery");
+    expect(pillOf("COD")).toHaveAttribute("data-pay", "pending");
+    expect(pillOf("BANK")).toHaveTextContent("Pending · Bank transfer");
+    expect(pillOf("GONE")).toHaveTextContent("Cancelled · not paid");
+    expect(pillOf("MAN")).toHaveTextContent("Pending · eSewa (manual)");
+  });
+
+  it("Mark paid asks first, then calls the server and shows Paid · by owner", async () => {
+    render(<OrdersList orders={rows()} />);
+    const cod = screen.getByRole("article", { name: "Order COD" });
+    expect(within(screen.getByRole("article", { name: "Order PAID" })).queryByRole("button", { name: "Mark paid" })).toBeNull();
+    expect(within(screen.getByRole("article", { name: "Order GONE" })).queryByRole("button", { name: "Mark paid" })).toBeNull();
+    await userEvent.click(within(cod).getByRole("button", { name: "Mark paid" }));
+    expect(panel.setOrderPaid).not.toHaveBeenCalled();
+    await userEvent.click(within(cod).getByRole("button", { name: "Yes, mark paid" }));
+    expect(panel.setOrderPaid).toHaveBeenCalledWith("COD", true);
+    await waitFor(() => expect(within(cod).getByTestId("payment-pill")).toHaveAttribute("data-source", "owner"));
+    expect(within(cod).getByTestId("payment-pill")).toHaveTextContent(/^Paid · by owner · Cash on delivery/);
+    expect(within(cod).queryByRole("button", { name: "Mark paid" })).toBeNull();
+  });
+
+  it("Cancel in the confirm changes nothing", async () => {
+    render(<OrdersList orders={rows()} />);
+    const cod = screen.getByRole("article", { name: "Order COD" });
+    await userEvent.click(within(cod).getByRole("button", { name: "Mark paid" }));
+    await userEvent.click(within(cod).getByRole("button", { name: "Cancel" }));
+    expect(panel.setOrderPaid).not.toHaveBeenCalled();
+    expect(within(cod).getByTestId("payment-pill")).toHaveTextContent("Pending");
+  });
+
+  it("an owner-marked order can be undone, after a confirm; a gateway-paid one has no undo", async () => {
+    render(<OrdersList orders={[...rows(), order({ id: "MINE", manualPayment: { paidAt: "2026-12-13T06:30:00.000Z", by: "owner" }, createdAt: "2026-12-13T00:30:00.000Z" })]} />);
+    const mine = screen.getByRole("article", { name: "Order MINE" });
+    await userEvent.click(within(mine).getByRole("button", { name: /MINE/ }));
+    await userEvent.click(within(mine).getByRole("button", { name: "Undo paid" }));
+    expect(panel.setOrderPaid).not.toHaveBeenCalled();
+    await userEvent.click(within(mine).getByRole("button", { name: "Yes, mark not paid" }));
+    expect(panel.setOrderPaid).toHaveBeenCalledWith("MINE", false);
+    await waitFor(() => expect(within(mine).getByTestId("payment-pill")).toHaveTextContent("Pending · Cash on delivery"));
+    const paid = screen.getByRole("article", { name: "Order PAID" });
+    await userEvent.click(within(paid).getByRole("button", { name: /PAID/ }));
+    expect(within(paid).queryByRole("button", { name: "Undo paid" })).toBeNull();
+  });
+
+  it("shows the server's refusal and keeps the old state", async () => {
+    vi.mocked(panel.setOrderPaid).mockResolvedValueOnce({ ok: false, error: "The customer just paid online, so nothing was changed." });
+    render(<OrdersList orders={rows()} />);
+    const cod = screen.getByRole("article", { name: "Order COD" });
+    await userEvent.click(within(cod).getByRole("button", { name: "Mark paid" }));
+    await userEvent.click(within(cod).getByRole("button", { name: "Yes, mark paid" }));
+    expect(await within(cod).findByRole("alert")).toHaveTextContent("just paid online");
+    expect(within(cod).getByTestId("payment-pill")).toHaveTextContent("Pending");
+  });
+});
+
+describe("orders page payment filter", () => {
+  const now = Date.now();
+  const iso = (d: number) => new Date(now - d * 86_400_000).toISOString();
+  const ids = () => screen.queryAllByTestId("order-id").map((e) => e.textContent);
+  function stub() {
+    const all = [
+      order({ id: "P1", createdAt: iso(1), payment: "eSewa", paymentStatus: "paid" }),
+      order({ id: "C2", createdAt: iso(2) }),
+      order({ id: "X3", createdAt: iso(3), status: "cancelled" }),
+      order({ id: "P20", createdAt: iso(20), manualPayment: { paidAt: iso(19), by: "owner" } }),
+      order({ id: "C21", createdAt: iso(21) }),
+    ];
+    __setStoreForTests({ listOrders: vi.fn(async () => all) } as unknown as DataStore);
+  }
+  const show = async (sp: object) => render(await OrdersPage({ searchParams: Promise.resolve(sp) }));
+
+  it("pending in Recent: cancelled is in neither list", async () => {
+    stub();
+    await show({ pay: "pending" });
+    expect(ids()).toEqual(["C2"]);
+  });
+  it("paid", async () => {
+    stub();
+    await show({ pay: "paid" });
+    expect(ids()).toEqual(["P1"]);
+  });
+  it("works with History and its range; links keep the filter", async () => {
+    stub();
+    await show({ view: "history", range: "30d", pay: "pending" });
+    expect(ids()).toEqual(["C2", "C21"]);
+    expect(screen.getByRole("link", { name: "7 days" })).toHaveAttribute("href", "/admin/orders?view=history&range=7d&pay=pending");
+    expect(screen.getByRole("link", { name: "Paid" })).toHaveAttribute("href", "/admin/orders?view=history&range=30d&pay=paid");
+    expect(screen.getByRole("link", { name: "All" })).toHaveAttribute("href", "/admin/orders?view=history&range=30d");
+  });
+  it("an unknown value shows everything", async () => {
+    stub();
+    await show({ pay: "bogus" });
+    expect(ids()).toEqual(["P1", "C2", "X3"]);
+    expect(screen.getByRole("link", { name: "All" })).toHaveAttribute("aria-current", "page");
   });
 });

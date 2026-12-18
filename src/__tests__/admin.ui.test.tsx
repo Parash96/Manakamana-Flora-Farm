@@ -119,7 +119,7 @@ describe("OrdersList", () => {
     expect(within(first).getByRole("link", { name: /message on whatsapp/i }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/9779801234567\?text=/);
     expect(within(first).getByRole("link", { name: /call/i })).toHaveAttribute("href", "tel:+9779801234567");
   });
-  it("shows eSewa payment state, ref and a TEST marker; nothing for other methods", () => {
+  it("shows eSewa payment state, ref and a TEST marker; offline orders get the pending pill instead", () => {
     render(
       <OrdersList
         orders={[
@@ -131,9 +131,9 @@ describe("OrdersList", () => {
       />,
     );
     const badges = screen.getAllByTestId("esewa-badge").map((b) => b.textContent);
-    expect(badges).toEqual(["Paid (TEST) · ref 0LD5CEH", "Awaiting payment", "Payment failed"]);
+    expect(badges).toEqual(["Paid · eSewa (TEST) · ref 0LD5CEH", "Awaiting payment · eSewa", "Payment failed · eSewa"]);
   });
-  it("shows Khalti payment state, transaction, TEST marker and a refund note; no badge for legacy Khalti orders", () => {
+  it("shows Khalti payment state, transaction, TEST marker and a refund note; legacy Khalti orders are offline: Pending · Khalti (arranged)", () => {
     render(
       <OrdersList
         orders={[
@@ -146,8 +146,9 @@ describe("OrdersList", () => {
       />,
     );
     const badges = screen.getAllByTestId("khalti-badge").map((b) => b.textContent);
-    expect(badges).toEqual(["Paid (TEST) · txn TXN1", "Awaiting payment", "Payment failed", "Paid · txn T2Refunded on Khalti: check before delivering"]);
+    expect(badges).toEqual(["Paid · Khalti (TEST) · txn TXN1", "Awaiting payment · Khalti", "Payment failed · Khalti", "Paid · Khalti · txn T2"]);
     expect(screen.getAllByTestId("khalti-refunded")).toHaveLength(1);
+    expect(screen.getByTestId("payment-pill")).toHaveTextContent("Pending · Khalti (arranged)");
   });
   it("changes status via the select", async () => {
     render(<OrdersList orders={[order()]} />);

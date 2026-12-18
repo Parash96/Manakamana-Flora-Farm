@@ -2,7 +2,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { AdminStorageMissing, revOf, applyPayment, applyStock, applyOptionPrices, applyStockDelta, defaultSettings, matchesFilter, sortProducts, tokenMatches } from "./helpers";
+import { AdminStorageMissing, revOf, applyManualPayment, applyPayment, applyStock, applyOptionPrices, applyStockDelta, defaultSettings, matchesFilter, sortProducts, tokenMatches } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
 import type { AdminCredentials, Lead, Order, OrderRange, Product, Settings } from "./types";
 
@@ -84,7 +84,9 @@ export class SupabaseStore implements DataStore {
       let q = this.db.from("orders").update({ data: compute(cur) }).eq("id", id);
       if (cur.esewa) q = q.eq("data->esewa->>attempts", String(cur.esewa.attempts));
       if (cur.khalti) q = q.eq("data->khalti->>attempts", String(cur.khalti.attempts));
-      if (cur.paymentStatus) q = q.eq("data->>paymentStatus", cur.paymentStatus);
+      q = cur.paymentStatus ? q.eq("data->>paymentStatus", cur.paymentStatus) : q.is("data->>paymentStatus", null);
+      // The owner's paid mark: a stale write can neither clear nor resurrect it.
+      q = cur.manualPayment ? q.eq("data->manualPayment->>paidAt", cur.manualPayment.paidAt) : q.is("data->manualPayment->>paidAt", null);
       // Also guard the admin-owned markers, so a write computed from a stale copy can never clear
       // seenAt / stockReturned / stockTaken (that would allow a second stock restore).
       q = cur.seenAt ? q.eq("data->>seenAt", cur.seenAt) : q.is("data->>seenAt", null);
@@ -174,6 +176,13 @@ export class SupabaseStore implements DataStore {
     const cur = await this.getOrder(id);
     if (!cur || cur.seenAt) return;
     await this.updateOrder(id, (o) => (o.seenAt ? o : { ...o, seenAt: at.toISOString() }));
+  }
+
+  async setManualPayment(id: string, paid: boolean, at: Date) {
+    let result: Order | null = null;
+    // compute runs again on every CAS retry; the value left by the last (successful) run is the truth.
+    await this.updateOrder(id, (cur) => (result = applyManualPayment(cur, paid, at)));
+    return result;
   }
 
   async claimStockReturn(id: string) {

@@ -36,5 +36,5 @@ export async function GET(req: Request): Promise<Response> {
   if (data.status !== "COMPLETE") return go("failed");
 
   const result = await settleOrder(order, cfg, [data.transaction_uuid]);
-  return go(result === "paid" ? "success" : result === "pending" ? "pending" : "failed");
+  return go(result === "paid" ? "success" : result === "pending" || result === "unavailable" ? "pending" : "failed");
 }

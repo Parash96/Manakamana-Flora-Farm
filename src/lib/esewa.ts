@@ -162,7 +162,8 @@ export async function verifyReturnData(raw: string | null, cfg: EsewaConfig): Pr
 
 export type StatusResult =
   | { kind: "complete"; refId: string }
-  | { kind: "pending" } // PENDING, AMBIGUOUS, or eSewa unreachable: never treated as failed
+  | { kind: "pending" } // eSewa itself says PENDING / AMBIGUOUS
+  | { kind: "unavailable" } // eSewa unreachable / timed out / no answer: unknown, never treated as failed
   | { kind: "not-paid" }; // NOT_FOUND, CANCELED, refunds, amount mismatch
 
 /** Asks eSewa directly, with OUR stored uuid / product code / amount. The only thing that marks an order paid. */
@@ -174,7 +175,7 @@ export async function checkStatus(cfg: EsewaConfig, uuid: string, amount: number
   })}`;
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(8000), cache: "no-store" });
-    if (!res.ok) return { kind: "pending" };
+    if (!res.ok) return { kind: "unavailable" };
     const j = (await res.json()) as Record<string, unknown>;
     const status = typeof j.status === "string" ? j.status : "";
     if (status === "COMPLETE") {
@@ -187,8 +188,8 @@ export async function checkStatus(cfg: EsewaConfig, uuid: string, amount: number
     }
     if (status === "PENDING" || status === "AMBIGUOUS") return { kind: "pending" };
     if (status) return { kind: "not-paid" };
-    return { kind: "pending" }; // {code:0, error_message}: service unavailable
+    return { kind: "unavailable" }; // {code:0, error_message}: service unavailable
   } catch {
-    return { kind: "pending" };
+    return { kind: "unavailable" };
   }
 }

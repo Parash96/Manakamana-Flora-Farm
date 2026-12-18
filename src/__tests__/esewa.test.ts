@@ -118,17 +118,17 @@ describe("checkStatus", () => {
     stub(json({ status: "COMPLETE", total_amount: "20.0", ref_id: "R1" }));
     expect(await checkStatus(cfg(), "u", 200)).toEqual({ kind: "not-paid" });
   });
-  it("NOT_FOUND is not paid; PENDING and service errors are pending", async () => {
+  it("NOT_FOUND is not paid; PENDING is pending; service errors are unavailable", async () => {
     stub(json({ status: "NOT_FOUND" }));
     expect(await checkStatus(cfg(), "u", 200)).toEqual({ kind: "not-paid" });
     stub(json({ status: "PENDING" }));
     expect(await checkStatus(cfg(), "u", 200)).toEqual({ kind: "pending" });
     stub(json({ code: 0, error_message: "down" }));
-    expect(await checkStatus(cfg(), "u", 200)).toEqual({ kind: "pending" });
+    expect(await checkStatus(cfg(), "u", 200)).toEqual({ kind: "unavailable" });
   });
-  it("a timeout or network error is pending, never failed", async () => {
+  it("a timeout or network error is unavailable (unknown), never not-paid", async () => {
     stub(() => Promise.reject(new DOMException("timed out", "TimeoutError")));
-    expect(await checkStatus(cfg(), "u", 200)).toEqual({ kind: "pending" });
+    expect(await checkStatus(cfg(), "u", 200)).toEqual({ kind: "unavailable" });
   });
   it("asks eSewa with our own values", async () => {
     const f = vi.fn((..._a: unknown[]) => json({ status: "NOT_FOUND" })());

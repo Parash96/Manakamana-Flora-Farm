@@ -41,11 +41,12 @@ export async function startAttempt(order: Order, cfg: EsewaConfig, base: string)
  * Asks eSewa about the given attempts (in order) and marks the order paid on the first COMPLETE.
  * "paid" is the only state this ever writes; nothing here can turn a paid order into anything else.
  */
-export async function settleOrder(order: Order, cfg: EsewaConfig, uuids: string[]): Promise<"paid" | "pending" | "not-paid"> {
+export async function settleOrder(order: Order, cfg: EsewaConfig, uuids: string[]): Promise<"paid" | "pending" | "unavailable" | "not-paid"> {
   if (order.paymentStatus === "paid") return "paid";
   if (!order.esewa || order.esewa.env !== cfg.env) return "not-paid";
   const known = new Set(order.esewa.uuids);
   let pending = false;
+  let unavailable = false;
   for (const uuid of uuids.filter((u) => known.has(u))) {
     const r = await checkStatus(cfg, uuid, order.subtotal);
     if (r.kind === "complete") {
@@ -57,8 +58,9 @@ export async function settleOrder(order: Order, cfg: EsewaConfig, uuids: string[
       return "paid";
     }
     if (r.kind === "pending") pending = true;
+    if (r.kind === "unavailable") unavailable = true;
   }
-  return pending ? "pending" : "not-paid";
+  return pending ? "pending" : unavailable ? "unavailable" : "not-paid";
 }
 
 async function alertPaid(order: Order, refId: string, cfg: EsewaConfig): Promise<void> {

@@ -192,6 +192,12 @@ describe("GET /api/payments/esewa/failure", () => {
     expect((await ctx.store.getOrder(order.id))!.paymentStatus).toBe("paid");
   });
 
+  it("shows failed (with retry) when the customer cancelled and eSewa's status API is unreachable", async () => {
+    const { order } = await esewaOrder();
+    status = () => Promise.reject(new DOMException("t", "TimeoutError"));
+    expect(loc(await failure(ret("/api/payments/esewa/failure", `oid=${order.id}`)))).toContain("payment=failed");
+  });
+
   it("copes with eSewa appending ?data= to a failure_url that has a query, and ignores bad ids", async () => {
     const { order } = await esewaOrder();
     const res = await failure(ret("/api/payments/esewa/failure", `oid=${order.id}?data=abc`));

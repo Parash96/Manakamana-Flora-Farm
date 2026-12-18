@@ -54,7 +54,7 @@ async function placeEsewaOrder(response: ReturnType<typeof respond>) {
   );
   await user.type(await screen.findByLabelText(/full name/i), "Sita Sharma");
   await user.type(screen.getByLabelText(/phone/i), "9812345678");
-  await user.type(screen.getByLabelText(/delivery address/i), "Hattigauda 5");
+  await user.type(screen.getByLabelText(/delivery address/i), "Chauthe 5");
   fireEvent.change(screen.getByLabelText(/preferred delivery date/i), { target: { value: nepalTomorrow(new Date()) } });
   await user.selectOptions(screen.getByLabelText(/payment method/i), "eSewa");
   await user.click(screen.getByRole("button", { name: /place order/i }));

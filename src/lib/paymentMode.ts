@@ -1,15 +1,6 @@
 import type { ManualPayments, Order, PaymentMethod } from "@/data/types";
 import { isOwnUploadUrl } from "./uploadUrl.ts";
 
-/**
- * One rule for "online or by hand". An eSewa / Khalti order is ONLINE only when it carries gateway
- * data or a payment status (saved while the gateway was configured); otherwise it is MANUAL: the
- * customer pays to the owner's own ID / QR and the owner marks it paid. Never decide this by method alone.
- */
-export function isOnlineOrder(o: Pick<Order, "paymentStatus" | "esewa" | "khalti">): boolean {
-  return !!(o.paymentStatus || o.esewa || o.khalti);
-}
-
 /** All hidden and empty: what a settings row saved before this feature gets. */
 export function defaultManualPayments(): ManualPayments {
   const wallet = () => ({ show: false, id: "", name: "", qrUrl: "" });

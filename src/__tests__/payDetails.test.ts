@@ -5,7 +5,8 @@ import { POST as khaltiStart } from "@/app/api/payments/khalti/start/route";
 import { manualPaymentsSchema, settingsSchema } from "@/data/schemas";
 import { defaultSettings } from "@/data/helpers";
 import type { ManualPayments } from "@/data/types";
-import { checkoutModes, defaultManualPayments, isOnlineOrder, manualPayFor, withPaymentDefaults } from "@/lib/paymentMode";
+import { checkoutModes, defaultManualPayments, manualPayFor, withPaymentDefaults } from "@/lib/paymentMode";
+import { isOnlineOrder } from "@/lib/paymentState";
 import { isOwnUploadUrl } from "@/lib/uploadUrl";
 import { orderMessage } from "@/lib/orderMessage";
 import { sendTelegram } from "@/lib/telegram";
@@ -103,9 +104,10 @@ describe("checkoutModes", () => {
 
 describe("isOnlineOrder", () => {
   it("is decided by gateway state, not by the method", () => {
-    expect(isOnlineOrder({})).toBe(false);
-    expect(isOnlineOrder({ paymentStatus: "pending" })).toBe(true);
-    expect(isOnlineOrder({ esewa: { env: "test", attempts: 1, uuids: [] } as never })).toBe(true);
+    expect(isOnlineOrder({ payment: "eSewa" })).toBe(false);
+    expect(isOnlineOrder({ payment: "eSewa", paymentStatus: "pending" })).toBe(true);
+    expect(isOnlineOrder({ payment: "eSewa", esewa: { env: "test", attempts: 1, uuids: [] } as never })).toBe(true);
+    expect(isOnlineOrder({ payment: "Bank Transfer" })).toBe(false);
   });
 });
 

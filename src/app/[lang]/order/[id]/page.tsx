@@ -5,7 +5,8 @@ import { t } from "@/i18n/t";
 import { getStore } from "@/data/store";
 import { isPermanentOrderId } from "@/lib/orderSession";
 import type { PaymentInfo, PaymentQuery } from "@/components/checkout/PaymentBanner";
-import { isOnlineOrder, manualPayFor, type ManualPay } from "@/lib/paymentMode";
+import { manualPayFor, type ManualPay } from "@/lib/paymentMode";
+import { isOnlineOrder } from "@/lib/paymentState";
 import { OrderThanks } from "@/components/checkout/OrderThanks";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/order/[id]">): Promise<Metadata> {

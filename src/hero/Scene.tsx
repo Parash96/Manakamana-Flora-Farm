@@ -1,16 +1,24 @@
 "use client";
 
 /**
- * The home hero's WebGL scene (React Three Fiber, lazy chunk): a low-poly terracotta pot with a
- * leafy plant turning slowly, ~30 instanced leaves drifting round it in a spiral and ~400 pollen
- * motes that lean toward the mouse, all fading into fog in the page's base green.
+ * The home hero's WebGL scene (React Three Fiber, lazy chunk): a procedural parlour palm
+ * (Chamaedorea elegans) in a plain matte pot, turning once every ~48 s, with ~250-400 pollen motes
+ * that lean toward the mouse, all fading into fog in the page's base green.
+ *
+ * The palm is built in code, no model or texture files: 13 arching fronds are one merged static
+ * mesh of tapering stems, and every paired leaflet along them is one instance of a single
+ * InstancedMesh (~440). With the pot, soil, glow sprite and two pollen layers that is ~8 draw calls.
+ * (The old spiral of floating leaves was dropped: it competed with the palm's silhouette.)
  *
  * Cost control: frameloop="demand" and a driver that invalidates one frame per animation frame
- * only while the canvas is on screen and the tab is visible; dpr ≤ 1.5 (dropped to 1 if drei's
- * PerformanceMonitor sees the frame rate decline); no shadows; three draw calls for the foliage.
+ * only while the canvas is on screen and the tab is visible; dpr ≤ 1.5 (1 on narrow screens, and
+ * dropped to 1 if drei's PerformanceMonitor sees the frame rate decline); no shadows, no textures
+ * other than the 64px pollen sprite. Reduced motion never reaches this scene: heroMode() sends it
+ * to the still image.
  *
- * `still` freezes the scene at STILL_T with a centred pointer — scripts/dev/hero-still.mjs renders
- * the static fallback images from exactly this frame.
+ * Rotation runs on the per-part clock, which starts at STILL_T and is frozen in `still` mode, so
+ * the captured still is deterministic. `still` also centres the pointer —
+ * scripts/dev/hero-still.mjs renders the static fallback images from exactly this frame.
  */
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -21,12 +29,18 @@ import * as THREE from "three";
 const BASE = "#0f1a14";
 const TERRACOTTA = "#c9734a";
 const CREAM = "#f4f1e8";
-const GREENS = ["#7bc67b", "#5fae68", "#8fd18a", "#4c955a", "#a6dc9b", "#69b874"];
+const LEAF_GREENS = ["#4f9a52", "#5fae68", "#46893f", "#6cb870", "#3f7f48", "#58a35a"];
+/** Soil surface height inside the pot. */
+const SOIL_Y = 0.88;
 
 /** Scene time (seconds) the static still is captured at, and where the live scene starts. */
 export const STILL_T = 6.5;
 const MAX_TILT = THREE.MathUtils.degToRad(6);
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+/** One full turn every ~48 s. */
+const ROTATION_SPEED = (Math.PI * 2) / 48;
+/** Palm angle at t = 0; chosen so the still (t = STILL_T) shows a pleasing, open view. */
+const PALM_ANGLE = 0.2;
 
 /** Small deterministic PRNG so the live scene and the rendered still match. */
 function rng(seed: number) {
@@ -38,31 +52,6 @@ function rng(seed: number) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-/**
- * Low-poly leaf, 1 unit long along +Y, width along X: a raised midrib (toward +Z) and a bend
- * toward -Z, so oriented with +Z up it arches and droops like a real leaf. Flat-shaded.
- */
-function leafGeometry(rows = 7, width = 0.19, bendBy = 0.42): THREE.BufferGeometry {
-  const pts: THREE.Vector3[][] = [];
-  for (let i = 0; i <= rows; i++) {
-    const s = i / rows;
-    const w = Math.pow(Math.sin(Math.PI * Math.min(s * 1.04, 1)), 0.85) * width * (1 - 0.25 * s);
-    const bend = -bendBy * s * s;
-    pts.push([new THREE.Vector3(-w, s, bend - w * 0.15), new THREE.Vector3(0, s, bend + w * 0.22), new THREE.Vector3(w, s, bend - w * 0.15)]);
-  }
-  const pos: number[] = [];
-  const push = (...v: THREE.Vector3[]) => v.forEach((p) => pos.push(p.x, p.y, p.z));
-  for (let i = 0; i < rows; i++) {
-    const [a0, b0, c0] = pts[i];
-    const [a1, b1, c1] = pts[i + 1];
-    push(a0, b0, a1, b0, b1, a1, b0, c0, b1, c0, c1, b1);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  return g;
 }
 
 /** Soft round sprite for the pollen. */
@@ -89,113 +78,231 @@ function useLayout() {
   const { width, height } = useThree((s) => s.size);
   const aspect = width / Math.max(height, 1);
   return aspect >= 1.1
-    ? { x: Math.min(2.3, 0.9 + (aspect - 1.1) * 2), y: -1.45, scale: 0.92 }
-    : { x: 0, y: 0.5, scale: 0.6 };
+    ? { x: Math.min(2.3, 0.9 + (aspect - 1.1) * 2), y: -1.55, scale: 1.0 }
+    : { x: 0, y: -0.1, scale: Math.min(0.78, aspect * 1.45) };
 }
 
 function Pot() {
   const geo = useMemo(() => {
+    // Plain tapered nursery pot with a slim rolled rim; smooth-shaded, matte.
     const profile = [
       [0.001, 0],
-      [0.5, 0],
-      [0.56, 0.08],
-      [0.74, 0.92],
-      [0.86, 0.95],
-      [0.88, 1.16],
-      [0.79, 1.18],
-      [0.76, 1.08],
-    ].map(([x, y]) => new THREE.Vector2(x, y));
-    return new THREE.LatheGeometry(profile, 9);
+      [0.52, 0],
+      [0.56, 0.05],
+      [0.72, 1.0],
+      [0.78, 1.02],
+      [0.8, 1.1],
+      [0.74, 1.12],
+      [0.72, 1.05],
+    ].map(([x, y]) => new THREE.Vector2(x * 0.8, y * 0.85));
+    return new THREE.LatheGeometry(profile, 36);
   }, []);
   return (
     <group>
       <mesh geometry={geo}>
-        <meshStandardMaterial color={TERRACOTTA} roughness={0.82} metalness={0} flatShading />
+        <meshStandardMaterial color={TERRACOTTA} roughness={0.9} metalness={0} />
       </mesh>
-      <mesh position={[0, 1.07, 0]} rotation={[0, Math.PI / 9, 0]}>
-        <cylinderGeometry args={[0.76, 0.76, 0.03, 9]} />
-        <meshStandardMaterial color="#2c2018" roughness={1} flatShading />
+      <mesh position={[0, SOIL_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.58, 28]} />
+        <meshStandardMaterial color="#2c2018" roughness={1} />
       </mesh>
     </group>
   );
 }
 
-type PlantLeaf = { yaw: number; pitch: number; len: number; roll: number; phase: number };
+type Frond = { yaw: number; len: number; theta0: number; theta1: number; ox: number; oz: number; seed: number };
 
-/** Basis that points a leaf's +Y along (yaw, pitch) with its face (+Z) turned up, so it arches outward. */
-function leafBasis(m: THREE.Matrix4, yaw: number, pitch: number, roll: number) {
-  const y = new THREE.Vector3(Math.sin(pitch) * Math.cos(yaw), Math.cos(pitch), Math.sin(pitch) * Math.sin(yaw));
-  const z = new THREE.Vector3(-Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch), -Math.cos(pitch) * Math.sin(yaw));
-  z.applyAxisAngle(y, roll);
-  const x = new THREE.Vector3().crossVectors(y, z);
-  return m.makeBasis(x, y, z);
+/** Frond layout: 13 stems from one pot, tall and upright in the middle, shorter and more arching outside. */
+function makeFronds(): Frond[] {
+  const r = rng(7);
+  const n = 13;
+  return Array.from({ length: n }, (_, i) => {
+    const k = i / (n - 1); // 0 = inner/tall, 1 = outer/short
+    const yaw = i * GOLDEN + (r() - 0.5) * 0.35;
+    const rad = 0.03 + k * 0.17;
+    return {
+      yaw,
+      len: 2.7 - k * 0.8 + (r() - 0.5) * 0.3,
+      theta0: 0.04 + k * 0.28 + r() * 0.08,
+      theta1: 0.85 + k * 1.2 + (r() - 0.5) * 0.25,
+      ox: Math.cos(yaw + 1.3) * rad,
+      oz: Math.sin(yaw + 1.3) * rad,
+      seed: i,
+    };
+  });
 }
 
-/** The potted plant: a fan of stems and arching leaves (two instanced meshes) swaying gently. */
-function Plant({ clock }: { clock: (d: number) => number }) {
+/** Centre-line of a frond: starts upright and bends outward and down, like an arching palm leaf. */
+function frondCurve(f: Frond, steps: number) {
+  const pts: THREE.Vector3[] = [];
+  const out = new THREE.Vector3(Math.cos(f.yaw), 0, Math.sin(f.yaw));
+  const p = new THREE.Vector3(f.ox, SOIL_Y, f.oz);
+  pts.push(p.clone());
+  const ds = f.len / steps;
+  for (let i = 0; i < steps; i++) {
+    const u = (i + 0.5) / steps;
+    const theta = f.theta0 + (f.theta1 - f.theta0) * Math.pow(u, 1.7);
+    p.addScaledVector(out, Math.sin(theta) * ds);
+    p.y += Math.cos(theta) * ds;
+    pts.push(p.clone());
+  }
+  return { pts, out };
+}
+
+/** One merged mesh for every stem + rachis: tapering 5-sided tubes (a single draw call). */
+function buildStems(fronds: Frond[], steps: number): THREE.BufferGeometry {
+  const sides = 5;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const t = new THREE.Vector3();
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  for (const f of fronds) {
+    const { pts } = frondCurve(f, steps);
+    const base = pos.length / 3;
+    pts.forEach((c, i) => {
+      t.subVectors(pts[Math.min(i + 1, steps)], pts[Math.max(i - 1, 0)]).normalize();
+      a.set(-Math.sin(f.yaw), 0, Math.cos(f.yaw)); // sideways, perpendicular to the frond plane
+      b.crossVectors(t, a).normalize(); // in-plane normal
+      const rad = 0.026 * (1 - i / steps) + 0.007;
+      for (let k = 0; k < sides; k++) {
+        const ang = (k / sides) * Math.PI * 2;
+        pos.push(
+          c.x + (a.x * Math.cos(ang) + b.x * Math.sin(ang)) * rad,
+          c.y + (a.y * Math.cos(ang) + b.y * Math.sin(ang)) * rad,
+          c.z + (a.z * Math.cos(ang) + b.z * Math.sin(ang)) * rad,
+        );
+      }
+    });
+    for (let i = 0; i < steps; i++) {
+      for (let k = 0; k < sides; k++) {
+        const k2 = (k + 1) % sides;
+        const v0 = base + i * sides + k;
+        const v1 = base + i * sides + k2;
+        const v2 = base + (i + 1) * sides + k;
+        const v3 = base + (i + 1) * sides + k2;
+        idx.push(v0, v2, v1, v1, v2, v3);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * One narrow leaflet, 1 unit long along +Y, width along X: lanceolate (widest near the base,
+ * pointed tip), folded along the midrib toward +Z and flexed back at the tip like a real pinna.
+ */
+function leafletGeometry(rows = 5, width = 0.11): THREE.BufferGeometry {
+  const pts: THREE.Vector3[][] = [];
+  for (let i = 0; i <= rows; i++) {
+    const s = i / rows;
+    const w = width * Math.sin(Math.PI * Math.pow(Math.min(s * 0.98 + 0.02, 1), 0.62)) * (1 - 0.3 * s);
+    const bend = -0.16 * s * s;
+    pts.push([new THREE.Vector3(-w, s, bend - w * 0.5), new THREE.Vector3(0, s, bend + w * 0.12), new THREE.Vector3(w, s, bend - w * 0.5)]);
+  }
+  const pos: number[] = [];
+  const push = (...v: THREE.Vector3[]) => v.forEach((p) => pos.push(p.x, p.y, p.z));
+  for (let i = 0; i < rows; i++) {
+    const [a0, b0, c0] = pts[i];
+    const [a1, b1, c1] = pts[i + 1];
+    push(a0, b0, a1, b0, b1, a1, b0, c0, b1, c0, c1, b1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+type Leaflet = { m: THREE.Matrix4; color: THREE.Color };
+
+/** Places paired leaflets along every frond's upper two thirds, longest mid-frond, tapering to the tip. */
+function buildLeaflets(fronds: Frond[], steps: number): Leaflet[] {
+  const out: Leaflet[] = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  const dir = new THREE.Vector3();
+  const nrm = new THREE.Vector3();
+  const xax = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const tan = new THREE.Vector3();
+  const pos = new THREE.Vector3();
+  for (const f of fronds) {
+    const r = rng(100 + f.seed);
+    const { pts } = frondCurve(f, steps);
+    const pairs = Math.round(15 + (f.len / 2.7) * 9);
+    const lmax = 0.4 + (f.len / 2.7) * 0.14;
+    for (let j = 0; j <= pairs; j++) {
+      const w = j / pairs; // 0 at the first pair, 1 at the tip
+      const u = 0.3 + 0.7 * w;
+      const fi = u * steps;
+      const i0 = Math.min(Math.floor(fi), steps - 1);
+      pos.lerpVectors(pts[i0], pts[i0 + 1], fi - i0);
+      tan.subVectors(pts[i0 + 1], pts[i0]).normalize();
+      side.set(-Math.sin(f.yaw), 0, Math.cos(f.yaw));
+      const len = lmax * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(0.12 + 0.8 * w, 1))) * (1 - 0.5 * w * w * w);
+      const tip = j === pairs;
+      for (const sgn of tip ? [0] : [-1, 1]) {
+        const spread = THREE.MathUtils.lerp(1.15, 0.6, w) + (r() - 0.5) * 0.18; // angle off the rachis, rad
+        dir.copy(tan).multiplyScalar(Math.cos(spread)).addScaledVector(side, sgn * Math.sin(spread));
+        if (tip) dir.copy(tan);
+        dir.y -= 0.25 + 0.2 * w; // leaflets hang slightly
+        dir.normalize();
+        nrm.copy(up).addScaledVector(dir, -up.dot(dir));
+        if (nrm.lengthSq() < 1e-4) nrm.set(0, 0, 1);
+        nrm.normalize();
+        xax.crossVectors(dir, nrm).normalize();
+        const m = new THREE.Matrix4().makeBasis(xax, dir, nrm);
+        m.multiply(new THREE.Matrix4().makeRotationY((r() - 0.5) * 0.35)); // roll about the leaflet's axis
+        const l = len * (0.9 + r() * 0.2) * (tip ? 0.8 : 1);
+        m.scale(new THREE.Vector3(l * (0.9 + r() * 0.25) * 2.3, l, l));
+        m.setPosition(pos);
+        out.push({ m, color: new THREE.Color(LEAF_GREENS[(r() * LEAF_GREENS.length) | 0]) });
+      }
+    }
+  }
+  return out;
+}
+
+/** The potted parlour palm: merged stems + instanced leaflets, turning slowly about the pot's axis. */
+function Palm({ clock }: { clock: (d: number) => number }) {
   const group = useRef<THREE.Group>(null);
   const leaves = useRef<THREE.InstancedMesh>(null);
-  const stems = useRef<THREE.InstancedMesh>(null);
-  const leafGeo = useMemo(() => leafGeometry(8, 0.2, 0.5), []);
-  const items = useMemo<PlantLeaf[]>(() => {
-    const r = rng(11);
-    const n = 23;
-    return Array.from({ length: n }, (_, i) => {
-      const k = i / (n - 1); // 0 = inner, upright; 1 = outer, arching
-      return {
-        yaw: i * GOLDEN + (r() - 0.5) * 0.3,
-        pitch: 0.08 + k * 0.95 + (r() - 0.5) * 0.12,
-        len: 1.55 - k * 0.35 + (r() - 0.5) * 0.25,
-        roll: (r() - 0.5) * 0.7,
-        phase: r() * Math.PI * 2,
-      };
-    });
+  const model = useMemo(() => {
+    const fronds = makeFronds();
+    const steps = 22;
+    return { stems: buildStems(fronds, steps), leaflets: buildLeaflets(fronds, steps), leafGeo: leafletGeometry() };
   }, []);
 
   useEffect(() => {
-    const c = new THREE.Color();
-    items.forEach((_, i) => {
-      leaves.current!.setColorAt(i, c.set(GREENS[i % GREENS.length]));
-      stems.current!.setColorAt(i, c.set("#5a9a55"));
+    const mesh = leaves.current!;
+    model.leaflets.forEach((l, i) => {
+      mesh.setMatrixAt(i, l.m);
+      mesh.setColorAt(i, l.color);
     });
-    leaves.current!.instanceColor!.needsUpdate = true;
-    stems.current!.instanceColor!.needsUpdate = true;
-  }, [items]);
-
-  const m = useMemo(() => ({ mat: new THREE.Matrix4(), basis: new THREE.Matrix4(), dir: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), p: new THREE.Vector3() }), []);
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.instanceColor!.needsUpdate = true;
+  }, [model]);
 
   useFrame((_, delta) => {
     const t = clock(delta);
-    if (group.current) group.current.rotation.y = t * 0.16;
-    items.forEach((it, i) => {
-      const pitch = it.pitch + Math.sin(t * 0.8 + it.phase) * 0.035;
-      const stemLen = 0.25 + it.len * 0.42;
-      m.dir.set(Math.sin(pitch * 0.8) * Math.cos(it.yaw), Math.cos(pitch * 0.8), Math.sin(pitch * 0.8) * Math.sin(it.yaw));
-      // Stem: a thin cylinder from the soil along a slightly steeper line than its leaf.
-      m.q.setFromUnitVectors(m.up, m.dir);
-      m.p.copy(m.dir).multiplyScalar(stemLen / 2);
-      m.p.y += 1.06;
-      m.mat.compose(m.p, m.q, m.s.set(1, stemLen, 1));
-      stems.current!.setMatrixAt(i, m.mat);
-      // Leaf at the stem tip, arching outward.
-      m.p.copy(m.dir).multiplyScalar(stemLen);
-      m.p.y += 1.06;
-      leafBasis(m.basis, it.yaw, pitch + 0.2, it.roll);
-      m.mat.makeScale(it.len, it.len, it.len).premultiply(m.basis).setPosition(m.p);
-      leaves.current!.setMatrixAt(i, m.mat);
-    });
-    leaves.current!.instanceMatrix.needsUpdate = true;
-    stems.current!.instanceMatrix.needsUpdate = true;
+    const g = group.current;
+    if (!g) return;
+    g.rotation.y = PALM_ANGLE + t * ROTATION_SPEED;
+    // Barely-there sway of the whole crown, as if in a draught.
+    g.rotation.z = Math.sin(t * 0.5) * 0.012;
+    g.rotation.x = Math.sin(t * 0.37 + 1) * 0.01;
   });
 
   return (
     <group ref={group}>
-      <instancedMesh ref={stems} args={[undefined, undefined, items.length]} frustumCulled={false}>
-        <cylinderGeometry args={[0.014, 0.024, 1, 4, 1]} />
-        <meshStandardMaterial roughness={0.9} flatShading />
-      </instancedMesh>
-      <instancedMesh ref={leaves} args={[leafGeo, undefined, items.length]} frustumCulled={false}>
-        <meshStandardMaterial roughness={0.55} side={THREE.DoubleSide} flatShading />
+      <mesh geometry={model.stems}>
+        <meshStandardMaterial color="#6f9f4f" roughness={0.85} />
+      </mesh>
+      <instancedMesh ref={leaves} args={[model.leafGeo, undefined, model.leaflets.length]} frustumCulled={false}>
+        <meshStandardMaterial roughness={0.6} side={THREE.DoubleSide} flatShading />
       </instancedMesh>
     </group>
   );
@@ -208,55 +315,6 @@ function Glow() {
     <sprite position={[0, 1.7, -2.5]} scale={[7.5, 7.5, 1]}>
       <spriteMaterial map={tex} color="#2f6b3c" transparent opacity={0.55} depthWrite={false} blending={THREE.AdditiveBlending} fog={false} />
     </sprite>
-  );
-}
-
-type Floater = { angle: number; radius: number; y0: number; speed: number; spin: THREE.Vector3; scale: number; phase: number };
-
-/** ~30 instanced leaves drifting up round the plant in a slow spiral, shrinking in and out at the ends. */
-function FloatingLeaves({ clock, count = 30 }: { clock: (d: number) => number; count?: number }) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  const geo = useMemo(() => leafGeometry(4, 0.3, 0.3), []);
-  const items = useMemo<Floater[]>(() => {
-    const r = rng(42);
-    return Array.from({ length: count }, (_, i) => ({
-      angle: i * GOLDEN * 2.3,
-      radius: 1.7 + r() * 2.6,
-      y0: r(),
-      speed: 0.05 + r() * 0.07,
-      spin: new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.9),
-      scale: 0.2 + r() * 0.2,
-      phase: r() * Math.PI * 2,
-    }));
-  }, [count]);
-  const obj = useMemo(() => new THREE.Object3D(), []);
-
-  useEffect(() => {
-    const c = new THREE.Color();
-    items.forEach((_, i) => mesh.current!.setColorAt(i, c.set(GREENS[(i * 5) % GREENS.length])));
-    mesh.current!.instanceColor!.needsUpdate = true;
-  }, [items]);
-
-  useFrame((_, delta) => {
-    const t = clock(delta);
-    const H = 6.2;
-    items.forEach((it, i) => {
-      const a = it.angle + t * it.speed;
-      const u = (it.y0 + t * 0.018 * (1 + it.speed * 4)) % 1; // 0..1 up the spiral
-      const ends = THREE.MathUtils.smoothstep(u, 0, 0.12) * (1 - THREE.MathUtils.smoothstep(u, 0.86, 1));
-      obj.position.set(Math.cos(a) * it.radius, -1.4 + u * H + Math.sin(t * 0.6 + it.phase) * 0.12, Math.sin(a) * it.radius * 0.8);
-      obj.rotation.set(it.phase + t * it.spin.x, t * it.spin.y + a, t * it.spin.z + 0.6);
-      obj.scale.setScalar(it.scale * Math.max(ends, 0.001));
-      obj.updateMatrix();
-      mesh.current!.setMatrixAt(i, obj.matrix);
-    });
-    mesh.current!.instanceMatrix.needsUpdate = true;
-  });
-
-  return (
-    <instancedMesh ref={mesh} args={[geo, undefined, count]} frustumCulled={false}>
-      <meshStandardMaterial roughness={0.6} side={THREE.DoubleSide} flatShading />
-    </instancedMesh>
   );
 }
 
@@ -394,21 +452,19 @@ function Driver({ still, onReady }: { still: boolean; onReady?: () => void }) {
 
 function Composition({ clock, pointer }: { clock: () => (d: number) => number; pointer: PointerRef }) {
   const layout = useLayout();
+  const narrow = useThree((s) => s.size.width) < 768;
   // One clock per animated part, all starting at STILL_T and advancing with the same deltas.
-  const [plantClock, leafClock, pollenClock, bokehClock] = useMemo(() => [clock(), clock(), clock(), clock()], [clock]);
+  const [palmClock, pollenClock, bokehClock] = useMemo(() => [clock(), clock(), clock()], [clock]);
   return (
     <>
       <group position={[layout.x, layout.y, 0]} scale={layout.scale}>
         <Glow />
         <Pot />
-        <Plant clock={plantClock} />
+        <Palm clock={palmClock} />
       </group>
-      <group position={[layout.x * 0.7, layout.y, 0]} scale={layout.scale}>
-        <FloatingLeaves clock={leafClock} />
-      </group>
-      {/* ~400 motes in two layers: fine pollen, and a few larger soft ones that read as bokeh. */}
-      <Pollen clock={pollenClock} pointer={pointer} count={320} size={0.085} opacity={0.9} seed={1234} />
-      <Pollen clock={bokehClock} pointer={pointer} count={80} size={0.2} opacity={0.32} seed={99} follow={1.6} />
+      {/* up to ~400 motes (fewer on phones) in two layers: fine pollen, and a few larger soft ones that read as bokeh. */}
+      <Pollen clock={pollenClock} pointer={pointer} count={narrow ? 140 : 320} size={0.085} opacity={0.9} seed={1234} />
+      <Pollen clock={bokehClock} pointer={pointer} count={narrow ? 30 : 80} size={0.2} opacity={0.32} seed={99} follow={1.6} />
     </>
   );
 }
@@ -424,7 +480,7 @@ export default function Scene({
   onContextLost?: () => void;
 }) {
   const pointer = useRef({ x: 0, y: 0 });
-  const [dpr, setDpr] = useState(1.5);
+  const [dpr, setDpr] = useState(() => (window.innerWidth < 768 ? 1 : 1.5));
 
   useEffect(() => {
     if (still) return;
@@ -457,6 +513,8 @@ export default function Scene({
       aria-hidden="true"
       style={{ position: "absolute", inset: 0 }}
       onCreated={({ gl }) => {
+        // Capture/measurement builds only: lets dev scripts read renderer.info (draw calls).
+        if (process.env.NEXT_PUBLIC_HERO_CAPTURE === "1") (window as unknown as { __heroGL?: THREE.WebGLRenderer }).__heroGL = gl;
         gl.domElement.addEventListener("webglcontextlost", () => onContextLost?.(), { once: true });
       }}
     >

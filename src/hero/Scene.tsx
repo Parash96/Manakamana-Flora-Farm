@@ -299,10 +299,10 @@ function Palm({ clock }: { clock: (d: number) => number }) {
   return (
     <group ref={group}>
       <mesh geometry={model.stems}>
-        <meshStandardMaterial color="#6f9f4f" roughness={0.85} />
+        <meshStandardMaterial color="#6f9f4f" roughness={0.85} emissive="#1f4a26" emissiveIntensity={0.6} />
       </mesh>
       <instancedMesh ref={leaves} args={[model.leafGeo, undefined, model.leaflets.length]} frustumCulled={false}>
-        <meshStandardMaterial roughness={0.6} side={THREE.DoubleSide} flatShading />
+        <meshStandardMaterial roughness={0.6} side={THREE.DoubleSide} flatShading emissive="#1f4a26" emissiveIntensity={0.9} />
       </instancedMesh>
     </group>
   );
@@ -520,7 +520,7 @@ export default function Scene({
     >
       <color attach="background" args={[BASE]} />
       <fog attach="fog" args={[BASE, 7.5, 17]} />
-      <hemisphereLight args={["#f4f1e8", "#1d3a26", 1.25]} />
+      <hemisphereLight args={["#f4f1e8", "#3a6a48", 1.25]} />
       <directionalLight position={[-3, 2, 8]} intensity={0.9} color="#f4f1e8" />
       <directionalLight position={[4, 6, 5]} intensity={2.1} color="#ffe9cf" />
       <directionalLight position={[-5, 3, -4]} intensity={1.4} color="#7bc67b" />

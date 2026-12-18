@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import type { AdminCredentials, EsewaPayment, Order, PaymentStatus, Product, ProductFilter, Settings } from "./types";
+import type { AdminCredentials, EsewaPayment, KhaltiPayment, Order, PaymentStatus, Product, ProductFilter, Settings } from "./types";
 import { MAP_QUERY_FALLBACK, siteFallback } from "../config/site.ts";
 import { plantInStock } from "./stock.ts";
 
@@ -52,7 +52,7 @@ export function applyStock(p: Product, optionKey: string | null, inStock: boolea
 /** Pure merge for setPayment, shared by both stores. "paid" is final; esewa is merged shallowly. */
 export function applyPayment(
   o: Order,
-  patch: { paymentStatus?: PaymentStatus; esewa?: Partial<EsewaPayment> },
+  patch: { paymentStatus?: PaymentStatus; esewa?: Partial<EsewaPayment>; khalti?: Partial<KhaltiPayment> },
 ): Order {
   const paid = o.paymentStatus === "paid";
   const next: Order = { ...o };
@@ -70,6 +70,22 @@ export function applyPayment(
       }
     }
     next.esewa = merged as EsewaPayment;
+  }
+  if (patch.khalti) {
+    const cur = o.khalti;
+    const merged = { ...(cur ?? { env: "test" as const, pidxs: [], attempts: 0 }), ...patch.khalti };
+    if (cur) {
+      // Same rules as eSewa: issued ids only accumulate, attempts only grow, a settled payment is never rewritten.
+      merged.pidxs = [...new Set([...cur.pidxs, ...(patch.khalti.pidxs ?? [])])];
+      merged.attempts = Math.max(cur.attempts, patch.khalti.attempts ?? 0);
+      merged.refunded = cur.refunded || patch.khalti.refunded || undefined;
+      if (paid) {
+        merged.transactionId = cur.transactionId;
+        merged.paidAt = cur.paidAt;
+      }
+    }
+    if (merged.refunded === undefined) delete merged.refunded;
+    next.khalti = merged as KhaltiPayment;
   }
   return next;
 }

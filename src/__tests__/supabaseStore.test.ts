@@ -177,6 +177,45 @@ describe("SupabaseStore (mocked client)", () => {
     expect((await a.getOrder(o.id))!.esewa!.uuids).toEqual(["u1", "u2", "u2b"]);
   });
 
+  it("two concurrent Khalti attempts both keep their pidx, and a stale write cannot undo paid", async () => {
+    const { client } = fakeClient();
+    const a = new SupabaseStore(client);
+    const b = new SupabaseStore(client);
+    const o = await a.createOrder(
+      {
+        name: "A", phone: "+9779812345678", address: "x", area: "Kathmandu", deliveryDate: "d", payment: "Khalti", items: [], subtotal: 200,
+        delivery: "by-distance", status: "new", telegramSent: false, lang: "en", paymentStatus: "pending", khalti: { env: "test", pidxs: ["k1"], attempts: 1 },
+      },
+      new Date("2026-12-13T18:20:00Z"),
+    );
+    const orig = a.getOrder.bind(a);
+    let first = true;
+    a.getOrder = async (id: string) => {
+      const stale = await orig(id);
+      if (first) {
+        first = false;
+        await b.setPayment(id, { khalti: { env: "test", pidxs: ["k2"], attempts: 2 } });
+      }
+      return stale;
+    };
+    await a.setPayment(o.id, { khalti: { env: "test", pidxs: ["k2b"], attempts: 2 } });
+    expect((await a.getOrder(o.id))!.khalti!.pidxs).toEqual(["k1", "k2", "k2b"]);
+
+    const c = new SupabaseStore(client);
+    const orig2 = c.getOrder.bind(c);
+    let again = true;
+    c.getOrder = async (id: string) => {
+      const stale = await orig2(id);
+      if (again) {
+        again = false;
+        await b.setPayment(id, { paymentStatus: "paid", khalti: { env: "test", pidxs: [], attempts: 0, transactionId: "T" } });
+      }
+      return stale;
+    };
+    await c.setOrderStatus(o.id, "delivered");
+    expect(await b.getOrder(o.id)).toMatchObject({ status: "delivered", paymentStatus: "paid", khalti: { transactionId: "T" } });
+  });
+
   it("settings default and round-trip; hit limits", async () => {
     const { client } = fakeClient();
     const s = new SupabaseStore(client);

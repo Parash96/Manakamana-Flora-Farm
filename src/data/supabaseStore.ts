@@ -83,6 +83,7 @@ export class SupabaseStore implements DataStore {
       if (!cur) return;
       let q = this.db.from("orders").update({ data: compute(cur) }).eq("id", id);
       if (cur.esewa) q = q.eq("data->esewa->>attempts", String(cur.esewa.attempts));
+      if (cur.khalti) q = q.eq("data->khalti->>attempts", String(cur.khalti.attempts));
       if (cur.paymentStatus) q = q.eq("data->>paymentStatus", cur.paymentStatus);
       // Also guard the admin-owned markers, so a write computed from a stale copy can never clear
       // seenAt / stockReturned / stockTaken (that would allow a second stock restore).

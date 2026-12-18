@@ -90,6 +90,16 @@ export const orderInputSchema = z.object({
       paidAt: z.string().optional(),
     })
     .optional(),
+  khalti: z
+    .object({
+      env: z.enum(["test", "live"]),
+      pidxs: z.array(z.string()),
+      attempts: z.number().int().min(0),
+      transactionId: z.string().optional(),
+      paidAt: z.string().optional(),
+      refunded: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 export const leadInputSchema = z.object({

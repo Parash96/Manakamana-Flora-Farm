@@ -212,6 +212,7 @@ export async function saveSettings(input: SettingsInput): Promise<ActionResult> 
     testimonials: input.testimonials
       .filter((x) => x.name.trim() || !bothEmpty(x.text))
       .map((x) => ({ id: crypto.randomUUID(), name: x.name.trim(), text: x.text })),
+    payments: input.payments,
   });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   await getStore().saveSettings(parsed.data);

@@ -182,6 +182,31 @@ export interface Settings {
   faq: FaqEntry[];
   offer: { enabled: boolean; text: Bilingual };
   testimonials: Testimonial[];
+  /** Owner-entered details for paying in by hand (bank / personal eSewa / Khalti). Public: customers see them. */
+  payments: ManualPayments;
+}
+
+/** Hidden unless `show` is on AND the key field (account number / wallet id) is filled. */
+export interface BankDetails {
+  show: boolean;
+  bankName: string;
+  accountName: string;
+  accountNumber: string;
+  branch: string;
+  /** Upload URL of a QR image (our own uploads only); "" = none. */
+  qrUrl: string;
+}
+export interface WalletDetails {
+  show: boolean;
+  /** eSewa / Khalti ID (usually a mobile number). */
+  id: string;
+  name: string;
+  qrUrl: string;
+}
+export interface ManualPayments {
+  bank: BankDetails;
+  esewa: WalletDetails;
+  khalti: WalletDetails;
 }
 
 export interface ProductFilter {

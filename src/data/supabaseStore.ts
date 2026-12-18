@@ -114,7 +114,14 @@ export class SupabaseStore implements DataStore {
   }
 
   async setPayment(id: string, patch: Parameters<DataStore["setPayment"]>[1]) {
-    await this.updateOrder(id, (cur) => applyPayment(cur, patch));
+    let moved = false;
+    // compute runs again on every CAS retry; the value left by the last (successful) run is the truth.
+    await this.updateOrder(id, (cur) => {
+      const next = applyPayment(cur, patch);
+      moved = cur.paymentStatus !== "paid" && next.paymentStatus === "paid";
+      return next;
+    });
+    return moved;
   }
 
   async adjustStock(id: string, delta: number) {

@@ -111,6 +111,10 @@ describe("LocalStore contract", () => {
     expect(got.paymentStatus).toBe("paid");
     expect(got.esewa).toMatchObject({ refId: "R1", paidAt: "2026-12-18T00:00:00.000Z", uuids: ["u1", "u2", "u3"] });
     await store.setPayment("nope", { paymentStatus: "paid" }); // no throw
+    const o2 = await store.createOrder({ ...orderInput, payment: "Khalti", paymentStatus: "pending" }, new Date());
+    expect(await store.setPayment(o2.id, { paymentStatus: "pending" })).toBe(false);
+    expect(await store.setPayment(o2.id, { paymentStatus: "paid" })).toBe(true); // the one call that flips it
+    expect(await store.setPayment(o2.id, { paymentStatus: "paid" })).toBe(false);
   });
 
   it("setPayment with khalti: pidxs accumulate, paid is final, refunded is one-way", async () => {

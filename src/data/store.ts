@@ -29,9 +29,10 @@ export interface DataStore {
   getOrder(id: string): Promise<Order | null>;
   /**
    * Updates payment fields. `esewa` / `khalti` are merged over the stored one. paymentStatus is one-way:
+   * Resolves true only when THIS call moved the order from not-paid to paid (so callers can alert exactly once).
    * once "paid" it is never changed (and a paid order's refId/paidAt are never overwritten).
    */
-  setPayment(id: string, patch: { paymentStatus?: PaymentStatus; esewa?: Partial<EsewaPayment>; khalti?: Partial<KhaltiPayment> }): Promise<void>;
+  setPayment(id: string, patch: { paymentStatus?: PaymentStatus; esewa?: Partial<EsewaPayment>; khalti?: Partial<KhaltiPayment> }): Promise<boolean>;
   setOrderStatus(id: string, status: OrderStatus): Promise<void>;
   // ---- admin panel: stock, bulk rates, seen orders
   /**

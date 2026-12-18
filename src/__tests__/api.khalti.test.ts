@@ -159,6 +159,15 @@ describe("GET /api/payments/khalti/return", () => {
     expect(tg).toHaveBeenCalledTimes(1);
   });
 
+  it("concurrent returns alert Telegram exactly once", async () => {
+    const { order, pidx } = await khaltiOrder();
+    tg.mockClear();
+    const rs = await Promise.all([1, 2, 3].map(() => ret(back(`oid=${order.id}&pidx=${pidx}`))));
+    rs.forEach((r) => expect(loc(r)).toContain("payment=success"));
+    expect((await ctx.store.getOrder(order.id))!.paymentStatus).toBe("paid");
+    expect(tg).toHaveBeenCalledTimes(1);
+  });
+
   it("never trusts the query string: status=Completed in the URL does nothing when Khalti says otherwise", async () => {
     const { order, pidx } = await khaltiOrder();
     lookup = (p) => json(200, { pidx: p, total_amount: 20000, status: "Initiated", transaction_id: null, refunded: false });
@@ -253,6 +262,14 @@ describe("POST /api/payments/khalti/start", () => {
     expect(j).toEqual({ paymentUrl: "https://test-pay.khalti.com/?pidx=PIDX2" });
     expect((await ctx.store.getOrder(order.id))!.khalti).toMatchObject({ attempts: 2, pidxs: [pidx, "PIDX2"] });
     expect(calls.at(-1)!.body.purchase_order_id).toBe(`${order.id}-2`);
+  });
+
+  it("a bad key (401) is unavailable (503), not pending, and no new attempt is made", async () => {
+    const { order } = await khaltiOrder();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    lookup = () => json(401, { detail: "Invalid token." });
+    expect((await start(startReq(order.id))).status).toBe(503);
+    expect((await ctx.store.getOrder(order.id))!.khalti!.attempts).toBe(1);
   });
 
   it("marks paid instead of opening a second payment when an earlier attempt completed", async () => {

@@ -39,6 +39,7 @@ export async function POST(req: Request): Promise<Response> {
   if (issued.length > 0) {
     const r = await settleKhalti(order, cfg, issued);
     if (r === "paid") return json({ paid: true }, 200);
+    if (r === "config") return json({ error: "unavailable" }, 503); // bad key: fail closed, same as the orders route
     if (r !== "not-paid") return json({ pending: true }, 200);
   }
   const r = await startKhaltiAttempt(order, cfg, siteBase(req));

@@ -46,11 +46,11 @@ export async function settleKhalti(order: Order, cfg: KhaltiConfig, pidxs: strin
       continue;
     }
     if (r.kind === "complete") {
-      await getStore().setPayment(order.id, {
+      const moved = await getStore().setPayment(order.id, {
         paymentStatus: "paid",
         khalti: { env: cfg.env, pidxs: [], attempts: 0, transactionId: r.transactionId, paidAt: new Date().toISOString() },
       });
-      await alertPaid(order, r.transactionId, cfg);
+      if (moved) await alertPaid(order, r.transactionId, cfg); // only the call that really flipped it alerts
       return "paid";
     }
     if (r.kind === "pending") pending = true;

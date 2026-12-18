@@ -104,6 +104,22 @@ describe("SupabaseStore (mocked client)", () => {
     expect(list.find((o) => o.id === o1.id)).toMatchObject({ status: "delivered", telegramSent: true });
   });
 
+  it("getOrder and setPayment keep paid final", async () => {
+    const { client } = fakeClient();
+    const s = new SupabaseStore(client);
+    const base = {
+      name: "A", phone: "+9779812345678", address: "x", area: "Kathmandu" as const, deliveryDate: "d",
+      payment: "eSewa" as const, items: [], subtotal: 200, delivery: "by-distance" as const,
+      status: "new" as const, telegramSent: false, lang: "en" as const,
+      paymentStatus: "pending" as const, esewa: { env: "test" as const, uuids: ["u1"], attempts: 1 },
+    };
+    const o = await s.createOrder(base, new Date("2026-12-13T18:20:00Z"));
+    expect(await s.getOrder("nope")).toBeNull();
+    await s.setPayment(o.id, { paymentStatus: "paid", esewa: { env: "test", uuids: [], attempts: 0, refId: "R1", paidAt: "t" } });
+    await s.setPayment(o.id, { paymentStatus: "failed", esewa: { env: "test", uuids: ["u2"], attempts: 2, refId: "X" } });
+    expect(await s.getOrder(o.id)).toMatchObject({ paymentStatus: "paid", esewa: { refId: "R1", uuids: ["u1", "u2"], attempts: 2 } });
+  });
+
   it("settings default and round-trip; hit limits", async () => {
     const { client } = fakeClient();
     const s = new SupabaseStore(client);

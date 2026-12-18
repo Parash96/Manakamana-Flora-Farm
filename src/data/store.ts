@@ -2,8 +2,10 @@ import "server-only";
 import type {
   Lead,
   LeadStatus,
+  EsewaPayment,
   Order,
   OrderStatus,
+  PaymentStatus,
   Product,
   ProductFilter,
   Settings,
@@ -20,6 +22,12 @@ export interface DataStore {
 
   createOrder(o: Omit<Order, "id" | "createdAt">, now: Date): Promise<Order>;
   listOrders(): Promise<Order[]>;
+  getOrder(id: string): Promise<Order | null>;
+  /**
+   * Updates payment fields. `esewa` is merged over the stored one. paymentStatus is one-way:
+   * once "paid" it is never changed (and a paid order's refId/paidAt are never overwritten).
+   */
+  setPayment(id: string, patch: { paymentStatus?: PaymentStatus; esewa?: Partial<EsewaPayment> }): Promise<void>;
   setOrderStatus(id: string, status: OrderStatus): Promise<void>;
   markTelegram(kind: "order" | "lead", id: string, sent: boolean): Promise<void>;
 

@@ -68,6 +68,17 @@ export interface OrderItem {
   lineTotal: number;
 }
 
+export type PaymentStatus = "pending" | "paid" | "failed";
+
+/** eSewa ePay v2 payment state. `uuids` are every transaction_uuid we issued for the order. */
+export interface EsewaPayment {
+  env: "test" | "live";
+  uuids: string[];
+  attempts: number;
+  refId?: string;
+  paidAt?: string;
+}
+
 export interface Order {
   id: string;
   name: string;
@@ -85,6 +96,9 @@ export interface Order {
   telegramSent: boolean;
   createdAt: string;
   lang: Lang;
+  /** Only set for online-payment methods (eSewa). Moves pending -> paid only; "paid" is final. */
+  paymentStatus?: PaymentStatus;
+  esewa?: EsewaPayment;
 }
 
 export type LeadStatus = "new" | "handled";

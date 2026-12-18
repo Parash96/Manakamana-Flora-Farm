@@ -2,7 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { applyStock, defaultSettings, matchesFilter, sortProducts } from "./helpers";
+import { applyPayment, applyStock, defaultSettings, matchesFilter, sortProducts } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
 import type { Lead, Order, Product, Settings } from "./types";
 
@@ -100,6 +100,20 @@ export class LocalStore implements DataStore {
     return this.run(async () =>
       (await this.read<Order[]>("orders.json", [])).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)),
     );
+  }
+
+  getOrder(id: string) {
+    return this.run(async () => (await this.read<Order[]>("orders.json", [])).find((o) => o.id === id) ?? null);
+  }
+
+  setPayment(id: string, patch: Parameters<DataStore["setPayment"]>[1]) {
+    return this.run(async () => {
+      const orders = await this.read<Order[]>("orders.json", []);
+      const i = orders.findIndex((x) => x.id === id);
+      if (i < 0) return;
+      orders[i] = applyPayment(orders[i], patch);
+      await this.write("orders.json", orders);
+    });
   }
 
   setOrderStatus(id: string, status: Order["status"]) {

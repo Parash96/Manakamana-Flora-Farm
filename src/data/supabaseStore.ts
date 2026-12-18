@@ -2,7 +2,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { applyStock, defaultSettings, matchesFilter, sortProducts } from "./helpers";
+import { applyPayment, applyStock, defaultSettings, matchesFilter, sortProducts } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
 import type { Lead, Order, Product, Settings } from "./types";
 
@@ -77,6 +77,19 @@ export class SupabaseStore implements DataStore {
     if (!cur) return;
     const { error: e2 } = await this.db.from(table).update({ data: { ...cur, ...change } }).eq("id", id);
     fail(`${table} update`, e2);
+  }
+
+  async getOrder(id: string) {
+    const { data, error } = await this.db.from("orders").select("data").eq("id", id).maybeSingle();
+    fail("getOrder", error);
+    return (data as Row<Order> | null)?.data ?? null;
+  }
+
+  async setPayment(id: string, patch: Parameters<DataStore["setPayment"]>[1]) {
+    const cur = await this.getOrder(id);
+    if (!cur) return;
+    const { error } = await this.db.from("orders").update({ data: applyPayment(cur, patch) }).eq("id", id);
+    fail("orders payment update", error);
   }
 
   setOrderStatus(id: string, status: Order["status"]) {

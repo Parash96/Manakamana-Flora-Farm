@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
-  title: "Admin · Manakamana Flora Farm",
+  title: "Admin · Plant House Manakamana Nursery",
   robots: { index: false, follow: false },
 };
 

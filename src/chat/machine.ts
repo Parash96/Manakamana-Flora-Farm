@@ -1,4 +1,5 @@
 import type { FaqEntry, Settings } from "@/data/types";
+import { MAP_QUERY_FALLBACK } from "@/config/site";
 import { formatNpr } from "@/lib/money";
 import { normalizeNepalPhone, toWhatsAppNumber } from "@/lib/phone";
 import { leadMessage, waUrl } from "@/lib/whatsapp";
@@ -140,7 +141,7 @@ const faqList = (c: ChatCtx): FaqEntry[] => (c.settings.faq.length ? c.settings.
 const mapsLink = (c: ChatCtx): ChatLink => ({
   kind: "map",
   label: t("chat.maps", c.lang),
-  href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.settings.mapQuery.trim() || "Hattigauda, Kathmandu")}`,
+  href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.settings.mapQuery.trim() || MAP_QUERY_FALLBACK)}`,
 });
 
 function plantMessage(p: CatalogEntry, c: ChatCtx): Omit<ChatMessage, "id"> {

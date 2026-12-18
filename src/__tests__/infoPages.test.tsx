@@ -67,7 +67,7 @@ describe("contact page", () => {
   it("shows only the address while phone, WhatsApp, email and hours are blank", async () => {
     stub({});
     await show(ContactPage);
-    expect(screen.getByText(/Hattigauda/)).toBeInTheDocument();
+    expect(screen.getByText(/Chauthe/)).toBeInTheDocument();
     for (const label of [/^Phone$/, /^WhatsApp$/, /^Email$/, /Opening hours/]) expect(screen.queryByText(label)).toBeNull();
     expect(screen.queryByRole("link", { name: /@/ })).toBeNull();
   });
@@ -87,7 +87,7 @@ describe("contact page", () => {
     expect(document.querySelector("iframe")).toBeNull();
     expect(observed.length).toBeGreaterThan(0);
     await act(async () => fire?.());
-    expect(document.querySelector("iframe")?.getAttribute("src")).toContain("Hattigauda");
+    expect(document.querySelector("iframe")?.getAttribute("src")).toContain("Chauthe");
     await userEvent.click(screen.getByRole("button", { name: "Chat with us" }));
     expect(openChat).toHaveBeenCalledOnce();
   });
@@ -115,10 +115,10 @@ describe("credits page", () => {
 });
 
 describe("about page", () => {
-  it("names Hattigauda, lists the five categories and says the photos are stand-ins", async () => {
+  it("names Chauthe, lists the five categories and says the photos are stand-ins", async () => {
     stub({});
     await show(AboutPage);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Hattigauda, Kathmandu/);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Chauthe, Pokhara/);
     for (const name of ["Perennials", "Seasonal flowers", "Indoor & ornamentals", "Fruit plants", "Pots & supplies"]) {
       expect(screen.getByRole("link", { name: new RegExp(`Browse ${name.replace(/[&]/g, "\\$&")}`) })).toBeInTheDocument();
     }

@@ -51,7 +51,7 @@ function Checkout({ lang = "en" as const, whatsapp = WA, phone = "01-5551234" })
 async function fillValid(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/full name/i), "Sita Sharma");
   await user.type(screen.getByLabelText(/phone/i), "9812345678");
-  await user.type(screen.getByLabelText(/delivery address/i), "Hattigauda 5");
+  await user.type(screen.getByLabelText(/delivery address/i), "Chauthe 5");
   fireEvent.change(screen.getByLabelText(/preferred delivery date/i), { target: { value: nepalTomorrow(new Date()) } });
 }
 
@@ -88,11 +88,11 @@ describe("checkout form", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("offers exactly the four areas and the four payment methods (localised labels, enum values)", async () => {
+  it("offers exactly the three areas and the four payment methods (localised labels, enum values)", async () => {
     seedCart();
     render(<Checkout />);
     const area = await screen.findByLabelText(/area/i);
-    expect(within(area).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual(["Kathmandu", "Lalitpur", "Bhaktapur", "Other"]);
+    expect(within(area).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual(["Pokhara", "Kaski", "Other"]);
     const pay = screen.getByLabelText(/payment method/i);
     expect(within(pay).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual(["Cash on Delivery", "eSewa", "Khalti", "Bank Transfer"]);
   });
@@ -129,7 +129,7 @@ describe("checkout form", () => {
     expect(close).not.toHaveBeenCalled();
     expect(cartStore.load()).toEqual([]);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(body.customer).toMatchObject({ name: "Sita Sharma", phone: "+9779812345678", area: "Kathmandu", payment: "Cash on Delivery" });
+    expect(body.customer).toMatchObject({ name: "Sita Sharma", phone: "+9779812345678", area: "Pokhara", payment: "Cash on Delivery" });
     expect(body.lines).toHaveLength(2);
     expect(body.hp).toBe("");
     expect(typeof body.elapsedMs).toBe("number");
@@ -353,6 +353,9 @@ describe("thank-you page", () => {
   it("shows the exact brief text and the order id for a server id", () => {
     render(<OrderThanks lang="en" id="MFF-20261213-0007" />);
     expect(screen.getByText("Thank you! We've received your order and will contact you shortly to confirm.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Thank you for choosing Plant House Manakamana Nursery. We will deliver your order shortly. Delivery charges apply based on the distance."),
+    ).toBeInTheDocument();
     expect(screen.getByText("MFF-20261213-0007")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /send on whatsapp/i })).toBeNull();
   });

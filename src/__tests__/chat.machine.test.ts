@@ -42,7 +42,7 @@ describe("chat machine", () => {
     expect(s0.messages).toHaveLength(0);
     const s = run(open);
     expect(s.step).toBe("topic");
-    expect(s.messages[0].text).toBe("Namaste 🙏 Welcome to Manakamana Flora Farm! 🌿 How can we help you today?");
+    expect(s.messages[0].text).toBe("Namaste 🙏 Welcome to Plant House Manakamana Nursery! 🌿 How can we help you today?");
     expect(quickReplies(s, "en").map((q) => q.label)).toEqual([
       "🌱 Ask about a plant",
       "💰 Price & availability",
@@ -55,7 +55,7 @@ describe("chat machine", () => {
   it("answers delivery from the default FAQ with the distance wording", () => {
     const s = run([...open, { type: "quick", id: "delivery" }]);
     expect(lastBot(s).text).toContain("Delivery charges apply according to distance — we'll confirm.");
-    expect(lastBot(s).text).toContain("Kathmandu valley");
+    expect(lastBot(s).text).toContain("Pokhara and nearby areas");
   });
 
   it("answers delivery in Nepali too", () => {
@@ -85,7 +85,7 @@ describe("chat machine", () => {
     const set = ctx();
     set.settings = { ...set.settings, hours: { en: "Sun–Fri 8am–5pm", ne: "" } };
     const s = run([...open, { type: "quick", id: "location" }], set);
-    expect(lastBot(s).text).toContain("Hattigauda, Kathmandu");
+    expect(lastBot(s).text).toContain("Chauthe, Pokhara");
     expect(lastBot(s).text).toContain("Sun–Fri 8am–5pm");
     expect(lastBot(s).links?.[0].href).toContain("google.com/maps");
   });

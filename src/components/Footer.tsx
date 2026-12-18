@@ -24,7 +24,7 @@ export function Footer({ lang, settings }: { lang: Lang; settings: Settings }) {
     <footer className="mt-24 border-t border-cream/10 bg-[#0b140f]">
       <div className="mx-auto grid max-w-[90rem] gap-12 px-5 py-16 md:grid-cols-2 md:px-8 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
         <div className="flex flex-col gap-5">
-          <Link href={localePath(lang, "/")} aria-label="Manakamana Flora Farm" className="self-start">
+          <Link href={localePath(lang, "/")} aria-label="Plant House Manakamana Nursery" className="self-start">
             <Logo lang={lang} size="lg" />
           </Link>
           <p className="max-w-xs text-cream/75">{t("footer.tagline", lang)}</p>

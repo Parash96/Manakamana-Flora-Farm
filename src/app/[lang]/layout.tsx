@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   const l = isLang(lang) ? lang : "en";
   return {
     metadataBase: new URL(siteUrl()),
-    title: { default: "Manakamana Flora Farm", template: "%s | Manakamana Flora Farm" },
+    title: { default: "Plant House Manakamana Nursery", template: "%s | Plant House Manakamana Nursery" },
     description: t("seo.homeDesc", l),
     icons: { icon: "/icon.svg" },
   };

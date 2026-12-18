@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { nepalDateKey } from "@/lib/orderId";
 import { normalizeNepalPhone } from "@/lib/phone";
-import { CATEGORIES, ORDER_AREAS, PAYMENT_METHODS, PLANT_OPTION_KEYS } from "./types";
+import { CATEGORIES, CHECKOUT_AREAS, ORDER_AREAS, PAYMENT_METHODS, PLANT_OPTION_KEYS } from "./types";
 
 const bilingual = z.object({ en: z.string(), ne: z.string() });
 
@@ -152,7 +152,7 @@ export function customerSchema(now: Date) {
       .optional()
       .refine((v) => !v || z.email().safeParse(v).success, "Enter a valid email"),
     address: z.string().trim().min(1, "Address is required").max(300, "Address is too long"),
-    area: z.enum(ORDER_AREAS, "Choose an area"),
+    area: z.enum(CHECKOUT_AREAS, "Choose an area"),
     deliveryDate: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a delivery date")

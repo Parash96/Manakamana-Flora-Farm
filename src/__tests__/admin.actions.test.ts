@@ -254,7 +254,7 @@ describe("orders, leads, telegram", () => {
   it("sendTestAlert sends the fixed text and reports the result", async () => {
     await signIn();
     expect(await actions.sendTestAlert()).toEqual({ ok: true });
-    expect(tg).toHaveBeenCalledWith("✅ Test alert from Manakamana Flora Farm admin");
+    expect(tg).toHaveBeenCalledWith("✅ Test alert from Plant House Manakamana Nursery admin");
     tg.mockResolvedValue({ ok: false });
     expect(await actions.sendTestAlert()).toMatchObject({ ok: false });
   });

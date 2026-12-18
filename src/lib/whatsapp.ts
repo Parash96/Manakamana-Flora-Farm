@@ -8,5 +8,5 @@ export function leadMessage(lead: { name: string; productName?: string; question
   const product = lead.productName?.trim();
   const question = lead.question?.trim();
   const topic = product && question ? `${product} — ${question}` : product || question || "";
-  return `Hello Manakamana Flora Farm, I'm ${lead.name}. I'd like to inquire about: ${topic}.`;
+  return `Hello Plant House Manakamana Nursery, I'm ${lead.name}. I'd like to inquire about: ${topic}.`;
 }

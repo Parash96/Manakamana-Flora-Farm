@@ -7,7 +7,7 @@ import { useCart } from "@/cart/useCart";
 import type { CartLine } from "@/cart/cartStore";
 import type { RepriceNotice } from "@/cart/reprice";
 import { customerSchema, nepalTomorrow } from "@/data/schemas";
-import { ORDER_AREAS, PAYMENT_METHODS, type OrderItem } from "@/data/types";
+import { CHECKOUT_AREAS, ORDER_AREAS, PAYMENT_METHODS, type OrderItem } from "@/data/types";
 import { t, type DictKey, type Lang } from "@/i18n/t";
 import { localePath } from "@/i18n/paths";
 import { isMobileDevice, reserveWindow, type ReservedWindow } from "@/lib/openUrl";
@@ -36,7 +36,7 @@ const initial: Values = {
   phone: "",
   email: "",
   address: "",
-  area: "Kathmandu",
+  area: "Pokhara",
   deliveryDate: "",
   payment: "Cash on Delivery",
   notes: "",
@@ -339,7 +339,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
         <div className="grid gap-5 sm:grid-cols-2">
           <FieldBox id="co-area" label={t("checkout.area", lang)} error={errors.area}>
             <select {...bind("area")}>
-              {ORDER_AREAS.map((a) => (
+              {CHECKOUT_AREAS.map((a) => (
                 <option key={a} value={a} className="bg-base text-cream">
                   {t(`area.${a}`, lang)}
                 </option>

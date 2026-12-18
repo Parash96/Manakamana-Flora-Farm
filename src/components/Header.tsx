@@ -114,7 +114,7 @@ export function Header({ lang, searchIndex }: { lang: Lang; searchIndex: SearchI
       </a>
       <header className="sticky top-0 z-40 border-b border-cream/[0.07] bg-base/80 backdrop-blur-md supports-[backdrop-filter]:bg-base/65">
         <div className="mx-auto flex h-16 max-w-[90rem] items-center gap-3 px-5 md:h-[4.75rem] md:px-8 lg:gap-6">
-          <Link href={localePath(lang, "/")} className="shrink-0 rounded-lg" aria-label="Manakamana Flora Farm">
+          <Link href={localePath(lang, "/")} className="shrink-0 rounded-lg" aria-label="Plant House Manakamana Nursery">
             <Logo lang={lang} />
           </Link>
 

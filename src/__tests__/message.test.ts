@@ -6,8 +6,8 @@ const draft: DraftOrder = {
   id: "MFF-20261213-0001",
   name: "Sita Rai",
   phone: "9801234567",
-  address: "Hattigauda 5",
-  area: "Kathmandu",
+  address: "Chauthe 5",
+  area: "Pokhara",
   deliveryDate: "2026-12-20",
   payment: "Cash on Delivery",
   items: [
@@ -19,11 +19,11 @@ const draft: DraftOrder = {
   lang: "en",
 };
 
-const BASE = `🌿 *New Order – Manakamana Flora Farm*
+const BASE = `🌿 *New Order – Plant House Manakamana Nursery*
 Order ID: MFF-20261213-0001
 👤 Name: Sita Rai
 📞 Phone: 9801234567
-📍 Address: Hattigauda 5, Area: Kathmandu
+📍 Address: Chauthe 5, Area: Pokhara
 📅 Delivery date: 2026-12-20
 💳 Payment: Cash on Delivery
 🛒 *Items:*
@@ -54,7 +54,7 @@ describe("orderMessage", () => {
 describe("leads and whatsapp", () => {
   it("leadMessage variants", () => {
     expect(leadMessage({ name: "Ram", question: "Do you deliver?" })).toBe(
-      "Hello Manakamana Flora Farm, I'm Ram. I'd like to inquire about: Do you deliver?.",
+      "Hello Plant House Manakamana Nursery, I'm Ram. I'd like to inquire about: Do you deliver?.",
     );
     expect(leadMessage({ name: "Ram", productName: "Rose", question: "" })).toContain("about: Rose.");
     expect(leadMessage({ name: "Ram", productName: "Rose", question: "Price?" })).toContain("about: Rose — Price?.");

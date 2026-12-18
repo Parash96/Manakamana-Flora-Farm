@@ -14,7 +14,7 @@ import { btnGhost, card, errorText } from "./ui";
 
 function leadReply(lead: Lead): string {
   const about = lead.question ? ` about: ${lead.question}` : "";
-  return `Namaste ${lead.name}, thank you for contacting Manakamana Flora Farm${about}.`;
+  return `Namaste ${lead.name}, thank you for contacting Plant House Manakamana Nursery${about}.`;
 }
 
 function LeadCard({ lead }: { lead: Lead }) {

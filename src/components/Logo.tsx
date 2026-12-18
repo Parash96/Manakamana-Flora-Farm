@@ -1,8 +1,8 @@
 import type { Lang } from "@/i18n/t";
 
 /**
- * Leaf mark + "Manakamana Flora Farm" wordmark (same drawing as public/logo.svg), set in HTML so
- * the self-hosted Fraunces/Inter render it. The text is the accessible name.
+ * Leaf mark + "Manakamana" over "Plant House Nursery" (same drawing as public/logo.svg), set in HTML so
+ * the self-hosted Fraunces/Inter render it. Links around it carry the full name as aria-label.
  */
 export function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
   return (
@@ -21,8 +21,8 @@ export function Logo({ lang, size = "md" }: { lang?: Lang; size?: "md" | "lg" })
       <LogoMark className={lg ? "h-12 w-12" : "h-9 w-9"} />
       <span className="flex flex-col leading-none">
         <span className={`font-heading font-semibold tracking-tight text-cream ${lg ? "text-2xl" : "text-[1.15rem]"}`}>Manakamana</span>{" "}
-        <span className={`mt-1 font-sans font-medium uppercase text-leaf ${lg ? "text-xs tracking-[0.42em]" : "text-[0.62rem] tracking-[0.38em]"}`}>
-          Flora Farm
+        <span className={`mt-1 font-sans font-medium uppercase text-leaf ${lg ? "text-xs tracking-[0.3em]" : "text-[0.6rem] tracking-[0.26em]"}`}>
+          Plant House Nursery
         </span>
       </span>
     </span>

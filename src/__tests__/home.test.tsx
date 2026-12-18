@@ -83,7 +83,7 @@ describe("home page", () => {
     await renderHome();
     expect(screen.getByRole("heading", { level: 1, name: "Grow Something Beautiful" })).toBeInTheDocument();
     expect(
-      screen.getByText("Perennials, seasonal flowers, ornamentals & fruit plants — nurtured in Hattigauda, Kathmandu."),
+      screen.getByText("Perennials, seasonal flowers, ornamentals & fruit plants — nurtured in Chauthe, Pokhara."),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Shop Plants" })).toHaveAttribute("href", "/shop");
     expect(screen.getByRole("link", { name: "Visit the Nursery" })).toHaveAttribute("href", "/contact");
@@ -213,7 +213,7 @@ describe("home page", () => {
       "Featured plants",
       "Plant of the Day",
       "Seasonal offer",
-      "Why Manakamana Flora Farm",
+      "Why Plant House Manakamana Nursery",
       "What customers say",
       "Visit us",
     ]);
@@ -257,11 +257,11 @@ describe("home page", () => {
 
   it("shows exactly three reasons to choose the nursery", async () => {
     await renderHome();
-    const why = screen.getByRole("region", { name: "Why Manakamana Flora Farm" });
+    const why = screen.getByRole("region", { name: "Why Plant House Manakamana Nursery" });
     expect(within(why).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "Healthy, nursery-grown plants",
       "Expert care advice",
-      "Delivery in the Kathmandu valley",
+      "Delivery in Pokhara and nearby",
     ]);
   });
 
@@ -277,11 +277,11 @@ describe("home page", () => {
 
   it("Visit Us shows hours from settings and the address, and loads the map lazily", async () => {
     await renderHome({
-      settings: { hours: { en: "Daily 7am–6pm", ne: "दैनिक बिहान ७–साँझ ६" }, address: "Hattigauda, Kathmandu", mapQuery: "Manakamana Flora Farm Hattigauda" },
+      settings: { hours: { en: "Daily 7am–6pm", ne: "दैनिक बिहान ७–साँझ ६" }, address: "Chauthe, Pokhara", mapQuery: "Plant House Manakamana Nursery Chauthe" },
     });
     const visit = screen.getByRole("region", { name: "Visit us" });
     expect(within(visit).getByText("Daily 7am–6pm")).toBeInTheDocument();
-    expect(within(visit).getByText("Hattigauda, Kathmandu")).toBeInTheDocument();
+    expect(within(visit).getByText("Chauthe, Pokhara")).toBeInTheDocument();
     // Placeholder first: no iframe until the map scrolls near the viewport.
     expect(visit.querySelector("iframe")).toBeNull();
     const map = visit.querySelector("[data-lazy-map]")!;
@@ -291,19 +291,19 @@ describe("home page", () => {
     act(() => obs.cb([{ isIntersecting: true, target: map } as unknown as IntersectionObserverEntry], {} as IntersectionObserver));
     const iframe = visit.querySelector("iframe")!;
     expect(iframe.getAttribute("src")).toBe(
-      "https://www.google.com/maps?q=Manakamana%20Flora%20Farm%20Hattigauda&output=embed",
+      "https://www.google.com/maps?q=Plant%20House%20Manakamana%20Nursery%20Chauthe&output=embed",
     );
     expect(iframe).toHaveAttribute("title");
   });
 
-  it("Visit Us hides a blank hours line and falls back to Hattigauda for the map", async () => {
+  it("Visit Us hides a blank hours line and falls back to Pokhara Public School for the map", async () => {
     await renderHome({ settings: { hours: { en: "", ne: "" }, mapQuery: "" } });
     const visit = screen.getByRole("region", { name: "Visit us" });
     expect(within(visit).queryByText("Opening hours")).toBeNull();
     const map = visit.querySelector("[data-lazy-map]")!;
     const obs = observers.find((o) => o.els.includes(map))!;
     act(() => obs.cb([{ isIntersecting: true, target: map } as unknown as IntersectionObserverEntry], {} as IntersectionObserver));
-    expect(visit.querySelector("iframe")!.getAttribute("src")).toContain("q=Hattigauda%2C%20Kathmandu");
+    expect(visit.querySelector("iframe")!.getAttribute("src")).toContain("q=Pokhara%20Public%20School%2C%20Chauthe%2C%20Pokhara");
   });
 
   it("Visit Us shows phone, WhatsApp, email and hours with WhatsApp / Call / Chat buttons", async () => {
@@ -331,9 +331,9 @@ describe("home page", () => {
 
   it("has a home title with the target phrase in both languages", async () => {
     const en = await generateMetadata({ params: Promise.resolve({ lang: "en" }) } as Parameters<typeof generateMetadata>[0]);
-    expect(String(en.title)).toContain("Plant Nursery in Kathmandu");
-    expect(en.description).toMatch(/Hattigauda, Kathmandu\. Buy plants online in Nepal/);
+    expect(String(en.title)).toContain("Plant Nursery in Pokhara");
+    expect(en.description).toMatch(/Chauthe, Pokhara\. Buy plants online in Nepal/);
     const ne = await generateMetadata({ params: Promise.resolve({ lang: "ne" }) } as Parameters<typeof generateMetadata>[0]);
-    expect(String(ne.title)).toContain("काठमाडौं");
+    expect(String(ne.title)).toContain("पोखरा");
   });
 });

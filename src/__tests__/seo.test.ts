@@ -56,12 +56,13 @@ describe("Product JSON-LD", () => {
 });
 
 describe("Store JSON-LD", () => {
-  it("has the Hattigauda address, Kathmandu, NP and omits phone and hours while blank", () => {
+  it("has the Chauthe address, Pokhara, NP, geo and omits phone and hours while blank", () => {
     const j = storeJsonLd(defaultSettings(), "en") as Record<string, any>;
     expect(j["@type"]).toContain("Store");
-    expect(j.address).toMatchObject({ addressLocality: "Kathmandu", addressCountry: "NP" });
-    expect(j.address.streetAddress).toContain("Hattigauda");
-    expect(j.name).toBe("Manakamana Flora Farm");
+    expect(j.address).toMatchObject({ addressLocality: "Pokhara", addressCountry: "NP" });
+    expect(j.address.streetAddress).toContain("Chauthe");
+    expect(j.name).toBe("Plant House Manakamana Nursery");
+    expect(j.geo).toMatchObject({ "@type": "GeoCoordinates", latitude: 28.1928, longitude: 84.019 });
     expect(j.url).toBe(SITE);
     expect(j.logo).toBe(`${SITE}/logo.svg`);
     expect(j.image).toBe(`${SITE}/og-base.png`);
@@ -105,9 +106,9 @@ describe("hreflang and canonical", () => {
     expect(m.openGraph).toMatchObject({ locale: "ne_NP", url: `${SITE}/ne/about` });
   });
 
-  it("home title contains Plant Nursery in Kathmandu, in both languages' alternates", async () => {
+  it("home title contains Plant Nursery in Pokhara, in both languages' alternates", async () => {
     const m = await homeMeta({ params: Promise.resolve({ lang: "en" }) } as Parameters<typeof homeMeta>[0]);
-    expect(JSON.stringify(m.title)).toContain("Plant Nursery in Kathmandu");
+    expect(JSON.stringify(m.title)).toContain("Plant Nursery in Pokhara");
     expect(m.alternates?.languages).toHaveProperty("x-default", SITE);
     const about = await aboutMeta({ params: Promise.resolve({ lang: "en" }) } as Parameters<typeof aboutMeta>[0]);
     expect(about.alternates?.canonical).toBe(`${SITE}/about`);

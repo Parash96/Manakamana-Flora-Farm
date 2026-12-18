@@ -159,7 +159,7 @@ export default function ChatPanel({ lang, settings, catalog, index, open, reques
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-heading text-lg leading-tight text-cream">{t("chat.title", lang)}</h2>
-          <p className="truncate text-xs text-cream/60">Manakamana Flora Farm</p>
+          <p className="truncate text-xs text-cream/60">Plant House Manakamana Nursery</p>
         </div>
         <button
           type="button"

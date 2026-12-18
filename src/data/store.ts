@@ -33,13 +33,19 @@ export interface DataStore {
   setOrderStatus(id: string, status: OrderStatus): Promise<void>;
   // ---- admin panel: stock, bulk rates, seen orders
   /**
-   * Adds `delta` to a tracked stockQty, never below 0. Not tracked (no stockQty) = no change.
+   * Adds `delta` to a tracked stockQty, never below 0; `applied` is the change that really happened (0 when not tracked or already at the floor).
    * Unlike a read-modify-upsert of the whole product, concurrent order decrements cannot lose each
    * other's writes (Supabase: compare-and-set on the count, retried). Returns the product or null.
    */
-  adjustStock(id: string, delta: number): Promise<Product | null>;
-  /** Writes already-validated products in ONE operation (Supabase: a single upsert). */
-  bulkUpdateProducts(products: Product[]): Promise<void>;
+  adjustStock(id: string, delta: number): Promise<{ product: Product; applied: number } | null>;
+  /**
+   * Sets option prices on products and nothing else: each product is re-read and only the named
+   * options' prices change (Supabase: compare-and-set per row, retried), so a stock decrement or an
+   * admin edit that lands after the plan was made is never overwritten. Unknown ids/options are skipped.
+   */
+  setOptionPrices(changes: { id: string; prices: Record<string, number> }[]): Promise<void>;
+  /** Records what an order actually took from tracked stock (only while none is recorded yet). */
+  setStockTaken(id: string, taken: { productId: string; qty: number }[]): Promise<void>;
   /** Sets seenAt to `at` unless the order already has one (first open wins). */
   markOrderSeen(id: string, at: Date): Promise<void>;
   /** Claims the one-time right to put a cancelled order's units back into stock. true = you got it. */

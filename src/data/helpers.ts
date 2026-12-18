@@ -80,3 +80,15 @@ export function applyStockDelta(p: Product, delta: number): Product {
   if (stockQty === p.stockQty) return p;
   return { ...p, stockQty, updatedAt: new Date().toISOString() };
 }
+
+/** Product with the given option prices set (other options and every other field untouched); same object when nothing changes. */
+export function applyOptionPrices(p: Product, prices: Record<string, number>): Product {
+  let changed = false;
+  const options = p.options.map((o) => {
+    const next = prices[o.key];
+    if (next === undefined || next === o.price) return o;
+    changed = true;
+    return { ...o, price: next };
+  });
+  return changed ? { ...p, options, updatedAt: new Date().toISOString() } : p;
+}

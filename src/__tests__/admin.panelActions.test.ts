@@ -79,6 +79,18 @@ describe("bulk prices", () => {
     expect((await ctx.store.getProductById("p3"))?.options[0].price).toBe(100); // other section untouched
     expect(vi.mocked(revalidatePath)).toHaveBeenCalled();
   });
+  it("apply writes only prices: a stock change after the preview survives", async () => {
+    await ctx.store.upsertProduct(makeProduct({ stockQty: 9, name: "Rose" }));
+    const r = await panel.previewBulkPrices(req);
+    if (!r.ok) throw new Error("preview failed");
+    await ctx.store.adjustStock("p1", -4); // an order lands between preview and confirm
+    await ctx.store.upsertProduct({ ...(await ctx.store.getProductById("p1"))!, description: "edited meanwhile" });
+    expect(await panel.applyBulkPrices(req, r.fingerprint)).toMatchObject({ ok: true });
+    const p = (await ctx.store.getProductById("p1"))!;
+    expect(p.stockQty).toBe(5);
+    expect(p.description).toBe("edited meanwhile");
+    expect(p.options[0].price).toBe(110);
+  });
   it("refuses to apply when the data moved since the preview", async () => {
     const r = await panel.previewBulkPrices(req);
     if (!r.ok) throw new Error("preview failed");

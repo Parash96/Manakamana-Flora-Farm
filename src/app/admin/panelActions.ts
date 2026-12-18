@@ -50,7 +50,10 @@ export async function applyBulkPrices(
   if (r.plan.fingerprint !== fingerprint) {
     return { ok: false, error: "Prices changed since the preview. Preview again to see the new numbers." };
   }
-  await getStore().bulkUpdateProducts(r.plan.products);
+  // Only the prices are written (re-read per product in the store), never the preview-time product.
+  const byProduct = new Map<string, Record<string, number>>();
+  for (const row of r.plan.rows) byProduct.set(row.productId, { ...byProduct.get(row.productId), [row.optionKey]: row.newPrice });
+  await getStore().setOptionPrices([...byProduct].map(([id, prices]) => ({ id, prices })));
   revalidateProduct(r.plan.products.map((p) => p.slug), r.req.category);
   return { ok: true, products: r.plan.products.length, prices: r.plan.rows.length };
 }

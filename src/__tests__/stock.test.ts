@@ -111,6 +111,33 @@ describe("orders and stock", () => {
     await POST(post("/api/orders", order([line("p1", "pot-big", 1)], "Bank Transfer")));
     expect((await ctx.store.getProductById("p1"))?.stockQty).toBe(3);
   });
+  it("cancel restores only what was taken: nothing for a plant that was untracked at order time", async () => {
+    const { id } = await (await POST(post("/api/orders", order([line("p1", "pot-big", 2)])))).json();
+    expect((await ctx.store.getOrder(id))?.stockTaken).toBeUndefined();
+    await ctx.store.upsertProduct(makeProduct({ stockQty: 4 })); // owner starts counting afterwards
+    expect(await restoreOrderStock(ctx.store, id)).toEqual([]);
+    expect((await ctx.store.getProductById("p1"))?.stockQty).toBe(4);
+  });
+  it("cancel restores only what was taken when the count was clamped at the floor", async () => {
+    await ctx.store.upsertProduct(makeProduct({ stockQty: 2 }));
+    // an order for 5 slips in after the stock check (race): only the 2 that are left can be taken
+    const item = { productId: "p1", name: "Rose", optionKey: "pot-big", optionLabel: "Big pot", unitPrice: 100, qty: 5, lineTotal: 500 };
+    const o = await ctx.store.createOrder(
+      { name: "A", phone: "+9779812345678", address: "x", area: "Other", deliveryDate: "2027-01-01", payment: "Cash on Delivery", items: [item], subtotal: 500, delivery: "by-distance", status: "new", telegramSent: false, lang: "en" },
+      new Date(),
+    );
+    const { reserveStock } = await import("@/lib/stock");
+    await reserveStock(ctx.store, o.id, o.items);
+    expect((await ctx.store.getOrder(o.id))?.stockTaken).toEqual([{ productId: "p1", qty: 2 }]);
+    expect((await ctx.store.getProductById("p1"))?.stockQty).toBe(0);
+    await restoreOrderStock(ctx.store, o.id);
+    expect((await ctx.store.getProductById("p1"))?.stockQty).toBe(2); // 2 taken, 2 back, not 5
+  });
+  it("records what an order took", async () => {
+    await ctx.store.upsertProduct(makeProduct({ stockQty: 5 }));
+    const { id } = await (await POST(post("/api/orders", order([line("p1", "pot-big", 2), line("p2", "pot-small", 1, 200)])))).json();
+    expect((await ctx.store.getOrder(id))?.stockTaken).toEqual([{ productId: "p1", qty: 2 }]);
+  });
   it("restores stock once when cancelled, never twice", async () => {
     await ctx.store.upsertProduct(makeProduct({ stockQty: 5 }));
     const { id } = await (await POST(post("/api/orders", order([line("p1", "pot-big", 2)])))).json();

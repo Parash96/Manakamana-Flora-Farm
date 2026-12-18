@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SupabaseStore } from "@/data/supabaseStore";
 import { makeProduct } from "./fixtures";
 
-type Filter = { op: "eq" | "gte" | "lt"; col: string; val: unknown };
+type Filter = { op: "eq" | "gte" | "lt" | "is"; col: string; val: unknown };
 
 /** Minimal in-memory fake of the supabase-js query builder. */
 function fakeClient() {
@@ -27,7 +27,7 @@ function fakeClient() {
     };
     const match = (r: Record<string, unknown>) =>
       filters.every((f) =>
-        f.op === "eq" ? get(r, f.col) === f.val : f.op === "gte" ? String(r[f.col]) >= String(f.val) : String(r[f.col]) < String(f.val),
+        f.op === "is" ? get(r, f.col) == null : f.op === "eq" ? get(r, f.col) === f.val : f.op === "gte" ? String(r[f.col]) >= String(f.val) : String(r[f.col]) < String(f.val),
       );
     const exec = () => {
       let rows = t(table).filter(match);
@@ -50,6 +50,7 @@ function fakeClient() {
       eq(col: string, val: unknown) { filters.push({ op: "eq", col, val }); return b; },
       gte(col: string, val: unknown) { filters.push({ op: "gte", col, val }); return b; },
       lt(col: string, val: unknown) { filters.push({ op: "lt", col, val }); return b; },
+      is(col: string, val: unknown) { filters.push({ op: "is", col, val }); return b; },
       order(col: string, o: { ascending: boolean }) { orderBy = { col, asc: o.ascending }; return b; },
       maybeSingle() { const r = exec(); return Promise.resolve({ data: (r.data as unknown[] | null)?.[0] ?? null, error: null }); },
       insert(row: Record<string, unknown>) { t(table).push({ ...row }); return Promise.resolve({ error: null }); },

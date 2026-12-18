@@ -2,7 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { applyPayment, applyStock, applyStockDelta, defaultSettings, matchesFilter, sortProducts } from "./helpers";
+import { applyPayment, applyStock, applyOptionPrices, applyStockDelta, defaultSettings, matchesFilter, sortProducts } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
 import type { Lead, Order, OrderRange, Product, Settings } from "./types";
 
@@ -136,19 +136,31 @@ export class LocalStore implements DataStore {
       const i = list.findIndex((p) => p.id === id);
       if (i < 0) return null;
       const next = applyStockDelta(list[i], delta);
-      if (next === list[i]) return list[i];
-      list[i] = next;
-      await this.write("products.json", list);
-      return next;
+      const applied = (next.stockQty ?? 0) - (list[i].stockQty ?? 0);
+      if (next !== list[i]) {
+        list[i] = next;
+        await this.write("products.json", list);
+      }
+      return { product: next, applied };
     });
   }
 
-  bulkUpdateProducts(products: Product[]) {
+  setOptionPrices(changes: { id: string; prices: Record<string, number> }[]) {
     return this.run(async () => {
-      if (products.length === 0) return;
+      if (changes.length === 0) return;
       const list = await this.read<Product[]>("products.json", []);
-      const byId = new Map(products.map((p) => [p.id, p]));
-      await this.write("products.json", list.map((p) => byId.get(p.id) ?? p));
+      const byId = new Map(changes.map((c) => [c.id, c.prices]));
+      await this.write("products.json", list.map((p) => (byId.has(p.id) ? applyOptionPrices(p, byId.get(p.id)!) : p)));
+    });
+  }
+
+  setStockTaken(id: string, taken: { productId: string; qty: number }[]) {
+    return this.run(async () => {
+      const orders = await this.read<Order[]>("orders.json", []);
+      const o = orders.find((x) => x.id === id);
+      if (!o || o.stockTaken) return;
+      o.stockTaken = taken;
+      await this.write("orders.json", orders);
     });
   }
 

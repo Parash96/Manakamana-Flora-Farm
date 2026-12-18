@@ -87,7 +87,7 @@ export async function POST(req: Request): Promise<Response> {
   );
 
   // The order is saved; nothing below may turn this into a failure.
-  const reserved = await reserveStock(store, items);
+  const reserved = await reserveStock(store, order.id, items);
   if (reserved.length > 0) {
     try {
       revalidateProduct(reserved.map((p) => p.slug)); // the shop shows the new count / sold-out state

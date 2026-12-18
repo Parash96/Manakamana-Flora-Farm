@@ -108,6 +108,8 @@ export interface Order {
   seenAt?: string;
   /** Set once the order's units went back into tracked stock (cancel), so it never happens twice. */
   stockReturned?: boolean;
+  /** Units actually taken out of tracked stock for this order (0-qty lines are left out). Cancel restores exactly this. */
+  stockTaken?: { productId: string; qty: number }[];
 }
 
 export type LeadStatus = "new" | "handled";

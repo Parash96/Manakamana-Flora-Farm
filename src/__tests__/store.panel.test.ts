@@ -27,12 +27,14 @@ function suite(name: string, make: () => Promise<{ store: DataStore; cleanup?: (
     it("adjustStock moves a tracked count, never below 0, and ignores untracked plants", async () => {
       await store.upsertProduct(makeProduct({ id: "t", slug: "t", stockQty: 5 }));
       await store.upsertProduct(makeProduct({ id: "u", slug: "u" }));
-      expect((await store.adjustStock("t", -2))?.stockQty).toBe(3);
-      expect((await store.adjustStock("t", -10))?.stockQty).toBe(0);
-      expect((await store.adjustStock("t", 4))?.stockQty).toBe(4);
+      expect(await store.adjustStock("t", -2)).toMatchObject({ applied: -2 });
+      expect(await store.adjustStock("t", -10)).toMatchObject({ applied: -3 }); // clamped: only 3 were left
+      expect(await store.adjustStock("t", -1)).toMatchObject({ applied: 0 });
+      expect((await store.adjustStock("t", 4))?.product.stockQty).toBe(4);
       expect((await store.getProductById("t"))?.stockQty).toBe(4);
       const untracked = await store.adjustStock("u", -3);
-      expect(untracked?.stockQty).toBeUndefined();
+      expect(untracked?.product.stockQty).toBeUndefined();
+      expect(untracked?.applied).toBe(0);
       expect(await store.adjustStock("missing", -1)).toBeNull();
     });
 
@@ -50,15 +52,23 @@ function suite(name: string, make: () => Promise<{ store: DataStore; cleanup?: (
       expect((await store.listProducts({ inStock: false })).map((p) => p.id).sort()).toEqual(["a", "c"]);
     });
 
-    it("bulkUpdateProducts rewrites the given products and leaves the rest", async () => {
-      await store.upsertProduct(makeProduct({ id: "a", slug: "a" }));
+    it("setOptionPrices changes only the named prices and leaves everything else, even newer stock", async () => {
+      await store.upsertProduct(makeProduct({ id: "a", slug: "a", stockQty: 5 }));
       await store.upsertProduct(makeProduct({ id: "b", slug: "b" }));
-      const a = makeProduct({ id: "a", slug: "a", name: "Changed" });
-      await store.bulkUpdateProducts([a]);
-      expect((await store.getProductById("a"))?.name).toBe("Changed");
-      expect((await store.getProductById("b"))?.name).toBe("Rose");
-      await store.bulkUpdateProducts([]);
-      expect((await store.listProducts()).length).toBe(2);
+      await store.adjustStock("a", -2); // lands after a plan was made
+      await store.setOptionPrices([{ id: "a", prices: { "pot-big": 250, nope: 9 } }, { id: "ghost", prices: { "pot-big": 1 } }]);
+      const a = (await store.getProductById("a"))!;
+      expect(a.stockQty).toBe(3);
+      expect(a.options.map((o) => o.price)).toEqual([100, 250, 100, 100]);
+      expect((await store.getProductById("b"))?.options[1].price).toBe(100);
+      await store.setOptionPrices([]);
+    });
+
+    it("setStockTaken records once", async () => {
+      const o = await store.createOrder(orderInput, new Date("2026-12-13T06:00:00Z"));
+      await store.setStockTaken(o.id, [{ productId: "p1", qty: 1 }]);
+      await store.setStockTaken(o.id, [{ productId: "p1", qty: 9 }]);
+      expect((await store.getOrder(o.id))?.stockTaken).toEqual([{ productId: "p1", qty: 1 }]);
     });
 
     it("markOrderSeen sets seenAt once; the first open wins", async () => {
@@ -109,14 +119,86 @@ suite("LocalStore", async () => {
 
 suite("SupabaseStore (fake client)", async () => ({ store: new SupabaseStore(fakeClient().client) }));
 
-describe("SupabaseStore bulkUpdateProducts", () => {
-  it("is a single upsert call for all rows", async () => {
+describe("SupabaseStore: stale order writes cannot undo the stock markers", () => {
+  /** Runs `inject` right before the first orders update, as if another request landed between this one's read and write. */
+  function withRace(inject: (rows: Record<string, unknown>[]) => void) {
+    const f = fakeClient();
+    let fired = false;
+    const real = f.client.from.bind(f.client);
+    (f.client as unknown as { from: unknown }).from = (table: string) => {
+      const b = real(table) as unknown as Record<string, (...a: unknown[]) => unknown>;
+      if (table !== "orders") return b;
+      const update = b.update.bind(b);
+      b.update = (patch: unknown) => {
+        if (!fired) {
+          fired = true;
+          inject(f.tables.orders);
+        }
+        return update(patch);
+      };
+      return b;
+    };
+    return f;
+  }
+  const claimed = (rows: Record<string, unknown>[]) => {
+    rows[0].data = { ...(rows[0].data as object), stockReturned: true };
+  };
+
+  it("a seen-write computed before a cancel's claim does not clear stockReturned (restore happens once)", async () => {
+    const f = withRace(claimed);
+    const store = new SupabaseStore(f.client);
+    const o = await store.createOrder(orderInput, new Date("2026-12-13T06:00:00Z"));
+    await store.markOrderSeen(o.id, new Date("2026-12-14T01:00:00Z"));
+    const got = await store.getOrder(o.id);
+    expect(got?.stockReturned).toBe(true);
+    expect(got?.seenAt).toBeDefined();
+    expect(await store.claimStockReturn(o.id)).toBe(false);
+  });
+  it("a status write computed before the claim keeps stockReturned too", async () => {
+    const f = withRace(claimed);
+    const store = new SupabaseStore(f.client);
+    const o = await store.createOrder(orderInput, new Date("2026-12-13T06:00:00Z"));
+    await store.setOrderStatus(o.id, "cancelled");
+    expect((await store.getOrder(o.id))?.stockReturned).toBe(true);
+    expect(await store.claimStockReturn(o.id)).toBe(false);
+  });
+  it("a claim against a stale copy loses when seenAt moved first, then still claims exactly once", async () => {
+    const f = withRace((rows) => {
+      rows[0].data = { ...(rows[0].data as object), seenAt: "2026-12-14T00:00:00.000Z" };
+    });
+    const store = new SupabaseStore(f.client);
+    const o = await store.createOrder(orderInput, new Date("2026-12-13T06:00:00Z"));
+    expect(await store.claimStockReturn(o.id)).toBe(true);
+    const got = await store.getOrder(o.id);
+    expect(got).toMatchObject({ stockReturned: true, seenAt: "2026-12-14T00:00:00.000Z" });
+    expect(await store.claimStockReturn(o.id)).toBe(false);
+  });
+});
+
+describe("SupabaseStore setOptionPrices", () => {
+  it("retries when a stock write lands between its read and write", async () => {
     const f = fakeClient();
     const store = new SupabaseStore(f.client);
-    await store.upsertProduct(makeProduct({ id: "a", slug: "a" }));
-    await store.upsertProduct(makeProduct({ id: "b", slug: "b" }));
-    f.upserts.length = 0;
-    await store.bulkUpdateProducts([makeProduct({ id: "a", slug: "a" }), makeProduct({ id: "b", slug: "b" })]);
-    expect(f.upserts).toEqual([2]);
+    await store.upsertProduct(makeProduct({ stockQty: 5, updatedAt: "2026-01-01T00:00:00.000Z" }));
+    let fired = false;
+    const real = f.client.from.bind(f.client);
+    (f.client as unknown as { from: unknown }).from = (table: string) => {
+      const b = real(table) as unknown as Record<string, (...a: unknown[]) => unknown>;
+      if (table !== "products") return b;
+      const update = b.update.bind(b);
+      b.update = (patch: unknown) => {
+        if (!fired) {
+          fired = true;
+          const row = f.tables.products[0];
+          row.data = { ...(row.data as object), stockQty: 2, updatedAt: "2026-01-02T00:00:00.000Z" };
+        }
+        return update(patch);
+      };
+      return b;
+    };
+    await store.setOptionPrices([{ id: "p1", prices: { "pot-big": 777 } }]);
+    const p = (await store.getProductById("p1"))!;
+    expect(p.stockQty).toBe(2);
+    expect(p.options[1].price).toBe(777);
   });
 });

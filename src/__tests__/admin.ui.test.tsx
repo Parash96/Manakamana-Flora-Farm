@@ -113,6 +113,20 @@ describe("OrdersList", () => {
     expect(within(first).getByRole("link", { name: /message on whatsapp/i }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/9779801234567\?text=/);
     expect(within(first).getByRole("link", { name: /call/i })).toHaveAttribute("href", "tel:+9779801234567");
   });
+  it("shows eSewa payment state, ref and a TEST marker; nothing for other methods", () => {
+    render(
+      <OrdersList
+        orders={[
+          order({ id: "A", payment: "eSewa", paymentStatus: "paid", esewa: { env: "test", uuids: ["u"], attempts: 1, refId: "0LD5CEH" } }),
+          order({ id: "B", payment: "eSewa", paymentStatus: "pending", createdAt: "2026-12-12T00:00:00.000Z" }),
+          order({ id: "C", payment: "eSewa", paymentStatus: "failed", createdAt: "2026-12-11T00:00:00.000Z" }),
+          order({ id: "D", createdAt: "2026-12-10T00:00:00.000Z" }),
+        ]}
+      />,
+    );
+    const badges = screen.getAllByTestId("esewa-badge").map((b) => b.textContent);
+    expect(badges).toEqual(["Paid (TEST) · ref 0LD5CEH", "Awaiting payment", "Payment failed"]);
+  });
   it("changes status via the select", async () => {
     render(<OrdersList orders={[order()]} />);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: /status/i }), "confirmed");

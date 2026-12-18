@@ -20,6 +20,18 @@ const STATUSES: { value: OrderStatus; label: string }[] = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
+function EsewaBadge({ order }: { order: Order }) {
+  const status = order.paymentStatus ?? "pending";
+  const tone = status === "paid" ? "bg-leaf/20 text-base" : status === "failed" ? "bg-terracotta/20 text-base" : "bg-base/10 text-base/80";
+  return (
+    <span data-testid="esewa-badge" className={`ml-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
+      {status === "paid" ? "Paid" : status === "failed" ? "Payment failed" : "Awaiting payment"}
+      {status === "paid" && order.esewa?.env === "test" ? " (TEST)" : ""}
+      {status === "paid" && order.esewa?.refId ? ` · ref ${order.esewa.refId}` : ""}
+    </span>
+  );
+}
+
 function OrderCard({ order }: { order: Order }) {
   const router = useRouter();
   const [status, setStatus] = useState(order.status);
@@ -67,7 +79,13 @@ function OrderCard({ order }: { order: Order }) {
       <dl className="grid gap-1 text-sm">
         <div><dt className="inline font-medium">Deliver to: </dt><dd className="inline">{order.address}, {order.area}</dd></div>
         <div><dt className="inline font-medium">Date: </dt><dd className="inline">{order.deliveryDate}</dd></div>
-        <div><dt className="inline font-medium">Payment: </dt><dd className="inline">{order.payment}</dd></div>
+        <div>
+          <dt className="inline font-medium">Payment: </dt>
+          <dd className="inline">
+            {order.payment}
+            {order.payment === "eSewa" && <EsewaBadge order={order} />}
+          </dd>
+        </div>
         {order.notes && <div><dt className="inline font-medium">Notes: </dt><dd className="inline">{order.notes}</dd></div>}
       </dl>
       <div className="flex flex-wrap gap-2">

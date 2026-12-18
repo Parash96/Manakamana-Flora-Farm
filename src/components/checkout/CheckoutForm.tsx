@@ -12,6 +12,7 @@ import { t, type DictKey, type Lang } from "@/i18n/t";
 import { localePath } from "@/i18n/paths";
 import { isMobileDevice, reserveWindow, type ReservedWindow } from "@/lib/openUrl";
 import { saveHandoff } from "@/lib/orderSession";
+import { ESEWA_ACTIONS, submitToEsewa } from "@/lib/esewaClient";
 import { orderMessage, tempOrderId, type DraftOrder } from "@/lib/orderMessage";
 import { waUrl } from "@/lib/whatsapp";
 import { waNumber } from "@/lib/waNumber";
@@ -92,6 +93,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
   const [hp, setHp] = useState("");
   const [sending, setSending] = useState(false);
   const [placed, setPlaced] = useState(false);
+  const [redirecting, setRedirecting] = useState<{ lines: CartLine[]; subtotal: number; id: string } | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [notices, setNotices] = useState<RepriceNotice[]>([]);
   const [removed, setRemoved] = useState<CartLine[]>([]);
@@ -105,6 +107,15 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
     shownAt.current = Date.now();
     setMinDate(nepalTomorrow(new Date()));
   }, []);
+
+  // Back from eSewa restores this page from the bfcache with the button stuck: send them to their order instead.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted && redirecting) router.replace(localePath(lang, `/order/${redirecting.id}?payment=failed`));
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [redirecting, router, lang]);
 
   useEffect(() => {
     if (focusReq) refs.current[focusReq.field]?.focus();
@@ -174,7 +185,8 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
 
     // Desktop: reserve the WhatsApp tab now, while we are still inside the click (popup blockers).
     const mobile = isMobileDevice();
-    const win: ReservedWindow | null = mobile ? null : reserveWindow();
+    // eSewa orders leave this tab for eSewa, so no WhatsApp window is opened for them.
+    const win: ReservedWindow | null = mobile || v.data.payment === "eSewa" ? null : reserveWindow();
     const snapshot = lines;
     const fail = (p: Problem) => {
       win?.close();
@@ -209,6 +221,23 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
 
     if (res.status === 201 && typeof body.id === "string" && body.id) {
       const wa = typeof body.waUrl === "string" && body.waUrl.startsWith("https://wa.me/") ? body.waUrl : null;
+      if (v.data.payment === "eSewa") {
+        saveHandoff(body.id, { waUrl: wa, auto: false });
+        if (body.esewa) {
+          const action = (body.esewa as { action?: unknown }).action;
+          if (typeof action === "string" && ESEWA_ACTIONS.includes(action)) {
+            setRedirecting({ lines: snapshot, subtotal: snapshot.reduce((n, l) => n + l.unitPrice * l.qty, 0), id: body.id });
+            clear();
+            if (submitToEsewa(body.esewa)) return; // stay "sending" while we leave the page
+            setRedirecting(null);
+          }
+        }
+        // eSewa could not be started (not configured / bad response): the order is saved, the order page says so.
+        setPlaced(true);
+        clear();
+        router.push(localePath(lang, `/order/${body.id}?payment=unavailable`));
+        return;
+      }
       saveHandoff(body.id, { waUrl: wa, auto: mobile && !!wa });
       if (win) {
         if (wa) win.go(wa);
@@ -251,7 +280,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
 
   if (!ready || placed) return <div className="min-h-64" aria-busy="true" />;
 
-  if (lines.length === 0 && removed.length === 0) {
+  if (lines.length === 0 && removed.length === 0 && !redirecting) {
     return (
       <div className="flex flex-col items-center gap-5 rounded-[1.5rem] border border-cream/15 px-6 py-16 text-center">
         <LeafPlaceholder className="h-14 w-14 text-leaf/70" />
@@ -366,7 +395,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
             disabled={sending || lines.length === 0}
             className="inline-flex min-h-12 min-w-48 items-center justify-center rounded-full bg-terracotta px-8 font-semibold text-base transition-[transform,background-color] duration-200 hover:bg-[#d6825a] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
           >
-            {sending ? t("checkout.placing", lang) : t("checkout.place", lang)}
+            {redirecting ? t("checkout.redirectingEsewa", lang) : sending ? t("checkout.placing", lang) : t("checkout.place", lang)}
           </button>
           <Link href={localePath(lang, "/cart")} className="relative text-sm text-cream/80 after:absolute after:-inset-y-3 after:inset-x-0 after:content-[''] hover:text-leaf">
             {t("checkout.backToCart", lang)}
@@ -375,7 +404,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
       </form>
 
       <div className="lg:sticky lg:top-28">
-        <OrderSummary lines={lines} removed={removed} notices={notices} catalog={catalog} subtotal={subtotal} lang={lang} />
+        <OrderSummary lines={redirecting ? redirecting.lines : lines} removed={removed} notices={notices} catalog={catalog} subtotal={redirecting ? redirecting.subtotal : subtotal} lang={lang} />
       </div>
     </div>
   );

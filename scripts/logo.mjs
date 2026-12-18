@@ -15,8 +15,8 @@ const mark = (leaf = LEAF, vein = BASE) => `
 
 const logo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 72" width="420" height="72" role="img" aria-label="Plant House Manakamana Nursery">
   <g transform="translate(4 4)">${mark()}</g>
-  <text x="84" y="35" font-family="Fraunces, 'Playfair Display', Georgia, serif" font-size="30" font-weight="600" fill="${CREAM}">Manakamana</text>
-  <text x="84" y="60" font-family="Inter, system-ui, sans-serif" font-size="15" letter-spacing="3.5" fill="${LEAF}">PLANT HOUSE NURSERY</text>
+  <text x="84" y="35" font-family="Fraunces, 'Playfair Display', Georgia, serif" font-size="30" font-weight="600" fill="${CREAM}">Plant House</text>
+  <text x="84" y="60" font-family="Inter, system-ui, sans-serif" font-size="15" letter-spacing="3.5" fill="${LEAF}">MANAKAMANA NURSERY</text>
 </svg>
 `;
 

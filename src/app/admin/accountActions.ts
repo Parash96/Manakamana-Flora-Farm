@@ -11,7 +11,7 @@ async function ip(): Promise<string> {
   return clientIp({ headers: await headers() } as unknown as Request);
 }
 
-export const NEUTRAL_FORGOT = "If that account exists, we've emailed a reset link. It works for 30 minutes.";
+const NEUTRAL_FORGOT = "If that account exists, we've emailed a reset link. It works for 30 minutes.";
 
 export async function forgotPassword(
   _prev: { error?: string; message?: string } | undefined,

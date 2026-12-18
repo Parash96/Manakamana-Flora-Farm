@@ -42,17 +42,25 @@ npm run cf:preview    # optional: run locally in Cloudflare's runtime first (nee
 
 Customers who pick eSewa at checkout are sent to eSewa's page to log in and pay, then return to their order page.
 
-- **Test mode:** `ESEWA_ENV=test` uses eSewa's public sandbox (product code `EPAYTEST`). Outside production it is the default; **in production it must be set explicitly**: with `ESEWA_ENV` unset a production deploy refuses eSewa (order saved, customer told to contact you), so real customers never reach the sandbox.
+- **Test mode:** `ESEWA_ENV=test` uses eSewa's public sandbox (product code `EPAYTEST`). Outside production it is the default; **in production it must be set explicitly**: with `ESEWA_ENV` unset a production deploy keeps online eSewa **off** and eSewa becomes a manual payment (see "Manual payment details" below), so real customers never reach the sandbox. **Setting `ESEWA_ENV` (with keys, for live) turns the online flow back on.** Orders already saved as manual stay manual.
   No real money moves, and paid orders show a **TEST** badge in the admin. Sandbox login: ID `9711111111`, password `Test@123`, token `123456`.
 - **Live mode:** register as a merchant with eSewa (merchant onboarding gives you a product/merchant code and a secret key). Then:
   ```bash
   npx wrangler secret put ESEWA_PRODUCT_CODE
   npx wrangler secret put ESEWA_SECRET_KEY
   ```
-  and set `"ESEWA_ENV": "live"` in `wrangler.jsonc` → `vars`. If live mode is on but a key is missing, eSewa checkout is refused:
-  the order is still saved and the customer is told to contact you. For `cf:preview` put the values in `.dev.vars`.
+  and set `"ESEWA_ENV": "live"` in `wrangler.jsonc` → `vars`. If live mode is on but a key is missing, online eSewa stays off and eSewa works as a manual payment (below). For `cf:preview` put the values in `.dev.vars`.
 - Every payment is confirmed server-side with eSewa's status API before an order is marked paid; the redirect alone is never trusted.
 - Delivery is not charged online: only the plants subtotal is paid through eSewa.
+
+## Manual payment details (bank transfer, personal eSewa / Khalti)
+
+No gateway or keys needed. In the admin: **Settings → Payment details**. For bank transfer, eSewa and Khalti you can enter the account details and upload a QR image (e.g. Fonepay), and switch each block on or off. A block only shows when its switch is on and the account number / ID is filled in; change it any time, no deploy needed.
+
+- After ordering, the customer sees the details, a copy button, the plants subtotal to pay (delivery is charged by distance and paid separately) and "use your order ID as the payment remark". You check your bank / eSewa app and mark the order paid in the admin.
+- eSewa and Khalti use these details only while the online gateway is not configured. An order is online only if it was saved with gateway data; manual orders are never pushed online later.
+- Nothing from these settings is put in the WhatsApp order message (that message goes from the customer to you).
+- QR images must be uploaded through the admin (links to other sites are rejected).
 
 ## Khalti payments
 

@@ -95,12 +95,16 @@ describe("POST /api/orders with eSewa", () => {
     expect(fields.signature).toBe(await esewaSign(`total_amount=200,transaction_uuid=${uuid},product_code=EPAYTEST`, KEY));
   });
 
-  it("still saves the order, without a redirect form, when live keys are missing", async () => {
+  it("saves a manual-payment order (no gateway state, no esewaUnavailable) when live keys are missing", async () => {
     vi.stubEnv("ESEWA_ENV", "live");
     const j = await (await placeOrder(post("/api/orders", orderBody("eSewa")))).json();
     expect(j.id).toMatch(/^MFF-/);
     expect(j.esewa).toBeUndefined();
-    expect(j.esewaUnavailable).toBe(true);
+    expect(j.esewaUnavailable).toBeUndefined();
+    const saved = (await ctx.store.getOrder(j.id))!;
+    expect(saved.payment).toBe("eSewa");
+    expect(saved.paymentStatus).toBeUndefined();
+    expect(saved.esewa).toBeUndefined();
   });
 });
 

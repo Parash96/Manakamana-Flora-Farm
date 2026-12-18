@@ -28,6 +28,8 @@ export async function POST(req: Request): Promise<Response> {
   if (!cfg) return json({ error: "unavailable" }, 503);
   const order = await getStore().getOrder(orderId);
   if (!order || order.payment !== "eSewa") return json({ error: "not-found" }, 404);
+  // A manual-payment order (saved while eSewa was not configured) can never be pushed online later.
+  if (!order.paymentStatus) return json({ error: "not-found" }, 404);
   if (order.paymentStatus === "paid") return json({ paid: true }, 200);
 
   if ((order.esewa?.attempts ?? 0) >= MAX_ATTEMPTS) return json({ error: "too-many-attempts" }, 409);

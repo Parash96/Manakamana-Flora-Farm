@@ -111,6 +111,26 @@ describe("LocalStore contract", () => {
     expect(got.paymentStatus).toBe("paid");
     expect(got.esewa).toMatchObject({ refId: "R1", paidAt: "2026-12-18T00:00:00.000Z", uuids: ["u1", "u2", "u3"] });
     await store.setPayment("nope", { paymentStatus: "paid" }); // no throw
+    const o2 = await store.createOrder({ ...orderInput, payment: "Khalti", paymentStatus: "pending" }, new Date());
+    expect(await store.setPayment(o2.id, { paymentStatus: "pending" })).toBe(false);
+    expect(await store.setPayment(o2.id, { paymentStatus: "paid" })).toBe(true); // the one call that flips it
+    expect(await store.setPayment(o2.id, { paymentStatus: "paid" })).toBe(false);
+  });
+
+  it("setPayment with khalti: pidxs accumulate, paid is final, refunded is one-way", async () => {
+    const o = await store.createOrder({ ...orderInput, payment: "Khalti", paymentStatus: "pending", khalti: { env: "test", pidxs: ["k1"], attempts: 1 } }, new Date());
+    await store.setPayment(o.id, { khalti: { env: "test", pidxs: ["k2"], attempts: 2 } });
+    expect((await store.getOrder(o.id))!.khalti).toMatchObject({ pidxs: ["k1", "k2"], attempts: 2 });
+    await store.setPayment(o.id, { paymentStatus: "paid", khalti: { env: "test", pidxs: [], attempts: 0, transactionId: "T1", paidAt: "2026-12-19T00:00:00.000Z" } });
+    await store.setPayment(o.id, { paymentStatus: "failed", khalti: { env: "test", pidxs: ["k3"], attempts: 3, transactionId: "OTHER" } });
+    let got = (await store.getOrder(o.id))!;
+    expect(got.paymentStatus).toBe("paid");
+    expect(got.khalti).toMatchObject({ transactionId: "T1", paidAt: "2026-12-19T00:00:00.000Z", pidxs: ["k1", "k2", "k3"] });
+    expect(got.khalti!.refunded).toBeUndefined();
+    await store.setPayment(o.id, { khalti: { env: "test", pidxs: [], attempts: 0, refunded: true } });
+    await store.setPayment(o.id, { khalti: { env: "test", pidxs: [], attempts: 0, refunded: false } });
+    got = (await store.getOrder(o.id))!;
+    expect(got).toMatchObject({ paymentStatus: "paid", khalti: { refunded: true, transactionId: "T1" } });
   });
 
   it("order status, leads and telegram flags", async () => {

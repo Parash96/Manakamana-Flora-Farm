@@ -4,7 +4,7 @@ import { isLang } from "@/i18n/paths";
 import { t } from "@/i18n/t";
 import { getStore } from "@/data/store";
 import { isPermanentOrderId } from "@/lib/orderSession";
-import type { PaymentQuery } from "@/components/checkout/PaymentBanner";
+import type { PaymentInfo, PaymentQuery } from "@/components/checkout/PaymentBanner";
 import { OrderThanks } from "@/components/checkout/OrderThanks";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/order/[id]">): Promise<Metadata> {
@@ -26,7 +26,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
   const payment: PaymentQuery | null = q === "success" || q === "failed" || q === "pending" || q === "unavailable" ? q : null;
 
   // Payment facts come from the stored order, never from the URL (the banner hint in ?payment= can be forged).
-  let pay: { status?: "pending" | "paid" | "failed"; refId?: string; env?: "test" | "live" } | undefined;
+  let pay: PaymentInfo | undefined;
   let phone: string | undefined;
   if (isPermanentOrderId(orderId)) {
     try {
@@ -37,6 +37,15 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
           ...(order.paymentStatus ? { status: order.paymentStatus } : {}),
           ...(order.paymentStatus === "paid" && order.esewa?.refId ? { refId: order.esewa.refId } : {}),
           ...(order.paymentStatus === "paid" && order.esewa ? { env: order.esewa.env } : {}),
+        };
+        phone = (await store.getSettings()).phone || undefined;
+      } else if (order?.payment === "Khalti" && order.paymentStatus) {
+        // Orders saved while Khalti was not configured (arranged over WhatsApp) have no payment state: no banner.
+        pay = {
+          method: "Khalti",
+          status: order.paymentStatus,
+          ...(order.paymentStatus === "paid" && order.khalti?.transactionId ? { refId: order.khalti.transactionId } : {}),
+          ...(order.paymentStatus === "paid" && order.khalti ? { env: order.khalti.env } : {}),
         };
         phone = (await store.getSettings()).phone || undefined;
       }

@@ -83,6 +83,7 @@ export class SupabaseStore implements DataStore {
       if (!cur) return;
       let q = this.db.from("orders").update({ data: compute(cur) }).eq("id", id);
       if (cur.esewa) q = q.eq("data->esewa->>attempts", String(cur.esewa.attempts));
+      if (cur.khalti) q = q.eq("data->khalti->>attempts", String(cur.khalti.attempts));
       if (cur.paymentStatus) q = q.eq("data->>paymentStatus", cur.paymentStatus);
       // Also guard the admin-owned markers, so a write computed from a stale copy can never clear
       // seenAt / stockReturned / stockTaken (that would allow a second stock restore).
@@ -113,7 +114,14 @@ export class SupabaseStore implements DataStore {
   }
 
   async setPayment(id: string, patch: Parameters<DataStore["setPayment"]>[1]) {
-    await this.updateOrder(id, (cur) => applyPayment(cur, patch));
+    let moved = false;
+    // compute runs again on every CAS retry; the value left by the last (successful) run is the truth.
+    await this.updateOrder(id, (cur) => {
+      const next = applyPayment(cur, patch);
+      moved = cur.paymentStatus !== "paid" && next.paymentStatus === "paid";
+      return next;
+    });
+    return moved;
   }
 
   async adjustStock(id: string, delta: number) {

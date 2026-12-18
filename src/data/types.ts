@@ -88,6 +88,17 @@ export interface EsewaPayment {
   paidAt?: string;
 }
 
+/** Khalti ePayment (KPG-2) state. `pidxs` are every payment id we issued for the order. */
+export interface KhaltiPayment {
+  env: "test" | "live";
+  pidxs: string[];
+  attempts: number;
+  transactionId?: string;
+  paidAt?: string;
+  /** Khalti reported a refund after we recorded the payment. One-way; "paid" itself stays final. */
+  refunded?: boolean;
+}
+
 export interface Order {
   id: string;
   name: string;
@@ -105,9 +116,10 @@ export interface Order {
   telegramSent: boolean;
   createdAt: string;
   lang: Lang;
-  /** Only set for online-payment methods (eSewa). Moves pending -> paid only; "paid" is final. */
+  /** Only set for online-payment methods (eSewa, Khalti). Moves pending -> paid only; "paid" is final. */
   paymentStatus?: PaymentStatus;
   esewa?: EsewaPayment;
+  khalti?: KhaltiPayment;
   /** When the owner first opened this order in admin (ISO). Unset = never opened. */
   seenAt?: string;
   /** Set once the order's units went back into tracked stock (cancel), so it never happens twice. */

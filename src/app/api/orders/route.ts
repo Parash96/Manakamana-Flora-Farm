@@ -12,6 +12,8 @@ import { clientIp } from "@/lib/clientIp";
 import { allow, looksLikeBot } from "@/lib/rateLimit";
 import { getEsewaConfig, type EsewaForm } from "@/lib/esewa";
 import { siteBase, startAttempt } from "@/lib/esewaFlow";
+import { getKhaltiConfig, KHALTI_MIN_PAISA, toPaisa } from "@/lib/khalti";
+import { startKhaltiAttempt } from "@/lib/khaltiFlow";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +65,9 @@ export async function POST(req: Request): Promise<Response> {
 
   const isEsewa = customer.payment === "eSewa";
   const esewaCfg = isEsewa ? getEsewaConfig() : null;
+  // Khalti is online only when configured; otherwise it stays the old "arranged over WhatsApp" option (no payment state).
+  const khaltiCfg = customer.payment === "Khalti" ? getKhaltiConfig() : null;
+  if (khaltiCfg && toPaisa(priced.subtotal) < KHALTI_MIN_PAISA) return json({ errors: { payment: "khalti-min" } }, 422);
 
   const order = await store.createOrder(
     {
@@ -81,7 +86,7 @@ export async function POST(req: Request): Promise<Response> {
       telegramSent: false,
       lang,
       // eSewa orders start unpaid; with eSewa unconfigured the order is still saved (we contact the customer).
-      ...(isEsewa ? { paymentStatus: "pending" as const } : {}),
+      ...(isEsewa || khaltiCfg ? { paymentStatus: "pending" as const } : {}),
     },
     now,
   );
@@ -120,8 +125,25 @@ export async function POST(req: Request): Promise<Response> {
       /* order is saved; the order page offers "Pay with eSewa again" */
     }
   }
+  let khaltiUrl: string | undefined;
+  if (khaltiCfg) {
+    try {
+      const r = await startKhaltiAttempt(order, khaltiCfg, siteBase(req));
+      if (r.kind === "ok") khaltiUrl = r.paymentUrl;
+    } catch {
+      /* order is saved; the order page offers "Pay with Khalti again" */
+    }
+  }
   return json(
-    { id: order.id, message, waUrl: wa, ...(esewa ? { esewa } : {}), ...(isEsewa && !esewa ? { esewaUnavailable: true } : {}) },
+    {
+      id: order.id,
+      message,
+      waUrl: wa,
+      ...(esewa ? { esewa } : {}),
+      ...(isEsewa && !esewa ? { esewaUnavailable: true } : {}),
+      ...(khaltiUrl ? { khalti: { paymentUrl: khaltiUrl } } : {}),
+      ...(khaltiCfg && !khaltiUrl ? { khaltiUnavailable: true } : {}),
+    },
     201,
   );
 }

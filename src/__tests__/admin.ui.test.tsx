@@ -133,6 +133,22 @@ describe("OrdersList", () => {
     const badges = screen.getAllByTestId("esewa-badge").map((b) => b.textContent);
     expect(badges).toEqual(["Paid (TEST) · ref 0LD5CEH", "Awaiting payment", "Payment failed"]);
   });
+  it("shows Khalti payment state, transaction, TEST marker and a refund note; no badge for legacy Khalti orders", () => {
+    render(
+      <OrdersList
+        orders={[
+          order({ id: "A", payment: "Khalti", paymentStatus: "paid", khalti: { env: "test", pidxs: ["p"], attempts: 1, transactionId: "TXN1" } }),
+          order({ id: "B", payment: "Khalti", paymentStatus: "pending", createdAt: "2026-12-12T00:00:00.000Z" }),
+          order({ id: "C", payment: "Khalti", paymentStatus: "failed", createdAt: "2026-12-11T00:00:00.000Z" }),
+          order({ id: "D", payment: "Khalti", createdAt: "2026-12-10T00:00:00.000Z" }),
+          order({ id: "E", payment: "Khalti", paymentStatus: "paid", khalti: { env: "live", pidxs: ["p"], attempts: 1, transactionId: "T2", refunded: true }, createdAt: "2026-12-09T00:00:00.000Z" }),
+        ]}
+      />,
+    );
+    const badges = screen.getAllByTestId("khalti-badge").map((b) => b.textContent);
+    expect(badges).toEqual(["Paid (TEST) · txn TXN1", "Awaiting payment", "Payment failed", "Paid · txn T2Refunded on Khalti: check before delivering"]);
+    expect(screen.getAllByTestId("khalti-refunded")).toHaveLength(1);
+  });
   it("changes status via the select", async () => {
     render(<OrdersList orders={[order()]} />);
     await userEvent.click(screen.getByRole("button", { name: /MFF-20261213-0001/ }));

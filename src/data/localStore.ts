@@ -114,9 +114,11 @@ export class LocalStore implements DataStore {
     return this.run(async () => {
       const orders = await this.read<Order[]>("orders.json", []);
       const i = orders.findIndex((x) => x.id === id);
-      if (i < 0) return;
+      if (i < 0) return false;
+      const was = orders[i].paymentStatus === "paid";
       orders[i] = applyPayment(orders[i], patch);
       await this.write("orders.json", orders);
+      return !was && orders[i].paymentStatus === "paid";
     });
   }
 

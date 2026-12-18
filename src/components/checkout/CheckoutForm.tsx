@@ -13,6 +13,7 @@ import { localePath } from "@/i18n/paths";
 import { isMobileDevice, reserveWindow, type ReservedWindow } from "@/lib/openUrl";
 import { saveHandoff } from "@/lib/orderSession";
 import { ESEWA_ACTIONS, submitToEsewa } from "@/lib/esewaClient";
+import { goToKhalti, isKhaltiPaymentUrl } from "@/lib/khaltiClient";
 import { orderMessage, tempOrderId, type DraftOrder } from "@/lib/orderMessage";
 import { waUrl } from "@/lib/whatsapp";
 import { waNumber } from "@/lib/waNumber";
@@ -108,7 +109,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
     setMinDate(nepalTomorrow(new Date()));
   }, []);
 
-  // Back from eSewa restores this page from the bfcache with the button stuck: send them to their order instead.
+  // Back from eSewa / Khalti restores this page from the bfcache with the button stuck: send them to their order instead.
   useEffect(() => {
     const onShow = (e: PageTransitionEvent) => {
       if (e.persisted && redirecting) router.replace(localePath(lang, `/order/${redirecting.id}?payment=failed`));
@@ -238,6 +239,31 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
         router.push(localePath(lang, `/order/${body.id}?payment=unavailable`));
         return;
       }
+      if (v.data.payment === "Khalti" && typeof (body.khalti as { paymentUrl?: unknown } | undefined)?.paymentUrl === "string") {
+        // Configured Khalti: pay online, so no WhatsApp window. (Not configured: the plain "arranged over WhatsApp" path below.)
+        const url = (body.khalti as { paymentUrl: string }).paymentUrl;
+        win?.close();
+        saveHandoff(body.id, { waUrl: wa, auto: false });
+        if (isKhaltiPaymentUrl(url)) {
+          setRedirecting({ lines: snapshot, subtotal: snapshot.reduce((n, l) => n + l.unitPrice * l.qty, 0), id: body.id });
+          clear();
+          if (goToKhalti(url)) return; // stay "sending" while we leave the page
+          setRedirecting(null);
+        }
+        setPlaced(true);
+        clear();
+        router.push(localePath(lang, `/order/${body.id}?payment=unavailable`));
+        return;
+      }
+      if (v.data.payment === "Khalti" && body.khaltiUnavailable) {
+        // Khalti is set up but could not be started: the order is saved, the order page says so.
+        win?.close();
+        saveHandoff(body.id, { waUrl: wa, auto: false });
+        setPlaced(true);
+        clear();
+        router.push(localePath(lang, `/order/${body.id}?payment=unavailable`));
+        return;
+      }
       saveHandoff(body.id, { waUrl: wa, auto: mobile && !!wa });
       if (win) {
         if (wa) win.go(wa);
@@ -251,7 +277,10 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
     if (res.status === 429) return fail({ kind: "too-many", waHref: v.ok ? offlineLink(v.data) : null });
     if (res.status === 422 && body.errors && typeof body.errors === "object") {
       const errs: Errors = {};
-      for (const k of Object.keys(body.errors)) if (isField(k)) errs[k] = t(`checkout.err.${k}`, lang);
+      for (const k of Object.keys(body.errors)) {
+        if (!isField(k)) continue;
+        errs[k] = k === "payment" && (body.errors as Record<string, unknown>)[k] === "khalti-min" ? t("checkout.err.khaltiMin", lang) : t(`checkout.err.${k}`, lang);
+      }
       if (Object.keys(errs).length > 0) {
         win?.close();
         setErrors(errs);
@@ -395,7 +424,7 @@ export function CheckoutForm({ lang, whatsapp, phone }: { lang: Lang; whatsapp: 
             disabled={sending || lines.length === 0}
             className="inline-flex min-h-12 min-w-48 items-center justify-center rounded-full bg-terracotta px-8 font-semibold text-base transition-[transform,background-color] duration-200 hover:bg-[#d6825a] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
           >
-            {redirecting ? t("checkout.redirectingEsewa", lang) : sending ? t("checkout.placing", lang) : t("checkout.place", lang)}
+            {redirecting ? t(values.payment === "Khalti" ? "checkout.redirectingKhalti" : "checkout.redirectingEsewa", lang) : sending ? t("checkout.placing", lang) : t("checkout.place", lang)}
           </button>
           <Link href={localePath(lang, "/cart")} className="relative text-sm text-cream/80 after:absolute after:-inset-y-3 after:inset-x-0 after:content-[''] hover:text-leaf">
             {t("checkout.backToCart", lang)}

@@ -34,6 +34,12 @@ export interface DataStore {
    */
   setPayment(id: string, patch: { paymentStatus?: PaymentStatus; esewa?: Partial<EsewaPayment>; khalti?: Partial<KhaltiPayment> }): Promise<boolean>;
   setOrderStatus(id: string, status: OrderStatus): Promise<void>;
+  /**
+   * The owner's paid mark (`manualPayment`), separate from the gateway's paymentStatus. paid=true records `at` (the first mark
+   * wins; a cancelled order is not marked); paid=false clears it. A gateway-confirmed payment is never changed. Gateway fields
+   * are never touched. Resolves to the order as stored afterwards, or null when it does not exist.
+   */
+  setManualPayment(id: string, paid: boolean, at: Date): Promise<Order | null>;
   // ---- admin panel: stock, bulk rates, seen orders
   /**
    * Adds `delta` to a tracked stockQty, never below 0; `applied` is the change that really happened (0 when not tracked or already at the floor).

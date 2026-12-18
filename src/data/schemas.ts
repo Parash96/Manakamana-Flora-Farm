@@ -79,6 +79,7 @@ export const orderInputSchema = z.object({
   lang: z.enum(["en", "ne"]),
   paymentStatus: z.enum(["pending", "paid", "failed"]).optional(),
   seenAt: z.string().optional(),
+  manualPayment: z.object({ paidAt: z.string(), by: z.literal("owner") }).optional(),
   stockReturned: z.boolean().optional(),
   stockTaken: z.array(z.object({ productId: z.string(), qty: z.number().int().min(1) })).optional(),
   esewa: z

@@ -2,19 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition, type ReactNode } from "react";
-import type { Order, OrderStatus } from "@/data/types";
+import type { ManualPayment, Order, OrderStatus } from "@/data/types";
 import { formatNpr } from "@/lib/money";
 import { orderMessage } from "@/lib/orderMessage";
 import { toWhatsAppNumber } from "@/lib/phone";
 import { waUrl } from "@/lib/whatsapp";
 import { setOrderStatus } from "../actions";
-import { openOrder } from "../panelActions";
+import { openOrder, setOrderPaid } from "../panelActions";
 import { explainFailure } from "../_lib/failure";
 import { nepalDateTime } from "../_lib/format";
 import { byNewest, groupByNepalDay } from "../_lib/orderView";
-import { PaymentBadge } from "./PaymentBadge";
+import { derivePayment } from "@/lib/paymentState";
+import { PaymentStatus } from "./PaymentStatus";
 import { TelegramBadge } from "./TelegramBadge";
-import { btnGhost, errorText, input } from "./ui";
+import { btnDanger, btnGhost, btnPrimary, errorText, input } from "./ui";
 
 const STATUSES: { value: OrderStatus; label: string }[] = [
   { value: "new", label: "New" },
@@ -39,6 +40,10 @@ function OrderRow({ order, nested = false }: { order: Order; nested?: boolean })
   const [status, setStatus] = useState(order.status);
   const [seen, setSeen] = useState(!!order.seenAt);
   const [open, setOpen] = useState(false);
+  const [manual, setManual] = useState<ManualPayment | undefined>(order.manualPayment);
+  const [confirmPay, setConfirmPay] = useState<"paid" | "unpaid" | null>(null);
+  const [payBusy, setPayBusy] = useState(false);
+  const [payNote, setPayNote] = useState("");
   const [error, setError] = useState<ReactNode>(null);
   const wa = toWhatsAppNumber(order.phone);
   const fresh = !seen && status === "new";
@@ -66,6 +71,32 @@ function OrderRow({ order, nested = false }: { order: Order; nested?: boolean })
     } catch (e) {
       setStatus(prev);
       setError(await explainFailure(e, "Couldn't save the status. Try again."));
+    }
+  }
+
+  // What the payment bar and the buttons are drawn from: the order as it is now (local status and paid mark).
+  const live = { ...order, status, manualPayment: manual };
+  const pay = derivePayment(live);
+  const canMark = pay.source === null && pay.state !== "cancelled";
+  const canUndo = pay.source === "owner";
+
+  async function changePaid(paid: boolean) {
+    setPayBusy(true);
+    setError(null);
+    try {
+      const r = await setOrderPaid(order.id, paid);
+      if (r.ok) {
+        setManual(paid ? { paidAt: new Date().toISOString(), by: "owner" } : undefined);
+        setPayNote(paid ? "Marked as paid" : "Marked as not paid");
+        router.refresh();
+      } else {
+        setError(r.error);
+      }
+    } catch (e) {
+      setError(await explainFailure(e, "Couldn't save the payment. Try again."));
+    } finally {
+      setPayBusy(false);
+      setConfirmPay(null);
     }
   }
 
@@ -104,10 +135,32 @@ function OrderRow({ order, nested = false }: { order: Order; nested?: boolean })
           </svg>
         </button>
       </Heading>
-      {/* Payment badge slot: next to the summary so it is visible without opening the order. */}
-      <div className="-mt-2 flex flex-wrap gap-2 px-4 pb-3 empty:hidden" data-slot="payment-badge">
-        <PaymentBadge order={order} />
+      {/* Payment status bar: next to the summary so it is visible without opening the order, for every payment method. */}
+      <div className="-mt-2 flex flex-wrap items-center gap-2 px-4 pb-3" data-slot="payment-badge">
+        <PaymentStatus order={live} />
+        {canMark && confirmPay !== "paid" && (
+          <button type="button" onClick={() => setConfirmPay("paid")} className={`${btnGhost} !min-h-11 !px-3 text-sm`}>
+            Mark paid
+          </button>
+        )}
+        <span role="status" aria-live="polite" className="sr-only">{payNote}</span>
       </div>
+      {confirmPay && (
+        <div role="group" aria-label="Confirm payment change" className="mx-4 mb-3 space-y-2 rounded-xl border border-base/15 bg-cream p-3">
+          <p className="text-sm font-medium">
+            {confirmPay === "paid"
+              ? `Mark ${order.id} as paid (${pay.method === "Cash on Delivery" ? "cash on delivery" : pay.method})? It shows as "Paid · by owner".`
+              : `Mark ${order.id} as not paid again? It goes back to pending.`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={payBusy} onClick={() => changePaid(confirmPay === "paid")} className={confirmPay === "paid" ? btnPrimary : btnDanger}>
+              {confirmPay === "paid" ? "Yes, mark paid" : "Yes, mark not paid"}
+            </button>
+            <button type="button" disabled={payBusy} onClick={() => setConfirmPay(null)} className={btnGhost}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {error && !open && <p role="alert" className={`${errorText} mx-4 mb-3`}>{error}</p>}
 
       {open && (
         <div id={detailsId} className="space-y-3 border-t border-base/10 p-4">
@@ -140,6 +193,9 @@ function OrderRow({ order, nested = false }: { order: Order; nested?: boolean })
             {order.notes && <div><dt className="inline font-medium">Notes: </dt><dd className="inline">{order.notes}</dd></div>}
           </dl>
           <div className="flex flex-wrap gap-2">
+            {canUndo && confirmPay !== "unpaid" && (
+              <button type="button" onClick={() => setConfirmPay("unpaid")} className={btnGhost}>Undo paid</button>
+            )}
             {wa && (
               <a className={btnGhost} href={waUrl(wa, orderMessage(order, "en"))} target="_blank" rel="noopener noreferrer">
                 Message on WhatsApp

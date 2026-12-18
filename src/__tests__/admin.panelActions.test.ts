@@ -156,3 +156,38 @@ describe("stock through admin actions", () => {
     expect(await actions.saveProduct(input({ stockQty: 1.5 }))).toMatchObject({ ok: false });
   });
 });
+
+describe("setOrderPaid", () => {
+  const online = { payment: "eSewa" as const, paymentStatus: "pending" as const, esewa: { env: "test" as const, uuids: ["u"], attempts: 1 } };
+  it("is admin only", async () => {
+    const o = await ctx.store.createOrder(orderInput, new Date());
+    auth.ok = false;
+    await expect(panel.setOrderPaid(o.id, true)).rejects.toThrow("Unauthorized");
+    expect((await ctx.store.getOrder(o.id))?.manualPayment).toBeUndefined();
+  });
+  it("marks a cash order paid by owner, then undoes it, and refreshes the orders page", async () => {
+    const o = await ctx.store.createOrder(orderInput, new Date());
+    expect(await panel.setOrderPaid(o.id, true)).toEqual({ ok: true, paid: true });
+    expect((await ctx.store.getOrder(o.id))?.manualPayment).toMatchObject({ by: "owner" });
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/orders");
+    expect(await panel.setOrderPaid(o.id, false)).toEqual({ ok: true, paid: false });
+    expect((await ctx.store.getOrder(o.id))?.manualPayment).toBeUndefined();
+  });
+  it("an awaiting eSewa order may be marked paid by the owner; gateway fields stay as they were", async () => {
+    const o = await ctx.store.createOrder({ ...orderInput, ...online }, new Date());
+    expect(await panel.setOrderPaid(o.id, true)).toEqual({ ok: true, paid: true });
+    expect(await ctx.store.getOrder(o.id)).toMatchObject({ paymentStatus: "pending", esewa: { uuids: ["u"], attempts: 1 }, manualPayment: { by: "owner" } });
+  });
+  it("refuses to mark or undo a payment the gateway confirmed", async () => {
+    const o = await ctx.store.createOrder({ ...orderInput, ...online, paymentStatus: "paid" }, new Date());
+    expect(await panel.setOrderPaid(o.id, true)).toMatchObject({ ok: false });
+    expect(await panel.setOrderPaid(o.id, false)).toMatchObject({ ok: false });
+    expect(await ctx.store.getOrder(o.id)).toMatchObject({ paymentStatus: "paid" });
+    expect((await ctx.store.getOrder(o.id))?.manualPayment).toBeUndefined();
+  });
+  it("refuses a cancelled order and an unknown one", async () => {
+    const o = await ctx.store.createOrder({ ...orderInput, status: "cancelled" }, new Date());
+    expect(await panel.setOrderPaid(o.id, true)).toMatchObject({ ok: false });
+    expect(await panel.setOrderPaid("nope", true)).toEqual({ ok: false, error: "Order not found" });
+  });
+});

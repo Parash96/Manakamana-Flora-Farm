@@ -99,6 +99,11 @@ export interface KhaltiPayment {
   refunded?: boolean;
 }
 
+export interface ManualPayment {
+  paidAt: string;
+  by: "owner";
+}
+
 export interface Order {
   id: string;
   name: string;
@@ -120,6 +125,11 @@ export interface Order {
   paymentStatus?: PaymentStatus;
   esewa?: EsewaPayment;
   khalti?: KhaltiPayment;
+  /**
+   * The owner marked this order paid in admin (cash at the door, bank transfer checked, ...). Separate from
+   * paymentStatus, which only gateways move and which is final; this one can be undone. Unset = not marked.
+   */
+  manualPayment?: ManualPayment;
   /** When the owner first opened this order in admin (ISO). Unset = never opened. */
   seenAt?: string;
   /** Set once the order's units went back into tracked stock (cancel), so it never happens twice. */

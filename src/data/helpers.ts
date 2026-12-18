@@ -90,6 +90,23 @@ export function applyPayment(
   return next;
 }
 
+/**
+ * Pure rule for the owner's paid mark, shared by both stores. Gateway-confirmed payments are never touched
+ * (neither marked nor undone), a cancelled order cannot be marked, marking twice keeps the first time.
+ * Returns the same object when nothing changes. Gateway fields are never read or written here.
+ */
+export function applyManualPayment(o: Order, paid: boolean, at: Date): Order {
+  if (o.paymentStatus === "paid") return o;
+  if (paid) {
+    if (o.manualPayment || o.status === "cancelled") return o;
+    return { ...o, manualPayment: { paidAt: at.toISOString(), by: "owner" } };
+  }
+  if (!o.manualPayment) return o;
+  const { manualPayment: _drop, ...rest } = o;
+  void _drop;
+  return rest;
+}
+
 /** New product with a tracked stock count moved by `delta` (never below 0); the same object when nothing changes. */
 export function applyStockDelta(p: Product, delta: number): Product {
   if (p.stockQty == null) return p;

@@ -102,6 +102,13 @@ export async function saveProduct(
     return { ok: false, error: `${unpriced.label.en} price: enter a price above Rs. 0, or switch that option off` };
   }
 
+  // Saving the form writes the count it was opened with. An order that arrives while the form is open
+  // is overwritten by this save (the one stock race left; adjustStock itself is safe).
+  const stockQty = input.stockQty ?? null;
+  if (stockQty !== null && !(Number.isInteger(stockQty) && stockQty >= 0)) {
+    return { ok: false, error: "Stock count must be a whole number, 0 or more (leave it empty to not count)" };
+  }
+
   const now = new Date().toISOString();
   const candidate: Product = {
     id: existing?.id ?? crypto.randomUUID(),
@@ -117,6 +124,7 @@ export async function saveProduct(
     images: (input.images ?? []).filter((i) => i.url),
     options,
     inStock: !!input.inStock,
+    stockQty,
     featured: !!input.featured,
     plantOfTheMonth: !!input.plantOfTheMonth,
     sortOrder: existing?.sortOrder ?? (await store.listProducts()).length,

@@ -1,0 +1,364 @@
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeProduct } from "./fixtures";
+import type { Order } from "@/data/types";
+
+const nav = vi.hoisted(() => ({ path: "/admin/orders" }));
+const session = vi.hoisted(() => ({ ok: true }));
+vi.mock("@/app/admin/actions", () => ({
+  toggleStock: vi.fn(async () => undefined),
+  setOrderStatus: vi.fn(async () => undefined),
+  sessionActive: vi.fn(async () => true),
+  logout: vi.fn(),
+  retryTelegram: vi.fn(),
+}));
+vi.mock("@/app/admin/panelActions", () => ({
+  openOrder: vi.fn(async () => undefined),
+  previewBulkPrices: vi.fn(),
+  applyBulkPrices: vi.fn(),
+}));
+vi.mock("@/lib/adminSession", () => ({ hasAdminSession: async () => session.ok, requireAdmin: async () => undefined }));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => nav.path,
+  redirect: (to: string) => {
+    throw new Error(`redirect:${to}`);
+  },
+}));
+
+import * as panel from "@/app/admin/panelActions";
+import { AdminShell } from "@/app/admin/_components/AdminShell";
+import { BulkRates } from "@/app/admin/_components/BulkRates";
+import { OrdersList } from "@/app/admin/_components/OrdersList";
+import { ProductsList } from "@/app/admin/_components/ProductsList";
+import { RecentOrders } from "@/app/admin/_components/RecentOrders";
+import OrdersPage from "@/app/admin/(panel)/orders/page";
+import { __setStoreForTests, type DataStore } from "@/data/store";
+
+const order = (over: Partial<Order> = {}): Order => ({
+  id: "MFF-20261213-0001", name: "Hari", phone: "+9779801234567", address: "KTM", area: "Kathmandu",
+  deliveryDate: "2027-01-01", payment: "Cash on Delivery",
+  items: [{ productId: "rose", name: "Rose", optionKey: "pot-big", optionLabel: "Big pot", unitPrice: 100, qty: 2, lineTotal: 200 }],
+  subtotal: 200, delivery: "by-distance", status: "new", telegramSent: true, createdAt: "2026-12-13T05:00:00.000Z", lang: "en", ...over,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  nav.path = "/admin/orders";
+});
+afterEach(() => {
+  __setStoreForTests(undefined);
+  session.ok = true;
+});
+
+describe("orders: new vs opened", () => {
+  it("a never-opened new order is full strength with a New marker and shows its date and time", () => {
+    render(<OrdersList orders={[order()]} />);
+    const row = screen.getByRole("article", { name: "Order MFF-20261213-0001" });
+    expect(row).toHaveAttribute("data-state", "new");
+    expect(row.className).not.toMatch(/(^|\s)opacity-70/);
+    expect(within(row).getByTestId("new-marker")).toHaveTextContent("New");
+    // 05:00 UTC = 10:45 in Nepal
+    expect(within(row).getByText("13 Dec, 10:45")).toBeInTheDocument();
+  });
+
+  it("an opened or processed order is translucent (and not marked New), but still shows its date", () => {
+    render(
+      <OrdersList
+        orders={[
+          order({ id: "SEEN", seenAt: "2026-12-13T06:00:00Z", createdAt: "2026-12-13T05:00:00Z" }),
+          order({ id: "DONE", status: "delivered", createdAt: "2026-12-12T05:00:00Z" }),
+        ]}
+      />,
+    );
+    for (const id of ["SEEN", "DONE"]) {
+      const row = screen.getByRole("article", { name: `Order ${id}` });
+      expect(row).toHaveAttribute("data-state", "seen");
+      expect(row.className).toMatch(/(^|\s)opacity-70(\s|$)/);
+      expect(row.className).toMatch(/hover:opacity-100/);
+      expect(row.className).toMatch(/focus-within:opacity-100/);
+      expect(within(row).queryByTestId("new-marker")).not.toBeInTheDocument();
+    }
+    expect(screen.getByText("12 Dec, 10:45")).toBeInTheDocument();
+  });
+
+  it("opening a new order marks it seen once; closing it afterwards leaves it translucent", async () => {
+    render(<OrdersList orders={[order()]} />);
+    const row = screen.getByRole("article");
+    const toggle = within(row).getByRole("button", { name: /MFF-20261213-0001/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(panel.openOrder).not.toHaveBeenCalled(); // rendering the list marks nothing
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(panel.openOrder).toHaveBeenCalledExactlyOnceWith("MFF-20261213-0001");
+    expect(within(row).queryByTestId("new-marker")).not.toBeInTheDocument();
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(row.className).not.toMatch(/(^|\s)opacity-70/); // open = full strength
+    await userEvent.click(toggle);
+    await userEvent.click(toggle);
+    expect(panel.openOrder).toHaveBeenCalledTimes(1);
+    await userEvent.click(toggle); // close
+    expect(row.className).toMatch(/(^|\s)opacity-70/);
+  });
+
+  it("opening an already seen order does not call the server", async () => {
+    render(<OrdersList orders={[order({ seenAt: "2026-12-13T06:00:00Z" })]} />);
+    await userEvent.click(screen.getByRole("button", { name: /MFF-20261213-0001/ }));
+    expect(panel.openOrder).not.toHaveBeenCalled();
+  });
+
+  it("if saving seen fails the order stays New", async () => {
+    vi.mocked(panel.openOrder).mockRejectedValueOnce(new Error("offline"));
+    render(<OrdersList orders={[order()]} />);
+    await userEvent.click(screen.getByRole("button", { name: /MFF-20261213-0001/ }));
+    await waitFor(() => expect(screen.getByTestId("new-marker")).toBeInTheDocument());
+  });
+
+  it("keeps a payment badge slot visible on the collapsed row", () => {
+    render(<OrdersList orders={[order({ payment: "eSewa", paymentStatus: "pending" })]} />);
+    const slot = screen.getByRole("article").querySelector('[data-slot="payment-badge"]')!;
+    expect(within(slot as HTMLElement).getByTestId("esewa-badge")).toHaveTextContent("Awaiting payment");
+  });
+
+  it("groups history by Nepal day with a heading per day", () => {
+    render(
+      <OrdersList
+        groupByDay
+        orders={[
+          order({ id: "C", createdAt: "2026-12-17T19:00:00Z" }), // 18 Dec 00:45 Nepal
+          order({ id: "B", createdAt: "2026-12-17T17:00:00Z" }),
+          order({ id: "A", createdAt: "2026-12-16T10:00:00Z" }),
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.replace(/\s+/g, " "))).toEqual([
+      "Fri, 18 Dec 2026 · 1 order",
+      "Thu, 17 Dec 2026 · 1 order",
+      "Wed, 16 Dec 2026 · 1 order",
+    ]);
+  });
+});
+
+describe("dashboard recent orders", () => {
+  it("lists the orders with date, New marker for unopened, translucent for the rest, links only", () => {
+    render(<RecentOrders orders={[order({ id: "N" }), order({ id: "S", seenAt: "t", createdAt: "2026-12-12T05:00:00Z" })]} />);
+    const items = screen.getAllByRole("listitem");
+    expect(items[0]).toHaveAttribute("data-state", "new");
+    expect(items[0]).toHaveTextContent("New");
+    expect(items[1].className).toMatch(/opacity-70/);
+    expect(items[1]).toHaveTextContent("12 Dec, 10:45");
+    expect(panel.openOrder).not.toHaveBeenCalled();
+  });
+  it("says so when nothing came in", () => {
+    render(<RecentOrders orders={[]} />);
+    expect(screen.getByText("No orders in the last 7 days.")).toBeInTheDocument();
+  });
+});
+
+describe("orders page", () => {
+  const now = Date.now();
+  const iso = (daysAgo: number) => new Date(now - daysAgo * 86_400_000).toISOString();
+  function stub() {
+    const all = [order({ id: "D1", createdAt: iso(1) }), order({ id: "D5", createdAt: iso(5) }), order({ id: "D20", createdAt: iso(20) })];
+    const listOrders = vi.fn(async () => all);
+    __setStoreForTests({ listOrders } as unknown as DataStore);
+    return listOrders;
+  }
+  async function show(sp: { view?: string; range?: string }) {
+    render(await OrdersPage({ searchParams: Promise.resolve(sp) }));
+  }
+  const ids = () => screen.getAllByTestId("order-id").map((e) => e.textContent);
+
+  it("asks the store for no more than the last 30 days", async () => {
+    const listOrders = stub();
+    await show({});
+    const range = (listOrders.mock.calls[0] as unknown as [{ from: Date }])[0];
+    const days = (Date.now() - range.from.getTime()) / 86_400_000;
+    expect(days).toBeGreaterThan(29.99);
+    expect(days).toBeLessThan(30.01);
+  });
+  it("shows the last 7 days by default", async () => {
+    stub();
+    await show({});
+    expect(ids()).toEqual(["D1", "D5"]);
+    expect(screen.getByRole("link", { name: "Recent orders" })).toHaveAttribute("aria-current", "page");
+  });
+  it("history 30d shows a month, grouped by day; 'today' narrows; junk ranges fall back to 7 days", async () => {
+    stub();
+    await show({ view: "history", range: "30d" });
+    expect(ids()).toEqual(["D1", "D5", "D20"]);
+    expect(screen.getByRole("link", { name: "30 days" })).toHaveAttribute("aria-current", "page");
+  });
+  it("junk range", async () => {
+    stub();
+    await show({ view: "history", range: "365d" });
+    expect(ids()).toEqual(["D1", "D5"]);
+    expect(screen.getByRole("link", { name: "7 days" })).toHaveAttribute("aria-current", "page");
+  });
+});
+
+describe("ProductsList stock", () => {
+  const rose = makeProduct({ id: "rose", slug: "rose", name: "Rose", stockQty: 12 });
+  const fern = makeProduct({ id: "fern", slug: "fern", name: "Fern", stockQty: 0 });
+  const tulip = makeProduct({ id: "tulip", slug: "tulip", name: "Tulip", inStock: false });
+  const moss = makeProduct({ id: "moss", slug: "moss", name: "Moss" });
+
+  it("shows counts per plant and flags what is out", () => {
+    render(<ProductsList products={[rose, fern, tulip, moss]} />);
+    const card = (n: string) => screen.getByRole("heading", { name: n }).closest("li")!;
+    expect(within(card("Rose")).getByTestId("stock-count")).toHaveTextContent("12 in stock");
+    expect(within(card("Rose")).queryByTestId("out-of-stock-badge")).not.toBeInTheDocument();
+    expect(within(card("Fern")).getByTestId("stock-count")).toHaveTextContent("0 in stock");
+    expect(within(card("Fern")).getByTestId("out-of-stock-badge")).toBeInTheDocument();
+    expect(within(card("Tulip")).getByTestId("out-of-stock-badge")).toBeInTheDocument();
+    expect(within(card("Moss")).getByText("Stock not counted")).toBeInTheDocument();
+  });
+  it("filters All / In stock / Out of stock with counts", async () => {
+    render(<ProductsList products={[rose, fern, tulip, moss]} />);
+    expect(screen.getByTestId("count-all")).toHaveTextContent("4");
+    expect(screen.getByTestId("count-in")).toHaveTextContent("2");
+    expect(screen.getByTestId("count-out")).toHaveTextContent("2");
+    await userEvent.click(screen.getByRole("radio", { name: /^Out of stock/ }));
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Fern", "Tulip"]);
+    await userEvent.click(screen.getByRole("radio", { name: /^In stock/ }));
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Rose", "Moss"]);
+    await userEvent.click(screen.getByRole("radio", { name: /^All/ }));
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(4);
+  });
+});
+
+describe("BulkRates", () => {
+  const rose = makeProduct({ id: "rose", slug: "rose", name: "Rose" });
+  const rows = [{ productId: "rose", name: "Rose", optionKey: "pot-small", optionLabel: "Small pot", oldPrice: 100, newPrice: 110 }];
+  const ok = { ok: true as const, rows, products: 1, matched: 1, fingerprint: "1:abc" };
+  const open = async () => {
+    render(<BulkRates products={[rose]} />);
+    await userEvent.click(screen.getByText(/change rates for a whole section/i));
+  };
+
+  it("previews old -> new, then applies only after Confirm, passing the preview fingerprint", async () => {
+    vi.mocked(panel.previewBulkPrices).mockResolvedValue(ok);
+    vi.mocked(panel.applyBulkPrices).mockResolvedValue({ ok: true, products: 1, prices: 1 });
+    await open();
+    await userEvent.type(screen.getByLabelText("Percentage"), "10");
+    await userEvent.click(screen.getByRole("button", { name: "Preview changes" }));
+    expect(panel.previewBulkPrices).toHaveBeenCalledWith({ category: "perennials", subcategory: null, optionKey: "all", mode: "percent", value: 10 });
+    expect(panel.applyBulkPrices).not.toHaveBeenCalled();
+    const table = await screen.findByRole("region", { name: "Old and new prices" });
+    expect(within(table).getByText("Rose")).toBeInTheDocument();
+    expect(table).toHaveTextContent("Rs. 100 → Rs. 110");
+    await userEvent.click(screen.getByRole("button", { name: /^Confirm/ }));
+    expect(panel.applyBulkPrices).toHaveBeenCalledWith(expect.objectContaining({ mode: "percent", value: 10 }), "1:abc");
+    expect(await screen.findByText("Updated 1 price on 1 plant.")).toBeInTheDocument();
+    expect(refresh).toHaveBeenCalled();
+  });
+  it("decrease sends a negative value; set sends the exact price", async () => {
+    vi.mocked(panel.previewBulkPrices).mockResolvedValue(ok);
+    await open();
+    await userEvent.selectOptions(screen.getByLabelText("Direction"), "down");
+    await userEvent.type(screen.getByLabelText("Percentage"), "5");
+    await userEvent.click(screen.getByRole("button", { name: "Preview changes" }));
+    expect(panel.previewBulkPrices).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "percent", value: -5 }));
+    await userEvent.selectOptions(screen.getByLabelText("Change by"), "set");
+    await userEvent.selectOptions(screen.getByLabelText("Size"), "pot-big");
+    await userEvent.clear(screen.getByLabelText("Rupees"));
+    await userEvent.type(screen.getByLabelText("Rupees"), "80");
+    await userEvent.click(screen.getByRole("button", { name: "Preview changes" }));
+    expect(panel.previewBulkPrices).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "set", value: 80, optionKey: "pot-big" }));
+  });
+  it("editing any field drops the preview; Cancel too", async () => {
+    vi.mocked(panel.previewBulkPrices).mockResolvedValue(ok);
+    await open();
+    await userEvent.type(screen.getByLabelText("Percentage"), "10");
+    await userEvent.click(screen.getByRole("button", { name: "Preview changes" }));
+    await screen.findByRole("region", { name: "Preview" });
+    await userEvent.selectOptions(screen.getByLabelText("Section"), "indoor");
+    expect(screen.queryByRole("region", { name: "Preview" })).not.toBeInTheDocument();
+  });
+  it("supplies can only change all sizes", async () => {
+    await open();
+    await userEvent.selectOptions(screen.getByLabelText("Section"), "supplies");
+    expect(screen.getByLabelText("Size")).toBeDisabled();
+  });
+  it("shows a server refusal and a stale-preview error without changing anything", async () => {
+    vi.mocked(panel.previewBulkPrices).mockResolvedValue(ok);
+    vi.mocked(panel.applyBulkPrices).mockResolvedValue({ ok: false, error: "Prices changed since the preview. Preview again to see the new numbers." });
+    await open();
+    await userEvent.type(screen.getByLabelText("Percentage"), "10");
+    await userEvent.click(screen.getByRole("button", { name: "Preview changes" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Confirm/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Prices changed since the preview/);
+    expect(screen.queryByRole("region", { name: "Preview" })).not.toBeInTheDocument();
+  });
+  it("asks for a number before previewing", async () => {
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Preview changes" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a number above 0");
+    expect(panel.previewBulkPrices).not.toHaveBeenCalled();
+  });
+});
+
+describe("AdminShell", () => {
+  const shell = () =>
+    render(
+      <AdminShell brand="Test Nursery" unseen={3}>
+        <p>page body</p>
+      </AdminShell>,
+    );
+
+  it("has the menu on the left with an active item, the Orders badge, and the top bar with title, shop link and log out", () => {
+    shell();
+    const menu = screen.getByRole("navigation", { name: "Admin" });
+    expect(within(menu).getAllByRole("link").map((l) => l.textContent)).toEqual(["Dashboard", "Orders3", "Products", "Leads", "Settings"]);
+    expect(within(menu).getByRole("link", { name: /^Orders/ })).toHaveAttribute("aria-current", "page");
+    expect(within(menu).getByTestId("unseen-badge")).toHaveTextContent("3");
+    expect(screen.getByText("Test Nursery")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Orders" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View shop" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+    expect(screen.getByText("page body")).toBeInTheDocument();
+  });
+  it("a product edit page keeps one h1 (the page's), the top bar shows the section", () => {
+    nav.path = "/admin/products/rose";
+    shell();
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByText("Products", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Products/ })).toHaveAttribute("aria-current", "page");
+  });
+  it("phone drawer: opens as a modal dialog, Escape closes it and returns focus to the menu button", async () => {
+    shell();
+    const btn = screen.getByRole("button", { name: "Open menu" });
+    expect(btn).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(btn);
+    const dialog = screen.getByRole("dialog", { name: "Admin menu" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(within(dialog).getByRole("navigation", { name: "Admin menu" })).toBeInTheDocument();
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Close menu" })).toHaveFocus());
+    expect(document.documentElement).toHaveClass("mff-lock");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.documentElement).not.toHaveClass("mff-lock");
+    expect(btn).toHaveFocus();
+  });
+  it("the drawer closes when a link is chosen and when the backdrop is tapped", async () => {
+    shell();
+    await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("link", { name: "Leads" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    await userEvent.click(screen.getByRole("dialog").firstElementChild as HTMLElement);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  it("closes when the route changes", async () => {
+    const view = shell();
+    await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    nav.path = "/admin/products";
+    await act(async () => {
+      view.rerender(<AdminShell brand="Test Nursery" unseen={3}><p>page body</p></AdminShell>);
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});

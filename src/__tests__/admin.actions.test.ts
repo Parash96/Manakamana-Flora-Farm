@@ -57,7 +57,7 @@ const formOf = (o: Record<string, string>) => {
 
 describe("login / logout", () => {
   it("rejects a wrong password and sets no cookie", async () => {
-    expect(await actions.login(undefined, formOf({ username: "admin", password: "bad" }))).toEqual({ error: "Wrong username or password" });
+    expect(await actions.login(undefined, formOf({ username: "admin", password: "bad" }))).toEqual({ error: "Wrong username or password", username: "admin" });
     expect(jar.has(SESSION_COOKIE)).toBe(false);
   });
   it("sets the session cookie and redirects on success", async () => {

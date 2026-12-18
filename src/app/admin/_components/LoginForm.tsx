@@ -12,7 +12,7 @@ export function LoginForm({ configured, passwordWasReset = false }: { configured
       {passwordWasReset && <p role="status" className={okText}>Password changed. Sign in with the new one.</p>}
       <div>
         <label htmlFor="username" className={label}>Username</label>
-        <input id="username" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required className={input} />
+        <input id="username" name="username" defaultValue={state?.username} autoComplete="username" autoCapitalize="none" spellCheck={false} required className={input} />
       </div>
       <div>
         <label htmlFor="password" className={label}>Password</label>

@@ -131,7 +131,7 @@ describe("checkStatus", () => {
     expect(await checkStatus(cfg(), "u", 200)).toEqual({ kind: "pending" });
   });
   it("asks eSewa with our own values", async () => {
-    const f = vi.fn(json({ status: "NOT_FOUND" }));
+    const f = vi.fn((..._a: unknown[]) => json({ status: "NOT_FOUND" })());
     vi.stubGlobal("fetch", f);
     await checkStatus(cfg(), "MFF-1-x", 200);
     const url = new URL(String(f.mock.calls[0][0]));

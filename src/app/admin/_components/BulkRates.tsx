@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
-import { CATEGORIES, PLANT_OPTIONS, type Category, type Product } from "@/data/types";
+import { CATEGORIES, type Category, type Product } from "@/data/types";
 import { formatNpr } from "@/lib/money";
 import { applyBulkPrices, previewBulkPrices, type BulkPreview } from "../panelActions";
 import { explainFailure } from "../_lib/failure";
@@ -32,12 +32,18 @@ export function BulkRates({ products }: { products: Product[] }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: ReactNode } | null>(null);
 
-  const plants = products.filter((p) => p.category === category && (category !== "seasonal" || !season || p.subcategory === season)).length;
+  const inSection = products.filter((p) => p.category === category && (category !== "seasonal" || !season || p.subcategory === season));
+  const plants = inSection.length;
+  // Distinct sizes in this section, by key (first plant's English name wins), in first-seen order.
+  const sizeNames = new Map<string, string>();
+  for (const o of inSection.flatMap((p) => p.options)) if (!sizeNames.has(o.key)) sizeNames.set(o.key, o.label.en);
+  const sizes = [...sizeNames.entries()];
+  const sizeKey = sizes.some(([k]) => k === optionKey) ? optionKey : "all";
   const value = Number(amount);
   const request = {
     category,
     subcategory: category === "seasonal" && season ? season : null,
-    optionKey: category === "supplies" ? "all" : optionKey,
+    optionKey: sizeKey,
     mode,
     value: mode === "set" || direction === "up" ? value : -value,
   };
@@ -95,7 +101,7 @@ export function BulkRates({ products }: { products: Product[] }) {
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor={`${uid}-section`} className={labelCls}>Section</label>
-            <select id={`${uid}-section`} value={category} onChange={(e) => { edit(setCategory)(e.target.value as Category); edit(setSeason)(""); if (e.target.value === "supplies") edit(setOptionKey)("all"); }} className={input}>
+            <select id={`${uid}-section`} value={category} onChange={(e) => { edit(setCategory)(e.target.value as Category); edit(setSeason)(""); edit(setOptionKey)("all"); }} className={input}>
               {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
             </select>
           </div>
@@ -111,9 +117,9 @@ export function BulkRates({ products }: { products: Product[] }) {
           )}
           <div>
             <label htmlFor={`${uid}-size`} className={labelCls}>Size</label>
-            <select id={`${uid}-size`} value={category === "supplies" ? "all" : optionKey} disabled={category === "supplies"} onChange={(e) => edit(setOptionKey)(e.target.value)} className={input}>
+            <select id={`${uid}-size`} value={sizeKey} onChange={(e) => edit(setOptionKey)(e.target.value)} className={input}>
               <option value="all">All sizes</option>
-              {category !== "supplies" && PLANT_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label.en}</option>)}
+              {sizes.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
             </select>
           </div>
           <div>

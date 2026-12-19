@@ -14,7 +14,8 @@ vi.mock("@/app/admin/actions", () => ({
   saveSettings: vi.fn(async () => ({ ok: true })),
   sendTestAlert: vi.fn(async () => ({ ok: true })),
   saveProduct: vi.fn(),
-  deleteProduct: vi.fn(),
+  deleteProduct: vi.fn(async () => undefined),
+  setOptionPrice: vi.fn(async (_id: string, _key: string, price: number) => ({ ok: true as const, price })),
   sessionActive: vi.fn(async () => true),
   login: vi.fn(),
   logout: vi.fn(),
@@ -24,8 +25,9 @@ vi.mock("@/app/admin/panelActions", () => ({
   previewBulkPrices: vi.fn(),
   applyBulkPrices: vi.fn(),
 }));
+const refreshMock = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ refresh: refreshMock, push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/admin/products",
 }));
 
@@ -44,11 +46,10 @@ beforeEach(() => vi.clearAllMocks());
 describe("ProductsList", () => {
   it("renders a switch per plant and per option with exact accessible names", () => {
     render(<ProductsList products={[monstera]} />);
-    expect(screen.getByRole("switch", { name: "Monstera Deliciosa in stock" })).toBeChecked();
     for (const label of ["Small pot", "Big pot", "Small grow bag", "Big grow bag (7 inch)"]) {
       expect(screen.getByRole("switch", { name: `Monstera Deliciosa — ${label} in stock` })).toBeInTheDocument();
     }
-    expect(screen.getAllByRole("switch")).toHaveLength(5);
+    expect(screen.getAllByRole("switch")).toHaveLength(4); // the plant-level one is the Out of stock button now
     expect(screen.getByRole("link", { name: /edit monstera deliciosa/i })).toHaveAttribute("href", "/admin/products/monstera");
   });
   it("toggles optimistically and calls the action", async () => {
@@ -58,10 +59,54 @@ describe("ProductsList", () => {
     expect(sw).not.toBeChecked();
     expect(actions.toggleStock).toHaveBeenCalledWith("monstera", "pot-big", false);
   });
-  it("whole-plant switch passes a null option key", async () => {
+  it("Out of stock button is a pressed-state toggle on the whole plant (null option key)", async () => {
     render(<ProductsList products={[monstera]} />);
-    await userEvent.click(screen.getByRole("switch", { name: "Monstera Deliciosa in stock" }));
+    const btn = screen.getByRole("button", { name: /mark out of stock/i });
+    expect(btn).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(btn);
     expect(actions.toggleStock).toHaveBeenCalledWith("monstera", null, false);
+    const pressed = screen.getByRole("button", { name: /^out of stock/i });
+    expect(pressed).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(pressed);
+    expect(actions.toggleStock).toHaveBeenLastCalledWith("monstera", null, true);
+  });
+  it("Out of stock rolls back and reports when the save fails", async () => {
+    vi.mocked(actions.toggleStock).mockRejectedValueOnce(new Error("boom"));
+    render(<ProductsList products={[monstera]} />);
+    await userEvent.click(screen.getByRole("button", { name: /mark out of stock/i }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /mark out of stock/i })).toHaveAttribute("aria-pressed", "false"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/couldn't save/i);
+  });
+  it("a plant that is out starts pressed", () => {
+    render(<ProductsList products={[makeProduct({ id: "x", name: "Fern", inStock: false })]} />);
+    expect(screen.getByRole("button", { name: /^out of stock/i })).toHaveAttribute("aria-pressed", "true");
+  });
+  it("Edit, Out of stock and Delete sit together in one action bar", () => {
+    render(<ProductsList products={[monstera]} />);
+    const bar = screen.getByRole("link", { name: /edit monstera deliciosa/i }).parentElement!;
+    expect(within(bar).getAllByRole("button").map((b) => b.textContent?.trim())).toEqual(["Mark out of stock", "Delete"]);
+  });
+  it("Delete confirms, deletes, drops the row and refreshes; cancel does nothing", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+    render(<ProductsList products={[monstera, rose]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Delete Monstera Deliciosa" }));
+    expect(confirm).toHaveBeenCalledWith("Delete Monstera Deliciosa? This cannot be undone.");
+    expect(actions.deleteProduct).not.toHaveBeenCalled();
+    confirm.mockReturnValueOnce(true);
+    await userEvent.click(screen.getByRole("button", { name: "Delete Monstera Deliciosa" }));
+    expect(actions.deleteProduct).toHaveBeenCalledWith("monstera");
+    await waitFor(() => expect(screen.queryByText("Monstera Deliciosa")).not.toBeInTheDocument());
+    expect(screen.getByText("Rose")).toBeInTheDocument();
+    expect(refreshMock).toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+  it("a failed delete keeps the row and says so", async () => {
+    vi.spyOn(window, "confirm").mockReturnValueOnce(true);
+    vi.mocked(actions.deleteProduct).mockRejectedValueOnce(new Error("boom"));
+    render(<ProductsList products={[rose]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Delete Rose" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/couldn't delete/i);
+    expect(screen.getByText("Rose")).toBeInTheDocument();
   });
   it("rolls back and shows an error when the action fails", async () => {
     vi.mocked(actions.toggleStock).mockRejectedValueOnce(new Error("boom"));
@@ -85,6 +130,77 @@ describe("ProductsList", () => {
     render(<ProductsList products={[monstera]} />);
     await userEvent.click(screen.getByRole("switch", { name: "Monstera Deliciosa — Big pot in stock" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/your session expired/i);
+  });
+  it("each size price is an editable number input that saves on blur", async () => {
+    render(<ProductsList products={[rose]} />);
+    const box = screen.getByRole("textbox", { name: "Rose — Big pot price" });
+    expect(box).toHaveValue("100");
+    expect(box).toHaveAttribute("inputmode", "numeric");
+    await userEvent.clear(box);
+    await userEvent.type(box, "1,2x50");
+    expect(box).toHaveValue("1250");
+    await userEvent.tab();
+    expect(actions.setOptionPrice).toHaveBeenCalledWith("rose", "pot-big", 1250);
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    expect(box).toHaveValue("1250");
+  });
+  it("Enter saves once, even when the blur follows", async () => {
+    render(<ProductsList products={[rose]} />);
+    const box = screen.getByRole("textbox", { name: "Rose — Small pot price" });
+    await userEvent.clear(box);
+    await userEvent.type(box, "300{Enter}");
+    await userEvent.tab();
+    expect(actions.setOptionPrice).toHaveBeenCalledTimes(1);
+    expect(actions.setOptionPrice).toHaveBeenCalledWith("rose", "pot-small", 300);
+  });
+  it("an unchanged price calls nothing", async () => {
+    render(<ProductsList products={[rose]} />);
+    const box = screen.getByRole("textbox", { name: "Rose — Big pot price" });
+    await userEvent.click(box);
+    await userEvent.tab();
+    expect(actions.setOptionPrice).not.toHaveBeenCalled();
+  });
+  it("an empty or zero price restores the old value with an error, without calling the server", async () => {
+    render(<ProductsList products={[rose]} />);
+    const box = screen.getByRole("textbox", { name: "Rose — Big pot price" });
+    await userEvent.clear(box);
+    await userEvent.tab();
+    expect(box).toHaveValue("100");
+    expect(screen.getByRole("alert")).toHaveTextContent(/above Rs\. 0/);
+    await userEvent.clear(box);
+    await userEvent.type(box, "0");
+    await userEvent.tab();
+    expect(box).toHaveValue("100");
+    expect(actions.setOptionPrice).not.toHaveBeenCalled();
+  });
+  it("a refused or failed save restores the old price and shows the error", async () => {
+    vi.mocked(actions.setOptionPrice).mockResolvedValueOnce({ ok: false, error: "That size no longer exists. Refresh the page." });
+    render(<ProductsList products={[rose]} />);
+    const box = screen.getByRole("textbox", { name: "Rose — Big pot price" });
+    await userEvent.clear(box);
+    await userEvent.type(box, "500");
+    await userEvent.tab();
+    await waitFor(() => expect(box).toHaveValue("100"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/no longer exists/);
+    expect(screen.getByText("Not saved")).toBeInTheDocument();
+    vi.mocked(actions.setOptionPrice).mockRejectedValueOnce(new Error("boom"));
+    await userEvent.clear(box);
+    await userEvent.type(box, "600");
+    await userEvent.tab();
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/couldn't save that price/i));
+    expect(box).toHaveValue("100");
+  });
+  it("follows a refreshed price from the server", () => {
+    const { rerender } = render(<ProductsList products={[rose]} />);
+    const next = makeProduct({ ...rose, options: rose.options.map((o) => (o.key === "pot-big" ? { ...o, price: 999 } : o)) });
+    rerender(<ProductsList products={[next]} />);
+    expect(screen.getByRole("textbox", { name: "Rose — Big pot price" })).toHaveValue("999");
+  });
+  it("shows custom sizes, not just the four standard ones", () => {
+    const custom = makeProduct({ id: "c", name: "Cactus", options: [{ key: "mini", label: { en: "Mini", ne: "सानो" }, price: 50, inStock: true }] });
+    render(<ProductsList products={[custom]} />);
+    expect(screen.getByRole("textbox", { name: "Cactus — Mini price" })).toHaveValue("50");
+    expect(screen.getByRole("switch", { name: "Cactus — Mini in stock" })).toBeChecked();
   });
   it("filters by search, category and reference prices only", async () => {
     render(<ProductsList products={[monstera, rose]} />);

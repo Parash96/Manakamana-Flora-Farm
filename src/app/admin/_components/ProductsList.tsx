@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { plantInStock } from "@/data/stock";
 import { CATEGORIES, type Product } from "@/data/types";
-import { formatNpr } from "@/lib/money";
 import { BulkRates } from "./BulkRates";
+import { OptionPriceInput } from "./OptionPriceInput";
+import { ProductRowActions } from "./ProductRowActions";
 import { StockSwitch } from "./StockSwitch";
 import { card, errorText, input } from "./ui";
 
@@ -38,7 +39,9 @@ function StockNote({ p }: { p: Product }) {
   );
 }
 
-export function ProductsList({ products, initialRefOnly = false }: { products: Product[]; initialRefOnly?: boolean }) {
+export function ProductsList({ products: all, initialRefOnly = false }: { products: Product[]; initialRefOnly?: boolean }) {
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
+  const products = useMemo(() => all.filter((p) => !gone.has(p.id)), [all, gone]);
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
   const [refOnly, setRefOnly] = useState(initialRefOnly);
@@ -129,24 +132,19 @@ export function ProductsList({ products, initialRefOnly = false }: { products: P
                 </p>
                 <StockNote p={p} />
               </div>
-              <StockSwitch productId={p.id} optionKey={null} initial={p.inStock} label={`${p.name} in stock`} onError={setError} />
             </div>
-            <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1">
+            <ul className="mt-3 grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2">
               {p.options.map((o) => (
-                <li key={o.key} className="flex items-center justify-between gap-1 rounded-xl bg-cream/60 pl-3">
-                  <span className="min-w-0 text-sm leading-tight">
-                    <span className="block">{o.label.en}</span>
-                    <span className="block font-semibold">{formatNpr(o.price, "en")}</span>
+                <li key={o.key} className="flex flex-col gap-1 rounded-xl bg-cream/60 py-2 pr-1 pl-3">
+                  <span className="block text-sm leading-tight">{o.label.en}</span>
+                  <span className="flex items-center gap-1">
+                    <OptionPriceInput productId={p.id} optionKey={o.key} price={o.price} label={`${p.name} — ${o.label.en} price`} onError={setError} />
+                    <StockSwitch productId={p.id} optionKey={o.key} initial={o.inStock} label={`${p.name} — ${o.label.en} in stock`} onError={setError} />
                   </span>
-                  <StockSwitch productId={p.id} optionKey={o.key} initial={o.inStock} label={`${p.name} — ${o.label.en} in stock`} onError={setError} />
                 </li>
               ))}
             </ul>
-            <div className="mt-2 text-right">
-              <Link href={`/admin/products/${p.id}`} aria-label={`Edit ${p.name}`} className="inline-flex min-h-11 items-center px-2 font-medium underline underline-offset-4">
-                Edit
-              </Link>
-            </div>
+            <ProductRowActions product={p} onError={setError} onDeleted={(id) => setGone((g) => new Set(g).add(id))} />
           </li>
         ))}
       </ul>

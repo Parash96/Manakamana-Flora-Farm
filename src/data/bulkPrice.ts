@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { CATEGORIES, PLANT_OPTION_KEYS, type Category, type Product, type Subcategory } from "./types";
-import { productSchema } from "./schemas";
+import { CATEGORIES, type Category, type Product, type Subcategory } from "./types";
+import { OPTION_KEY_RE, productSchema } from "./schemas";
 
 /**
  * Bulk rate change for one section of the catalogue. Pure: the server action computes the preview
@@ -16,8 +16,8 @@ export const bulkPriceRequestSchema = z
     category: z.enum(CATEGORIES),
     /** Only meaningful for seasonal: null/undefined = both winter and summer. */
     subcategory: z.enum(["winter", "summer"]).nullish(),
-    /** "all" = every size. Supplies have one option ("standard"), so only "all" fits them. */
-    optionKey: z.union([z.literal("all"), z.enum(PLANT_OPTION_KEYS)]),
+    /** "all" = every size, or one size key (any key a plant has; plants without it are skipped). */
+    optionKey: z.union([z.literal("all"), z.string().regex(OPTION_KEY_RE)]),
     mode: z.enum(["percent", "amount", "set"]),
     /** percent: -90..500 (signed); amount: signed NPR; set: exact NPR >= 1. */
     value: z.number().finite(),
@@ -26,9 +26,6 @@ export const bulkPriceRequestSchema = z
     const bad = (message: string) => ctx.addIssue({ code: "custom", path: ["value"], message });
     if (r.category !== "seasonal" && r.subcategory) {
       ctx.addIssue({ code: "custom", path: ["subcategory"], message: "Only seasonal plants have a season" });
-    }
-    if (r.category === "supplies" && r.optionKey !== "all") {
-      ctx.addIssue({ code: "custom", path: ["optionKey"], message: "Supplies have one price: choose all options" });
     }
     if (r.mode === "percent") {
       if (r.value === 0) bad("Enter a percentage other than 0");

@@ -114,7 +114,7 @@ describe("saveProduct", () => {
       id: p.id, slug: p.slug, name: p.name, localName: p.localName, scientificName: p.scientificName,
       category: p.category, subcategory: p.subcategory, shortDescription: p.shortDescription,
       description: p.description, care: p.care, images: p.images,
-      options: p.options.map((o) => ({ key: o.key, price: o.price, inStock: o.inStock })),
+      options: p.options.map((o) => ({ key: o.key, label: o.label, price: o.price, inStock: o.inStock })),
       inStock: p.inStock, featured: p.featured, plantOfTheMonth: p.plantOfTheMonth, ...over,
     };
   };
@@ -182,11 +182,79 @@ describe("saveProduct", () => {
     expect(await actions.saveProduct(bad)).toMatchObject({ ok: false });
     expect((await ctx.store.getProductById("p1"))!.name).toBe("Rose");
   });
+  it("a renamed size keeps its key; a new row gets a unique URL-safe key", async () => {
+    await signIn();
+    const i = await input();
+    i.options = [
+      { ...i.options[0], label: { en: "Tiny pot", ne: "" } }, // renamed, same key
+      i.options[1],
+      { label: { en: "Jumbo 12\" Pot!", ne: "ठूलो" }, price: 900, inStock: true },
+      { label: { en: "Jumbo 12\" Pot!", ne: "" }, price: 950, inStock: true },
+    ];
+    expect(await actions.saveProduct(i)).toMatchObject({ ok: true });
+    const p = (await ctx.store.getProductById("p1"))!;
+    expect(p.options.map((o) => o.key)).toEqual(["pot-small", "pot-big", "jumbo-12-pot", "jumbo-12-pot-2"]);
+    expect(p.options[0].label).toEqual({ en: "Tiny pot", ne: "Tiny pot" }); // empty NE falls back to EN
+    expect(p.options[2].label.ne).toBe("ठूलो");
+  });
+  it("never reuses a key removed in the same save, and ignores a forged key", async () => {
+    await signIn();
+    const i = await input();
+    // drop bag-small, then add a row named so it would slug to "bag-small"; also forge a key on a new row
+    i.options = [
+      i.options[0],
+      { label: { en: "Bag small", ne: "" }, price: 10, inStock: true },
+      { key: "evil-key", label: { en: "Forged", ne: "" }, price: 20, inStock: true },
+      { key: "pot-small", label: { en: "Dup of first", ne: "" }, price: 30, inStock: true }, // repeated key
+    ];
+    expect(await actions.saveProduct(i)).toMatchObject({ ok: true });
+    const keys = (await ctx.store.getProductById("p1"))!.options.map((o) => o.key);
+    expect(keys[0]).toBe("pot-small");
+    expect(keys[1]).toBe("bag-small-2"); // "bag-small" was removed in this save: not reused
+    expect(keys[2]).toBe("forged");
+    expect(keys[3]).toBe("dup-of-first");
+    expect(new Set(keys).size).toBe(4);
+  });
+  it("accepts 1 to 8 sizes only and needs an English name", async () => {
+    await signIn();
+    const row = (n: number) => ({ label: { en: `Size ${n}`, ne: "" }, price: 100, inStock: true });
+    expect(await actions.saveProduct(await input({ options: [] }))).toMatchObject({ ok: false });
+    expect(await actions.saveProduct(await input({ options: Array.from({ length: 9 }, (_, n) => row(n)) }))).toMatchObject({ ok: false });
+    expect(await actions.saveProduct(await input({ options: [{ label: { en: "  ", ne: "x" }, price: 5, inStock: true }] }))).toMatchObject({ ok: false });
+    expect(await actions.saveProduct(await input({ options: [{ label: { en: "x".repeat(41), ne: "" }, price: 5, inStock: true }] }))).toMatchObject({ ok: false });
+    expect(await actions.saveProduct(await input({ options: [row(1)] }))).toMatchObject({ ok: true });
+    expect(await actions.saveProduct(await input({ options: Array.from({ length: 8 }, (_, n) => row(n)) }))).toMatchObject({ ok: true });
+    expect((await ctx.store.getProductById("p1"))!.options).toHaveLength(8);
+  });
   it("revalidates old and new slug paths", async () => {
     await signIn();
     await actions.saveProduct(await input({ slug: "rose-new" }));
     const paths = reval.mock.calls.map((c) => c[0]);
     expect(paths).toEqual(expect.arrayContaining(["/en/plants/rose", "/en/plants/rose-new", "/ne/plants/rose-new"]));
+  });
+});
+
+describe("setOptionPrice", () => {
+  it("changes one size price, leaves priceIsReference and the other sizes alone, and revalidates", async () => {
+    await signIn();
+    expect(await actions.setOptionPrice("p1", "pot-big", 777)).toEqual({ ok: true, price: 777 });
+    const p = (await ctx.store.getProductById("p1"))!;
+    expect(p.options.find((o) => o.key === "pot-big")!.price).toBe(777);
+    expect(p.options.find((o) => o.key === "pot-small")!.price).toBe(100);
+    expect(p.priceIsReference).toBe(true);
+    expect(reval).toHaveBeenCalledWith("/[lang]", "layout");
+  });
+  it("refuses junk prices, unknown sizes and missing products without throwing", async () => {
+    await signIn();
+    for (const bad of [0, -5, 1.5, Number.NaN, 100_001, "12" as unknown as number]) {
+      expect(await actions.setOptionPrice("p1", "pot-big", bad)).toMatchObject({ ok: false });
+    }
+    expect(await actions.setOptionPrice("p1", "gone", 50)).toMatchObject({ ok: false });
+    expect(await actions.setOptionPrice("nope", "pot-big", 50)).toMatchObject({ ok: false });
+    expect((await ctx.store.getProductById("p1"))!.options.find((o) => o.key === "pot-big")!.price).toBe(100);
+  });
+  it("needs an admin session", async () => {
+    await expect(actions.setOptionPrice("p1", "pot-big", 50)).rejects.toThrow("Unauthorized");
   });
 });
 

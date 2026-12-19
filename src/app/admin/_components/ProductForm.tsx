@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { CATEGORIES, PLANT_OPTIONS, type Category, type Product } from "@/data/types";
+import { CATEGORIES, type Category, type Product } from "@/data/types";
 import { deleteProduct, saveProduct } from "../actions";
 import type { ProductInput } from "../_lib/types";
 import { explainFailure } from "../_lib/failure";
 import { Field } from "./Field";
 import { ImageManager } from "./ImageManager";
+import { rowsFromOptions, SizesEditor, type SizeRow } from "./SizesEditor";
 import { Switch } from "./Switch";
 import { btnDanger, btnPrimary, card, errorText, input, label, okText } from "./ui";
 
@@ -19,9 +20,13 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
   const router = useRouter();
   const [p, setP] = useState(product);
   const [slug, setSlug] = useState(product.slug);
-  const [prices, setPrices] = useState<Record<string, string>>(
-    Object.fromEntries(product.options.map((o) => [o.key, String(o.price)])),
-  );
+  const [sizes, setSizes] = useState<SizeRow[]>(() => rowsFromOptions(product.options, !isNew));
+  const [seenUpdated, setSeenUpdated] = useState(product.updatedAt);
+  // A refreshed product (after a save) brings the stored sizes, with their keys, back into the editor.
+  if (product.updatedAt !== seenUpdated) {
+    setSeenUpdated(product.updatedAt);
+    setSizes(rowsFromOptions(product.options, !isNew, product.updatedAt));
+  }
   const [stockText, setStockText] = useState(product.stockQty == null ? "" : String(product.stockQty));
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: ReactNode } | null>(null);
@@ -30,15 +35,7 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
   const categories = isNew ? CATEGORIES : CATEGORIES.filter((c) => (c === "supplies") === wasSupplies);
 
   function changeCategory(c: Category) {
-    const supplies = c === "supplies";
-    const options =
-      isNew && supplies !== (p.category === "supplies")
-        ? supplies
-          ? [{ key: "standard", label: { en: "Standard", ne: "सामान्य" }, price: 0, inStock: true }]
-          : PLANT_OPTIONS.map((o) => ({ key: o.key, label: o.label, price: 0, inStock: true }))
-        : p.options;
-    setPrices(Object.fromEntries(options.map((o) => [o.key, String(o.price)])));
-    setP({ ...p, category: c, subcategory: c === "seasonal" ? (p.subcategory ?? "winter") : null, options });
+    setP({ ...p, category: c, subcategory: c === "seasonal" ? (p.subcategory ?? "winter") : null });
   }
 
   async function save(e: React.FormEvent) {
@@ -57,7 +54,12 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
       description: p.description,
       care: p.care,
       images: p.images,
-      options: p.options.map((o) => ({ key: o.key, price: Number(prices[o.key] || 0), inStock: o.inStock })),
+      options: sizes.map((r) => ({
+        ...(r.key ? { key: r.key } : {}),
+        label: { en: r.en, ne: r.ne },
+        price: Number(r.price || 0),
+        inStock: r.inStock,
+      })),
       inStock: p.inStock,
       stockQty: stockText.trim() === "" ? null : Number(stockText),
       featured: p.featured,
@@ -66,6 +68,8 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
     try {
       const r = await saveProduct(input);
       if (r.ok) {
+        // Rows now have stored keys: a second save must keep them, not make new ones.
+        setSizes((rows) => rows.map((row, i) => ({ ...row, key: r.keys[i] ?? row.key })));
         setMsg({ ok: true, text: "Saved." });
         if (isNew) router.replace(`/admin/products/${r.id}`);
         else router.refresh();
@@ -136,25 +140,11 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
             Counts the plant in all sizes together. Orders take units off automatically, and at 0 the shop shows it as out of stock. Leave empty to not count; the switches above still work.
           </p>
         </div>
-        {p.options.map((o) => (
-          <div key={o.key} className="flex items-end gap-3">
-            <div className="flex-1">
-              <label htmlFor={`price-${o.key}`} className={label}>{o.label.en} price (Rs.)</label>
-              <input
-                id={`price-${o.key}`}
-                inputMode="numeric"
-                value={prices[o.key] ?? ""}
-                onChange={(e) => setPrices((x) => ({ ...x, [o.key]: e.target.value.replace(/[^\d]/g, "") }))}
-                className={input}
-              />
-            </div>
-            <Switch
-              checked={o.inStock}
-              onChange={(v) => set("options", p.options.map((x) => (x.key === o.key ? { ...x, inStock: v } : x)))}
-              label={`${o.label.en} in stock`}
-            />
-          </div>
-        ))}
+      </section>
+
+      <section className={`${card} space-y-3`}>
+        <h2 className="text-xl font-semibold">Sizes and prices</h2>
+        <SizesEditor rows={sizes} onChange={setSizes} />
       </section>
 
       <section className={`${card} space-y-3`}>

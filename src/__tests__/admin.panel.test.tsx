@@ -8,6 +8,8 @@ const nav = vi.hoisted(() => ({ path: "/admin/orders" }));
 const session = vi.hoisted(() => ({ ok: true }));
 vi.mock("@/app/admin/actions", () => ({
   toggleStock: vi.fn(async () => undefined),
+  deleteProduct: vi.fn(async () => undefined),
+  setOptionPrice: vi.fn(),
   setOrderStatus: vi.fn(async () => undefined),
   sessionActive: vi.fn(async () => true),
   logout: vi.fn(),
@@ -278,10 +280,16 @@ describe("BulkRates", () => {
     await userEvent.selectOptions(screen.getByLabelText("Section"), "indoor");
     expect(screen.queryByRole("region", { name: "Preview" })).not.toBeInTheDocument();
   });
-  it("supplies can only change all sizes", async () => {
-    await open();
+  it("the Size list holds the distinct sizes of the chosen section, by key, named in English", async () => {
+    const pot = makeProduct({ id: "pot", slug: "pot", name: "Pot", category: "supplies", options: [{ key: "standard", label: { en: "Standard", ne: "" }, price: 100, inStock: true }] });
+    const a = makeProduct({ id: "a", slug: "a", name: "A", options: [{ key: "small", label: { en: "Small", ne: "" }, price: 1, inStock: true }, { key: "jumbo", label: { en: "Jumbo", ne: "" }, price: 2, inStock: true }] });
+    const b = makeProduct({ id: "b", slug: "b", name: "B", options: [{ key: "small", label: { en: "Small!", ne: "" }, price: 1, inStock: true }] });
+    render(<BulkRates products={[pot, a, b]} />);
+    await userEvent.click(screen.getByText(/change rates for a whole section/i));
+    const sizes = () => within(screen.getByLabelText("Size")).getAllByRole("option").map((o) => [o.getAttribute("value"), o.textContent]);
+    expect(sizes()).toEqual([["all", "All sizes"], ["small", "Small"], ["jumbo", "Jumbo"]]);
     await userEvent.selectOptions(screen.getByLabelText("Section"), "supplies");
-    expect(screen.getByLabelText("Size")).toBeDisabled();
+    expect(sizes()).toEqual([["all", "All sizes"], ["standard", "Standard"]]);
   });
   it("shows a server refusal and a stale-preview error without changing anything", async () => {
     vi.mocked(panel.previewBulkPrices).mockResolvedValue(ok);

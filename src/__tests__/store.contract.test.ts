@@ -155,16 +155,27 @@ describe("productSchema", () => {
   it("accepts a valid plant", () => {
     expect(productSchema.safeParse(makeProduct()).success).toBe(true);
   });
-  it("rejects an option key outside the four for a plant", () => {
-    const p = makeProduct();
-    p.options[0] = { ...p.options[0], key: "pot-huge" };
-    expect(productSchema.safeParse(p).success).toBe(false);
+  const opt = (key: string, en = key) => ({ key, label: { en, ne: "" }, price: 100, inStock: true });
+  const withOptions = (options: ReturnType<typeof opt>[]) => makeProduct({ options });
+  it("accepts 1 to 8 custom options on a plant", () => {
+    expect(productSchema.safeParse(withOptions([opt("small")])).success).toBe(true);
+    const eight = Array.from({ length: 8 }, (_, n) => opt(`size-${n}`));
+    expect(productSchema.safeParse(withOptions(eight)).success).toBe(true);
+    expect(productSchema.safeParse(makeProduct({ options: makeProduct().options.slice(0, 2) })).success).toBe(true);
   });
-  it("rejects missing or duplicate plant keys", () => {
-    expect(productSchema.safeParse(makeProduct({ options: makeProduct().options.slice(0, 3) })).success).toBe(false);
-    const dup = makeProduct();
-    dup.options[1] = { ...dup.options[0] };
-    expect(productSchema.safeParse(dup).success).toBe(false);
+  it("rejects 0 or 9 options", () => {
+    expect(productSchema.safeParse(withOptions([])).success).toBe(false);
+    const nine = Array.from({ length: 9 }, (_, n) => opt(`size-${n}`));
+    expect(productSchema.safeParse(withOptions(nine)).success).toBe(false);
+  });
+  it("rejects duplicate keys, bad key shapes and an empty English name", () => {
+    expect(productSchema.safeParse(withOptions([opt("a"), opt("a")])).success).toBe(false);
+    for (const key of ["", "Big Pot", "pot_big", "a/b", "ünï"]) {
+      expect(productSchema.safeParse(withOptions([opt(key, "Name")])).success, key).toBe(false);
+    }
+    expect(productSchema.safeParse(withOptions([opt("ok", "")])).success).toBe(false);
+    expect(productSchema.safeParse(withOptions([opt("ok", "   ")])).success).toBe(false);
+    expect(productSchema.safeParse(withOptions([opt("ok", "x".repeat(41))])).success).toBe(false);
   });
   it("allows free-form keys for supplies", () => {
     const p = makeProduct({

@@ -86,7 +86,9 @@ export function CartView({ lang }: { lang: Lang }) {
                           {o.inStock ? "" : ` ${t("card.outOfStockSuffix", lang)}`}
                         </option>
                       ))}
-                      {p ? null : <option value={l.optionKey}>{l.optionKey}</option>}
+                      {!p || !p.options.some((o) => o.key === l.optionKey) ? (
+                        <option value={l.optionKey} disabled className="bg-base text-cream">{t("cart.sizeGone", lang)}</option>
+                      ) : null}
                     </select>
                     <ChevronDown width={16} height={16} className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-cream/70" />
                   </div>

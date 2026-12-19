@@ -85,9 +85,9 @@ function dotTexture(): THREE.Texture {
 type PointerRef = { current: { x: number; y: number } };
 
 export type Framing = "default" | "box";
-const BOX_LAYOUT = { x: 0, y: -1.6, scale: 0.62 };
+const BOX_LAYOUT = { x: 0, y: -1.45, scale: 0.98 };
 /** Floating leaves are scaled down in box framing so none is cut off at the frame edge. */
-const BOX_LEAF_SCALE = 0.6;
+const BOX_LEAF_SCALE = 0.5;
 
 /** Composition: the plant sits right of the headline on wide frames, centred and high on tall ones. */
 function useLayout(framing: Framing) {

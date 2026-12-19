@@ -339,6 +339,21 @@ describe("cart page", () => {
     expect(cartStore.load().map((l) => l.productId)).toEqual(["p1"]);
   });
 
+  it("a saved line whose size was removed is dropped with a notice, without crashing", async () => {
+    cartStore.save([
+      { productId: "p1", slug: "rose", optionKey: "pot-small", qty: 1, unitPrice: 100 },
+      { productId: "p1", slug: "rose", optionKey: "ghost-size", qty: 1, unitPrice: 100 },
+    ]);
+    render(
+      <ShopProviders lang="en" catalog={catalog}>
+        <CartView lang="en" />
+      </ShopProviders>,
+    );
+    expect(await screen.findByText("Rose")).toBeInTheDocument();
+    expect(screen.getByText("Your cart changed")).toBeInTheDocument();
+    expect(cartStore.load().map((l) => l.optionKey)).toEqual(["pot-small"]);
+  });
+
   it("empty state links to the shop", async () => {
     render(
       <ShopProviders lang="ne" catalog={catalog}>

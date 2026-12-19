@@ -82,6 +82,15 @@ describe("POST /api/orders", () => {
     expect(await ctx.store.listOrders()).toHaveLength(0);
   });
 
+  it("409 for a size key the plant no longer has (removed or renamed away); saves nothing", async () => {
+    const res = await POST(
+      post("/api/orders", body({}, {}, [{ productId: "p1", slug: "rose", optionKey: "ghost-size", qty: 1, unitPrice: 100 }])),
+    );
+    expect(res.status).toBe(409);
+    expect((await res.json()).notices).toEqual([{ productId: "p1", optionKey: "ghost-size", kind: "out-of-stock" }]);
+    expect(await ctx.store.listOrders()).toHaveLength(0);
+  });
+
   it("409 returns the re-priced lines: server price, out-of-stock line omitted, extra fields stripped", async () => {
     const res = await POST(
       post(

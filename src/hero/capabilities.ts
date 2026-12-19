@@ -26,7 +26,7 @@ export type HeroMode = "static" | "3d";
 /**
  * 3D unless motion is reduced, WebGL is missing or software-only, or the device looks low-power
  * (coarse pointer plus few cores). Narrow screens do get 3D; the scene uses a lighter budget there
- * (see `narrow`), so a capable phone shows the rotating orchid too.
+ * (see `narrow`), so a capable phone shows the rotating palm too.
  */
 export function heroMode(c: HeroCapabilities): HeroMode {
   if (c.reducedMotion || !c.webgl || c.softwareGL) return "static";

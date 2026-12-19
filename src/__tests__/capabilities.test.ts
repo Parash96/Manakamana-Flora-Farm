@@ -19,6 +19,7 @@ describe("heroMode", () => {
     ["reduced motion", { reducedMotion: true }],
     ["no WebGL", { webgl: false }],
     ["software WebGL (SwiftShader)", { softwareGL: true }],
+    ["width < 768", { narrow: true }],
     ["coarse pointer + ≤ 4 cores", { coarse: true, lowCores: true }],
   ])("is static under %s", (_, over) => {
     expect(heroMode({ ...good, ...over })).toBe("static");
@@ -27,12 +28,6 @@ describe("heroMode", () => {
   it("keeps 3d for a coarse pointer with enough cores, or few cores with a mouse", () => {
     expect(heroMode({ ...good, coarse: true })).toBe("3d");
     expect(heroMode({ ...good, lowCores: true })).toBe("3d");
-  });
-
-  it("keeps 3d on a narrow screen (lighter scene), but not on a low-power narrow phone", () => {
-    expect(heroMode({ ...good, narrow: true })).toBe("3d");
-    expect(heroMode({ ...good, narrow: true, coarse: true })).toBe("3d");
-    expect(heroMode({ ...good, narrow: true, coarse: true, lowCores: true })).toBe("static");
   });
 });
 

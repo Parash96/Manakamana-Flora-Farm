@@ -1,43 +1,69 @@
 "use client";
 
 /**
- * The home hero's WebGL scene (React Three Fiber, lazy chunk): a procedural moth orchid
- * (Phalaenopsis) in an off-white pot, turning once every ~48 s, with ~250-400 pollen motes
- * that lean toward the mouse, all fading into fog in the page's base green.
- *
- * The orchid is built in code (see orchid.ts), no model or texture files: leaves, spikes and
- * stakes, and small details (lips, centres, buds) are three merged static meshes, and every
- * sepal and petal is one instance of a single InstancedMesh. With the pot, soil, glow sprite and
- * two pollen layers that is 9 draw calls.
+ * The home hero's WebGL scene (React Three Fiber, lazy chunk): a low-poly terracotta pot with a
+ * leafy plant turning slowly, ~30 instanced leaves drifting round it in a spiral and ~400 pollen
+ * motes that lean toward the mouse, all fading into fog in the page's base green.
  *
  * Cost control: frameloop="demand" and a driver that invalidates one frame per animation frame
- * only while the canvas is on screen and the tab is visible; dpr ≤ 1.5 (1 on narrow screens, and
- * dropped to 1 if drei's PerformanceMonitor sees the frame rate decline); no shadows, no textures
- * other than the 64px pollen sprite. Reduced motion never reaches this scene: heroMode() sends it
- * to the still image.
+ * only while the canvas is on screen and the tab is visible; dpr ≤ 1.5 (dropped to 1 if drei's
+ * PerformanceMonitor sees the frame rate decline); no shadows; three draw calls for the foliage.
  *
- * Rotation runs on the per-part clock, which starts at STILL_T and is frozen in `still` mode, so
- * the captured still is deterministic. `still` also centres the pointer —
- * scripts/dev/hero-still.mjs renders the static fallback images from exactly this frame.
+ * `still` freezes the scene at STILL_T with a centred pointer — scripts/dev/hero-still.mjs renders
+ * the static fallback images from exactly this frame.
  */
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei/core/PerformanceMonitor";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { buildOrchid, rng, SOIL_Y } from "./orchid";
 
 const BASE = "#0f1a14";
-const POT = "#ece6da";
+const TERRACOTTA = "#c9734a";
 const CREAM = "#f4f1e8";
+const GREENS = ["#7bc67b", "#5fae68", "#8fd18a", "#4c955a", "#a6dc9b", "#69b874"];
 
 /** Scene time (seconds) the static still is captured at, and where the live scene starts. */
 export const STILL_T = 6.5;
 const MAX_TILT = THREE.MathUtils.degToRad(6);
-/** One full turn every ~48 s. */
-const ROTATION_SPEED = (Math.PI * 2) / 48;
-/** Orchid angle at t = 0; chosen so the still (t = STILL_T) turns the blooms toward the camera. */
-const ORCHID_ANGLE = 0.2;
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+
+/** Small deterministic PRNG so the live scene and the rendered still match. */
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Low-poly leaf, 1 unit long along +Y, width along X: a raised midrib (toward +Z) and a bend
+ * toward -Z, so oriented with +Z up it arches and droops like a real leaf. Flat-shaded.
+ */
+function leafGeometry(rows = 7, width = 0.19, bendBy = 0.42): THREE.BufferGeometry {
+  const pts: THREE.Vector3[][] = [];
+  for (let i = 0; i <= rows; i++) {
+    const s = i / rows;
+    const w = Math.pow(Math.sin(Math.PI * Math.min(s * 1.04, 1)), 0.85) * width * (1 - 0.25 * s);
+    const bend = -bendBy * s * s;
+    pts.push([new THREE.Vector3(-w, s, bend - w * 0.15), new THREE.Vector3(0, s, bend + w * 0.22), new THREE.Vector3(w, s, bend - w * 0.15)]);
+  }
+  const pos: number[] = [];
+  const push = (...v: THREE.Vector3[]) => v.forEach((p) => pos.push(p.x, p.y, p.z));
+  for (let i = 0; i < rows; i++) {
+    const [a0, b0, c0] = pts[i];
+    const [a1, b1, c1] = pts[i + 1];
+    push(a0, b0, a1, b0, b1, a1, b0, c0, b1, c0, c1, b1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
 
 /** Soft round sprite for the pollen. */
 function dotTexture(): THREE.Texture {
@@ -63,91 +89,174 @@ function useLayout() {
   const { width, height } = useThree((s) => s.size);
   const aspect = width / Math.max(height, 1);
   return aspect >= 1.1
-    ? { x: Math.min(2.45, 0.9 + (aspect - 1.1) * 2.3), y: -1.55, scale: 1.08 }
-    : { x: 0, y: -0.1, scale: Math.min(0.78, aspect * 1.3) };
+    ? { x: Math.min(2.3, 0.9 + (aspect - 1.1) * 2), y: -1.45, scale: 0.92 }
+    : { x: 0, y: 0.5, scale: 0.6 };
 }
 
 function Pot() {
   const geo = useMemo(() => {
-    // Plain tapered nursery pot with a slim rolled rim; smooth-shaded, matte.
     const profile = [
       [0.001, 0],
-      [0.52, 0],
-      [0.56, 0.05],
-      [0.72, 1.0],
-      [0.78, 1.02],
-      [0.8, 1.1],
-      [0.74, 1.12],
-      [0.72, 1.05],
-    ].map(([x, y]) => new THREE.Vector2(x * 0.8, y * 0.85));
-    return new THREE.LatheGeometry(profile, 36);
+      [0.5, 0],
+      [0.56, 0.08],
+      [0.74, 0.92],
+      [0.86, 0.95],
+      [0.88, 1.16],
+      [0.79, 1.18],
+      [0.76, 1.08],
+    ].map(([x, y]) => new THREE.Vector2(x, y));
+    return new THREE.LatheGeometry(profile, 9);
   }, []);
   return (
     <group>
       <mesh geometry={geo}>
-        <meshStandardMaterial color={POT} roughness={0.85} metalness={0} />
+        <meshStandardMaterial color={TERRACOTTA} roughness={0.82} metalness={0} flatShading />
       </mesh>
-      <mesh position={[0, SOIL_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.58, 28]} />
-        <meshStandardMaterial color="#3b2a1e" roughness={1} />
+      <mesh position={[0, 1.07, 0]} rotation={[0, Math.PI / 9, 0]}>
+        <cylinderGeometry args={[0.76, 0.76, 0.03, 9]} />
+        <meshStandardMaterial color="#2c2018" roughness={1} flatShading />
       </mesh>
     </group>
   );
 }
 
-/** The potted moth orchid: merged leaves/spikes/details + instanced petals, turning slowly about the pot's axis. */
-function Orchid({ clock }: { clock: (d: number) => number }) {
+type PlantLeaf = { yaw: number; pitch: number; len: number; roll: number; phase: number };
+
+/** Basis that points a leaf's +Y along (yaw, pitch) with its face (+Z) turned up, so it arches outward. */
+function leafBasis(m: THREE.Matrix4, yaw: number, pitch: number, roll: number) {
+  const y = new THREE.Vector3(Math.sin(pitch) * Math.cos(yaw), Math.cos(pitch), Math.sin(pitch) * Math.sin(yaw));
+  const z = new THREE.Vector3(-Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch), -Math.cos(pitch) * Math.sin(yaw));
+  z.applyAxisAngle(y, roll);
+  const x = new THREE.Vector3().crossVectors(y, z);
+  return m.makeBasis(x, y, z);
+}
+
+/** The potted plant: a fan of stems and arching leaves (two instanced meshes) swaying gently. */
+function Plant({ clock }: { clock: (d: number) => number }) {
   const group = useRef<THREE.Group>(null);
-  const petals = useRef<THREE.InstancedMesh>(null);
-  const model = useMemo(() => buildOrchid(), []);
+  const leaves = useRef<THREE.InstancedMesh>(null);
+  const stems = useRef<THREE.InstancedMesh>(null);
+  const leafGeo = useMemo(() => leafGeometry(8, 0.2, 0.5), []);
+  const items = useMemo<PlantLeaf[]>(() => {
+    const r = rng(11);
+    const n = 23;
+    return Array.from({ length: n }, (_, i) => {
+      const k = i / (n - 1); // 0 = inner, upright; 1 = outer, arching
+      return {
+        yaw: i * GOLDEN + (r() - 0.5) * 0.3,
+        pitch: 0.08 + k * 0.95 + (r() - 0.5) * 0.12,
+        len: 1.55 - k * 0.35 + (r() - 0.5) * 0.25,
+        roll: (r() - 0.5) * 0.7,
+        phase: r() * Math.PI * 2,
+      };
+    });
+  }, []);
 
   useEffect(() => {
-    const mesh = petals.current!;
-    model.petals.forEach((p, i) => {
-      mesh.setMatrixAt(i, p.m);
-      mesh.setColorAt(i, p.color);
+    const c = new THREE.Color();
+    items.forEach((_, i) => {
+      leaves.current!.setColorAt(i, c.set(GREENS[i % GREENS.length]));
+      stems.current!.setColorAt(i, c.set("#5a9a55"));
     });
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.instanceColor!.needsUpdate = true;
-  }, [model]);
+    leaves.current!.instanceColor!.needsUpdate = true;
+    stems.current!.instanceColor!.needsUpdate = true;
+  }, [items]);
+
+  const m = useMemo(() => ({ mat: new THREE.Matrix4(), basis: new THREE.Matrix4(), dir: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), p: new THREE.Vector3() }), []);
 
   useFrame((_, delta) => {
     const t = clock(delta);
-    const g = group.current;
-    if (!g) return;
-    g.rotation.y = ORCHID_ANGLE + t * ROTATION_SPEED;
-    // Barely-there sway of the whole plant, as if in a draught.
-    g.rotation.z = Math.sin(t * 0.5) * 0.012;
-    g.rotation.x = Math.sin(t * 0.37 + 1) * 0.01;
+    if (group.current) group.current.rotation.y = t * 0.16;
+    items.forEach((it, i) => {
+      const pitch = it.pitch + Math.sin(t * 0.8 + it.phase) * 0.035;
+      const stemLen = 0.25 + it.len * 0.42;
+      m.dir.set(Math.sin(pitch * 0.8) * Math.cos(it.yaw), Math.cos(pitch * 0.8), Math.sin(pitch * 0.8) * Math.sin(it.yaw));
+      // Stem: a thin cylinder from the soil along a slightly steeper line than its leaf.
+      m.q.setFromUnitVectors(m.up, m.dir);
+      m.p.copy(m.dir).multiplyScalar(stemLen / 2);
+      m.p.y += 1.06;
+      m.mat.compose(m.p, m.q, m.s.set(1, stemLen, 1));
+      stems.current!.setMatrixAt(i, m.mat);
+      // Leaf at the stem tip, arching outward.
+      m.p.copy(m.dir).multiplyScalar(stemLen);
+      m.p.y += 1.06;
+      leafBasis(m.basis, it.yaw, pitch + 0.2, it.roll);
+      m.mat.makeScale(it.len, it.len, it.len).premultiply(m.basis).setPosition(m.p);
+      leaves.current!.setMatrixAt(i, m.mat);
+    });
+    leaves.current!.instanceMatrix.needsUpdate = true;
+    stems.current!.instanceMatrix.needsUpdate = true;
   });
 
   return (
     <group ref={group}>
-      {/* Glossy dark leaves; the green emissive tint keeps undersides from going black. */}
-      <mesh geometry={model.leaves}>
-        <meshStandardMaterial vertexColors roughness={0.32} side={THREE.DoubleSide} emissive="#1f4a26" emissiveIntensity={0.6} />
-      </mesh>
-      <mesh geometry={model.spikes}>
-        <meshStandardMaterial vertexColors roughness={0.8} emissive="#3a4a20" emissiveIntensity={0.5} />
-      </mesh>
-      {/* Thin petals: DoubleSide plus a pink emissive so back-facing ones never turn black. */}
-      <instancedMesh ref={petals} args={[model.petalGeo, undefined, model.petals.length]} frustumCulled={false}>
-        <meshStandardMaterial roughness={0.55} side={THREE.DoubleSide} emissive="#e46aa3" emissiveIntensity={0.2} />
+      <instancedMesh ref={stems} args={[undefined, undefined, items.length]} frustumCulled={false}>
+        <cylinderGeometry args={[0.014, 0.024, 1, 4, 1]} />
+        <meshStandardMaterial roughness={0.9} flatShading />
       </instancedMesh>
-      <mesh geometry={model.details}>
-        <meshStandardMaterial vertexColors roughness={0.6} side={THREE.DoubleSide} emissive="#e46aa3" emissiveIntensity={0.15} />
-      </mesh>
+      <instancedMesh ref={leaves} args={[leafGeo, undefined, items.length]} frustumCulled={false}>
+        <meshStandardMaterial roughness={0.55} side={THREE.DoubleSide} flatShading />
+      </instancedMesh>
     </group>
   );
 }
 
-/** A soft rose glow behind the plant, so it reads against the dark ground. */
+/** A soft leaf-green glow behind the plant, so it reads against the dark ground. */
 function Glow() {
   const tex = useMemo(() => dotTexture(), []);
   return (
     <sprite position={[0, 1.7, -2.5]} scale={[7.5, 7.5, 1]}>
-      <spriteMaterial map={tex} color="#5a3550" transparent opacity={0.5} depthWrite={false} blending={THREE.AdditiveBlending} fog={false} />
+      <spriteMaterial map={tex} color="#2f6b3c" transparent opacity={0.55} depthWrite={false} blending={THREE.AdditiveBlending} fog={false} />
     </sprite>
+  );
+}
+
+type Floater = { angle: number; radius: number; y0: number; speed: number; spin: THREE.Vector3; scale: number; phase: number };
+
+/** ~30 instanced leaves drifting up round the plant in a slow spiral, shrinking in and out at the ends. */
+function FloatingLeaves({ clock, count = 30 }: { clock: (d: number) => number; count?: number }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const geo = useMemo(() => leafGeometry(4, 0.3, 0.3), []);
+  const items = useMemo<Floater[]>(() => {
+    const r = rng(42);
+    return Array.from({ length: count }, (_, i) => ({
+      angle: i * GOLDEN * 2.3,
+      radius: 1.7 + r() * 2.6,
+      y0: r(),
+      speed: 0.05 + r() * 0.07,
+      spin: new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.9),
+      scale: 0.2 + r() * 0.2,
+      phase: r() * Math.PI * 2,
+    }));
+  }, [count]);
+  const obj = useMemo(() => new THREE.Object3D(), []);
+
+  useEffect(() => {
+    const c = new THREE.Color();
+    items.forEach((_, i) => mesh.current!.setColorAt(i, c.set(GREENS[(i * 5) % GREENS.length])));
+    mesh.current!.instanceColor!.needsUpdate = true;
+  }, [items]);
+
+  useFrame((_, delta) => {
+    const t = clock(delta);
+    const H = 6.2;
+    items.forEach((it, i) => {
+      const a = it.angle + t * it.speed;
+      const u = (it.y0 + t * 0.018 * (1 + it.speed * 4)) % 1; // 0..1 up the spiral
+      const ends = THREE.MathUtils.smoothstep(u, 0, 0.12) * (1 - THREE.MathUtils.smoothstep(u, 0.86, 1));
+      obj.position.set(Math.cos(a) * it.radius, -1.4 + u * H + Math.sin(t * 0.6 + it.phase) * 0.12, Math.sin(a) * it.radius * 0.8);
+      obj.rotation.set(it.phase + t * it.spin.x, t * it.spin.y + a, t * it.spin.z + 0.6);
+      obj.scale.setScalar(it.scale * Math.max(ends, 0.001));
+      obj.updateMatrix();
+      mesh.current!.setMatrixAt(i, obj.matrix);
+    });
+    mesh.current!.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={mesh} args={[geo, undefined, count]} frustumCulled={false}>
+      <meshStandardMaterial roughness={0.6} side={THREE.DoubleSide} flatShading />
+    </instancedMesh>
   );
 }
 
@@ -285,19 +394,21 @@ function Driver({ still, onReady }: { still: boolean; onReady?: () => void }) {
 
 function Composition({ clock, pointer }: { clock: () => (d: number) => number; pointer: PointerRef }) {
   const layout = useLayout();
-  const narrow = useThree((s) => s.size.width) < 768;
   // One clock per animated part, all starting at STILL_T and advancing with the same deltas.
-  const [orchidClock, pollenClock, bokehClock] = useMemo(() => [clock(), clock(), clock()], [clock]);
+  const [plantClock, leafClock, pollenClock, bokehClock] = useMemo(() => [clock(), clock(), clock(), clock()], [clock]);
   return (
     <>
       <group position={[layout.x, layout.y, 0]} scale={layout.scale}>
         <Glow />
         <Pot />
-        <Orchid clock={orchidClock} />
+        <Plant clock={plantClock} />
       </group>
-      {/* up to ~400 motes (fewer on phones) in two layers: fine pollen, and a few larger soft ones that read as bokeh. */}
-      <Pollen clock={pollenClock} pointer={pointer} count={narrow ? 140 : 320} size={0.085} opacity={0.9} seed={1234} />
-      <Pollen clock={bokehClock} pointer={pointer} count={narrow ? 30 : 80} size={0.2} opacity={0.32} seed={99} follow={1.6} />
+      <group position={[layout.x * 0.7, layout.y, 0]} scale={layout.scale}>
+        <FloatingLeaves clock={leafClock} />
+      </group>
+      {/* ~400 motes in two layers: fine pollen, and a few larger soft ones that read as bokeh. */}
+      <Pollen clock={pollenClock} pointer={pointer} count={320} size={0.085} opacity={0.9} seed={1234} />
+      <Pollen clock={bokehClock} pointer={pointer} count={80} size={0.2} opacity={0.32} seed={99} follow={1.6} />
     </>
   );
 }
@@ -313,7 +424,7 @@ export default function Scene({
   onContextLost?: () => void;
 }) {
   const pointer = useRef({ x: 0, y: 0 });
-  const [dpr, setDpr] = useState(() => (window.innerWidth < 768 ? 1 : 1.5));
+  const [dpr, setDpr] = useState(1.5);
 
   useEffect(() => {
     if (still) return;
@@ -346,17 +457,15 @@ export default function Scene({
       aria-hidden="true"
       style={{ position: "absolute", inset: 0 }}
       onCreated={({ gl }) => {
-        // Capture/measurement builds only: lets dev scripts read renderer.info (draw calls).
-        if (process.env.NEXT_PUBLIC_HERO_CAPTURE === "1") (window as unknown as { __heroGL?: THREE.WebGLRenderer }).__heroGL = gl;
         gl.domElement.addEventListener("webglcontextlost", () => onContextLost?.(), { once: true });
       }}
     >
       <color attach="background" args={[BASE]} />
       <fog attach="fog" args={[BASE, 7.5, 17]} />
-      <hemisphereLight args={["#f4f1e8", "#8a7a78", 1.25]} />
+      <hemisphereLight args={["#f4f1e8", "#1d3a26", 1.25]} />
       <directionalLight position={[-3, 2, 8]} intensity={0.9} color="#f4f1e8" />
       <directionalLight position={[4, 6, 5]} intensity={2.1} color="#ffe9cf" />
-      <directionalLight position={[-5, 3, -4]} intensity={1.2} color="#ffd9e6" />
+      <directionalLight position={[-5, 3, -4]} intensity={1.4} color="#7bc67b" />
       <Rig pointer={pointer} />
       <Composition clock={makeClock} pointer={pointer} />
       <Driver still={still} onReady={onReady} />

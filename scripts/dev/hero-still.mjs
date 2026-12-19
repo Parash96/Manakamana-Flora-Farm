@@ -2,7 +2,7 @@
 // hero are the same picture.
 //
 // Usage:
-//   PUPPETEER_CORE=/path/to/node_modules/puppeteer-core node scripts/dev/hero-still.mjs [--port 3419] [--no-rebuild] [--webpack]
+//   PUPPETEER_CORE=/path/to/node_modules/puppeteer-core node scripts/dev/hero-still.mjs [--port 3419] [--no-rebuild]
 // puppeteer-core is not a project dependency; point PUPPETEER_CORE at any install of it.
 //
 // Steps:
@@ -11,7 +11,6 @@
 // 2. `next start`, open `/?still=1` in headless Chrome with real-GPU flags, refuse a software
 //    renderer, capture 1920×1080 (desktop) and 960×1200 (portrait crop for phones), and write
 //    public/hero/hero-still-{1920,960}.webp with sharp.
-// (--webpack: use `next build --webpack`, needed inside a git worktree where node_modules is a symlink.)
 // 3. Stop the server and rebuild without the flag (skip with --no-rebuild), so .next is never
 //    left holding a capture build.
 import path from "node:path";
@@ -47,7 +46,7 @@ function build(capture) {
   if (capture) env.NEXT_PUBLIC_HERO_CAPTURE = "1";
   else delete env.NEXT_PUBLIC_HERO_CAPTURE;
   console.log(capture ? "Building with NEXT_PUBLIC_HERO_CAPTURE=1…" : "Rebuilding without the capture flag…");
-  const r = spawnSync("npx", ["next", "build", ...(process.argv.includes("--webpack") ? ["--webpack"] : [])], { cwd: ROOT, env, stdio: "inherit" });
+  const r = spawnSync("npx", ["next", "build"], { cwd: ROOT, env, stdio: "inherit" });
   if (r.status !== 0) throw new Error("next build failed");
 }
 

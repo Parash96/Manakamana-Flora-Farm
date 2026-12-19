@@ -9,12 +9,12 @@
 // Admin sign-in and reset: see DEPLOY-CLOUDFLARE.md.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "manakamana-flora-farm",
+  "name": "plant-house-manakamana-nursery",
   "main": "custom-worker.js",
   "compatibility_date": "2026-12-16",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "manakamana-flora-farm" }],
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "plant-house-manakamana-nursery" }],
   // Page cache for prerendered/ISR pages. Free plan: 1,000 writes and 100,000 reads a day.
   "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV", "id": "26a4c47cde2c43e4bcf0152a67797195" }],
   // revalidatePath() tags, so admin edits show on the site. Free plan: 100,000 writes a day.
@@ -22,7 +22,7 @@
   "vars": {
     "DATA_STORE": "supabase",
     // Change to the custom domain once there is one.
-    "SITE_URL": "https://manakamana-flora-farm.parash96.workers.dev"
+    "SITE_URL": "https://plant-house-manakamana-nursery.parash96.workers.dev"
   },
   // Daily 06:00 UTC, as on Vercel. Free plan allows 5 cron triggers per account.
   "triggers": { "crons": ["0 6 * * *"] },

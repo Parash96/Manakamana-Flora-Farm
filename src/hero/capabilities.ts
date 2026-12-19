@@ -15,7 +15,7 @@ export type HeroCapabilities = {
   softwareGL: boolean;
   /** (pointer: coarse) — touch-first device. */
   coarse: boolean;
-  /** Viewport narrower than 768px (informational: the scene lightens itself, 3D is still allowed). */
+  /** Viewport narrower than 768px. */
   narrow: boolean;
   /** navigator.hardwareConcurrency ≤ 4. */
   lowCores: boolean;
@@ -23,13 +23,9 @@ export type HeroCapabilities = {
 
 export type HeroMode = "static" | "3d";
 
-/**
- * 3D unless motion is reduced, WebGL is missing or software-only, or the device looks low-power
- * (coarse pointer plus few cores). Narrow screens do get 3D; the scene uses a lighter budget there
- * (see `narrow`), so a capable phone shows the rotating palm too.
- */
+/** 3D only when every condition is favourable; a coarse pointer plus few cores means a low-power phone/tablet. */
 export function heroMode(c: HeroCapabilities): HeroMode {
-  if (c.reducedMotion || !c.webgl || c.softwareGL) return "static";
+  if (c.reducedMotion || !c.webgl || c.softwareGL || c.narrow) return "static";
   if (c.coarse && c.lowCores) return "static";
   return "3d";
 }
@@ -83,7 +79,7 @@ export function detectHeroCapabilities(): HeroCapabilities {
     narrow: window.innerWidth < 768,
     lowCores: (navigator.hardwareConcurrency || 2) <= 4,
   };
-  if (base.reducedMotion || (base.coarse && base.lowCores)) {
+  if (base.reducedMotion || base.narrow || (base.coarse && base.lowCores)) {
     return { ...base, webgl: false, softwareGL: false };
   }
   return { ...base, ...probeWebGL() };

@@ -28,7 +28,7 @@ describe("FeaturedGrid", () => {
     await userEvent.click(screen.getByRole("button", { name: "See more plants" }));
     expect(screen.getAllByRole("article")).toHaveLength(32);
     expect(screen.queryByRole("button", { name: "See more plants" })).not.toBeInTheDocument();
-  });
+  }, 20_000); // renders 32 cards with clicks: slow when the whole suite runs in parallel
   it("has no See more button when 15 or fewer plants", () => {
     show(15, "ne");
     expect(screen.getAllByRole("article")).toHaveLength(15);

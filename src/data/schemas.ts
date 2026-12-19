@@ -2,13 +2,20 @@ import { z } from "zod";
 import { nepalDateKey } from "@/lib/orderId";
 import { normalizeNepalPhone } from "@/lib/phone";
 import { isOwnUploadUrl } from "@/lib/uploadUrl";
-import { CATEGORIES, CHECKOUT_AREAS, ORDER_AREAS, PAYMENT_METHODS, PLANT_OPTION_KEYS } from "./types";
+import { CATEGORIES, CHECKOUT_AREAS, ORDER_AREAS, PAYMENT_METHODS } from "./types";
 
 const bilingual = z.object({ en: z.string(), ne: z.string() });
 
+export const OPTION_KEY_RE = /^[a-z0-9-]+$/;
+export const MAX_OPTIONS = 8;
+export const MAX_OPTION_LABEL = 40;
+
 export const productOptionSchema = z.object({
-  key: z.string().min(1),
-  label: bilingual,
+  key: z.string().regex(OPTION_KEY_RE, "option key: use a-z, 0-9 and -"),
+  label: z.object({
+    en: z.string().trim().min(1, "size name (English) is required").max(MAX_OPTION_LABEL),
+    ne: z.string().max(MAX_OPTION_LABEL),
+  }),
   price: z.number().int().min(0),
   inStock: z.boolean(),
 });
@@ -26,7 +33,7 @@ export const productSchema = z
     description: z.string(),
     care: z.object({ sunlight: z.string(), water: z.string(), season: z.string(), height: z.string() }),
     images: z.array(z.object({ url: z.string(), alt: z.string(), credit: z.string().optional() })),
-    options: z.array(productOptionSchema).min(1),
+    options: z.array(productOptionSchema).min(1).max(MAX_OPTIONS),
     inStock: z.boolean(),
     stockQty: z.number().int().min(0).nullable().optional(),
     featured: z.boolean(),
@@ -40,16 +47,6 @@ export const productSchema = z
     const keys = p.options.map((o) => o.key);
     if (new Set(keys).size !== keys.length) {
       ctx.addIssue({ code: "custom", path: ["options"], message: "duplicate option key" });
-    }
-    if (p.category === "supplies") return;
-    const ok =
-      keys.length === PLANT_OPTION_KEYS.length && PLANT_OPTION_KEYS.every((k) => keys.includes(k));
-    if (!ok) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["options"],
-        message: `plant options must be exactly: ${PLANT_OPTION_KEYS.join(", ")}`,
-      });
     }
   });
 

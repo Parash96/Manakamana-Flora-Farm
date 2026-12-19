@@ -3,9 +3,9 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getStore } from "@/data/store";
-import { productSchema, settingsSchema } from "@/data/schemas";
+import { BULK_MAX_AMOUNT } from "@/data/bulkPrice";
+import { MAX_OPTIONS, MAX_OPTION_LABEL, productSchema, settingsSchema } from "@/data/schemas";
 import {
-  PLANT_OPTIONS,
   type Lead,
   type LeadStatus,
   type Order,
@@ -61,19 +61,73 @@ export async function toggleStock(id: string, optionKey: string | null, inStock:
   revalidateProduct([p.slug], p.category);
 }
 
-const STANDARD_OPTION: ProductOption = {
-  key: "standard",
-  label: { en: "Standard", ne: "सामान्य" },
-  price: 0,
-  inStock: true,
-};
-
 async function uniqueSlug(base: string, selfId?: string): Promise<string> {
   const taken = new Set((await getStore().listProducts()).filter((p) => p.id !== selfId).map((p) => p.slug));
   const root = base || "product";
   let slug = root;
   for (let n = 2; taken.has(slug); n++) slug = `${root}-${n}`;
   return slug;
+}
+
+/**
+ * Turns the submitted size rows into stored options. A key is trusted only when the product already has it
+ * (so a renamed size keeps its key and old carts/orders stay valid); every other row gets a fresh key made
+ * from its English name, never one that is taken or that a size removed in this same save used to have.
+ */
+/** Inline price edit from the products list: one size, whole rupees (same rule as bulk "set"). */
+export async function setOptionPrice(
+  productId: string,
+  optionKey: string,
+  price: number,
+): Promise<{ ok: true; price: number } | { ok: false; error: string }> {
+  await requireAdmin();
+  if (typeof price !== "number" || !Number.isInteger(price) || price < 1 || price > BULK_MAX_AMOUNT) {
+    return { ok: false, error: `Enter a whole price from Rs. 1 to Rs. ${BULK_MAX_AMOUNT}` };
+  }
+  const store = getStore();
+  const p = await store.getProductById(String(productId));
+  if (!p) return { ok: false, error: "That plant no longer exists. Refresh the page." };
+  if (!p.options.some((o) => o.key === optionKey)) return { ok: false, error: "That size no longer exists. Refresh the page." };
+  // priceIsReference is left as it is, like the bulk change; only saving the full form confirms prices.
+  await store.setOptionPrices([{ id: p.id, prices: { [optionKey]: price } }]);
+  revalidateProduct([p.slug], p.category);
+  return { ok: true, price };
+}
+
+function buildOptions(
+  rows: ProductInput["options"] | undefined,
+  existing: ProductOption[],
+): { ok: true; options: ProductOption[] } | { ok: false; error: string } {
+  const list = rows ?? [];
+  if (list.length < 1) return { ok: false, error: "Add at least one size" };
+  if (list.length > MAX_OPTIONS) return { ok: false, error: `A plant can have at most ${MAX_OPTIONS} sizes` };
+  const known = new Set(existing.map((o) => o.key));
+  const used = new Set<string>();
+  // Existing keys that a submitted row keeps are reserved first so a new row can't take one.
+  for (const r of list) if (r.key && known.has(r.key) && !used.has(r.key)) used.add(r.key);
+  const taken = new Set([...known, ...used]); // removed keys stay off-limits too
+  const seenKept = new Set<string>();
+  const options: ProductOption[] = [];
+  for (const r of list) {
+    const en = String(r.label?.en ?? "").trim();
+    const ne = String(r.label?.ne ?? "").trim() || en;
+    if (!en) return { ok: false, error: "Every size needs a name" };
+    if (en.length > MAX_OPTION_LABEL || ne.length > MAX_OPTION_LABEL) {
+      return { ok: false, error: `Size names can be at most ${MAX_OPTION_LABEL} characters` };
+    }
+    let key: string;
+    if (r.key && known.has(r.key) && !seenKept.has(r.key)) {
+      key = r.key;
+      seenKept.add(key);
+    } else {
+      const root = slugify(en) || "size";
+      key = root;
+      for (let n = 2; taken.has(key); n++) key = `${root}-${n}`;
+      taken.add(key);
+    }
+    options.push({ key, label: { en, ne }, price: Math.round(Number(r.price)), inStock: !!r.inStock });
+  }
+  return { ok: true, options };
 }
 
 export async function saveProduct(
@@ -84,19 +138,9 @@ export async function saveProduct(
   const existing = input.id ? await store.getProductById(input.id) : null;
   const slug = await uniqueSlug(slugify(input.slug?.trim() || input.name), existing?.id);
 
-  // Option labels are fixed; the owner only edits price and stock.
-  const wasSupplies = existing?.category === "supplies";
-  const keepOptions = existing && wasSupplies === (input.category === "supplies");
-  const template: ProductOption[] = keepOptions
-    ? existing.options
-    : input.category === "supplies"
-      ? [STANDARD_OPTION]
-      : PLANT_OPTIONS.map((o) => ({ key: o.key, label: o.label, price: 0, inStock: true }));
-  const submitted = new Map((input.options ?? []).map((o) => [o.key, o]));
-  const options: ProductOption[] = template.map((t) => {
-    const s = submitted.get(t.key);
-    return s ? { ...t, price: Math.round(Number(s.price)), inStock: !!s.inStock } : t;
-  });
+  const built = buildOptions(input.options, existing?.options ?? []);
+  if (!built.ok) return built;
+  const options = built.options;
 
   const unpriced = options.find((o) => o.inStock && !(o.price > 0));
   if (unpriced) {

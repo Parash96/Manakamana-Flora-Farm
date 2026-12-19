@@ -35,9 +35,29 @@ describe("bulkPriceRequestSchema", () => {
     bad({ mode: "set", value: 10.5 });
     bad({ value: Number.NaN });
     bad({ category: "weeds" });
-    bad({ optionKey: "pot-huge" });
+    bad({ optionKey: "Pot Huge" }); // not a key shape
+    bad({ optionKey: "" });
     bad({ subcategory: "winter" }); // perennials have no season
-    bad({ category: "supplies", optionKey: "pot-big" }); // supplies: only "all"
+  });
+  it("accepts any well-formed size key, e.g. a custom one", () => {
+    expect(bulkPriceRequestSchema.safeParse(req({ optionKey: "jumbo-12in" })).success).toBe(true);
+    expect(bulkPriceRequestSchema.safeParse(req({ category: "supplies", optionKey: "standard" })).success).toBe(true);
+  });
+});
+
+describe("planBulkPriceChange with custom sizes", () => {
+  const custom = (id: string, keys: string[], price = 100) =>
+    makeProduct({ id, slug: id, options: keys.map((k) => ({ key: k, label: { en: k, ne: "" }, price, inStock: true })) });
+  it("changes only the chosen custom size and skips plants that lack it", () => {
+    const a = custom("a", ["small", "jumbo"]);
+    const b = custom("b", ["small"]);
+    const plan = planBulkPriceChange([a, b], req({ optionKey: "jumbo", mode: "set", value: 500 }));
+    expect(plan.matched).toBe(2);
+    expect(plan.rows.map((r) => [r.productId, r.optionKey, r.newPrice])).toEqual([["a", "jumbo", 500]]);
+  });
+  it("'all' covers every custom size", () => {
+    const plan = planBulkPriceChange([custom("a", ["x", "y", "z"])], req({ mode: "amount", value: 10 }));
+    expect(plan.rows).toHaveLength(3);
   });
 });
 

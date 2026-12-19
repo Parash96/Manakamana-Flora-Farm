@@ -14,7 +14,8 @@ export interface ProductInput {
   description: string;
   care: { sunlight: string; water: string; season: string; height: string };
   images: ProductImage[];
-  options: { key: string; price: number; inStock: boolean }[];
+  /** `key` only for a size that already exists on the saved product; the server makes keys for new rows. */
+  options: { key?: string; label: { en: string; ne: string }; price: number; inStock: boolean }[];
   inStock: boolean;
   /** Units on hand for the plant; null/undefined = not counted. */
   stockQty?: number | null;

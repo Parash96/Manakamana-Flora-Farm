@@ -147,7 +147,7 @@ describe("stock through admin actions", () => {
   });
   it("saveProduct stores a stock count, empty means not counted, junk is refused", async () => {
     const p = (await ctx.store.getProductById("p1"))!;
-    const input = (over: Partial<ProductInput>): ProductInput => ({ ...p, options: p.options.map((o) => ({ key: o.key, price: o.price, inStock: o.inStock })), ...over });
+    const input = (over: Partial<ProductInput>): ProductInput => ({ ...p, options: p.options.map((o) => ({ key: o.key, label: o.label, price: o.price, inStock: o.inStock })), ...over });
     expect(await actions.saveProduct(input({ stockQty: 7 }))).toMatchObject({ ok: true });
     expect((await ctx.store.getProductById("p1"))?.stockQty).toBe(7);
     expect(await actions.saveProduct(input({ stockQty: null }))).toMatchObject({ ok: true });

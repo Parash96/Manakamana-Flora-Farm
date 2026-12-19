@@ -3,11 +3,11 @@ import type { Product } from "@/data/types";
 import { localePath } from "@/i18n/paths";
 import { t, type Lang } from "@/i18n/t";
 import { toCardProduct } from "@/shop/cardProduct";
-import { ProductCard } from "@/components/ProductCard";
+import { FeaturedGrid } from "./FeaturedGrid";
 import { Reveal } from "@/motion/Reveal";
 import { ArrowRight } from "@/components/icons";
 
-/** Featured / best-selling grid: up to 8 cards (two rows on desktop) and a link to the full shop. */
+/** Featured grid: featured plants first, then the rest; 15 at a time with "See more", plus a link to the full shop. */
 export function Featured({ products, lang }: { products: Product[]; lang: Lang }) {
   if (products.length === 0) return null;
   return (
@@ -25,13 +25,7 @@ export function Featured({ products, lang }: { products: Product[]; lang: Lang }
             <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-0.5" />
           </Link>
         </div>
-        <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
-          {products.slice(0, 8).map((p) => (
-            <li key={p.id} data-reveal-item>
-              <ProductCard product={toCardProduct(p)} lang={lang} />
-            </li>
-          ))}
-        </ul>
+        <FeaturedGrid products={products.map(toCardProduct)} lang={lang} />
       </Reveal>
     </section>
   );

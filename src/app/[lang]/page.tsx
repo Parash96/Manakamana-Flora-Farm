@@ -41,7 +41,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
   const store = getStore();
   const [products, settings] = await Promise.all([store.listProducts(), store.getSettings()]);
-  const featured = products.filter((p) => p.featured);
+  // Featured plants lead; the rest of the shop follows behind "See more".
+  const featured = [...products.filter((p) => p.featured), ...products.filter((p) => !p.featured)];
   const now = new Date();
   const plantOfDay = pickPlantOfDay(products, now);
 

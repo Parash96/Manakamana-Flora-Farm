@@ -230,6 +230,15 @@ describe("ProductsList stock", () => {
     await userEvent.click(screen.getByRole("radio", { name: /^All/ }));
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(4);
   });
+  it("after an edit-page save, notes which plant was saved and anchors its row", () => {
+    render(<ProductsList products={[rose, fern]} savedId="fern" />);
+    expect(screen.getByTestId("saved-note")).toHaveTextContent("Saved Fern.");
+    expect(screen.getByRole("heading", { name: "Fern" }).closest("li")).toHaveAttribute("id", "p-fern");
+  });
+  it("shows no saved note without a saved plant", () => {
+    render(<ProductsList products={[rose]} />);
+    expect(screen.queryByTestId("saved-note")).not.toBeInTheDocument();
+  });
 });
 
 describe("BulkRates", () => {

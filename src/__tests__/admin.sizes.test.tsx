@@ -9,8 +9,9 @@ vi.mock("@/app/admin/actions", () => ({
   deleteProduct: vi.fn(),
   sessionActive: vi.fn(async () => true),
 }));
+const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ refresh: vi.fn(), push, replace: vi.fn() }),
   usePathname: () => "/admin/products/p1",
 }));
 vi.mock("@/app/admin/_components/ImageManager", () => ({ ImageManager: () => null }));
@@ -101,9 +102,30 @@ describe("sizes editor in the product form", () => {
     await userEvent.type(screen.getByLabelText("Size 5 name (English)"), "Jumbo");
     await userEvent.type(screen.getByLabelText("Size 5 price (Rs.)"), "900");
     await save();
-    await screen.findByText("Saved.");
+    await screen.findByText("Saved. Going back to products…");
     await save();
     await waitFor(() => expect(actions.saveProduct).toHaveBeenCalledTimes(2));
     expect(vi.mocked(actions.saveProduct).mock.calls[1][0].options[4]).toMatchObject({ key: "jumbo" });
+  });
+
+  it("after saving, goes back to the products list at this plant", async () => {
+    push.mockClear();
+    vi.mocked(actions.saveProduct).mockResolvedValue({ ok: true, id: "p1", slug: "rose", keys: ["pot-small", "pot-big", "bag-small", "bag-big-7in"] });
+    render(<ProductForm product={makeProduct()} isNew={false} />);
+    await save();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/products?saved=p1#p-p1"));
+  });
+
+  it("after adding a new product, offers Back to products and Add another product instead of the form", async () => {
+    push.mockClear();
+    vi.mocked(actions.saveProduct).mockResolvedValue({ ok: true, id: "n1", slug: "lily", keys: ["pot-small", "pot-big", "bag-small", "bag-big-7in"] });
+    render(<ProductForm product={makeProduct({ id: "", name: "" })} isNew />);
+    await userEvent.type(screen.getByLabelText("Name"), "Lily");
+    await save();
+    expect(await screen.findByText("Lily added.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Save product/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Back to products/ })).toHaveAttribute("href", "/admin/products?saved=n1#p-n1");
+    await userEvent.click(screen.getByRole("button", { name: /Add another product/ }));
+    expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/admin\/products\/new\?again=\d+$/));
   });
 });

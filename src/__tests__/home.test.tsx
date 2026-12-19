@@ -222,8 +222,12 @@ describe("home page", () => {
   it("renders featured product cards", async () => {
     await renderHome();
     const featured = screen.getByRole("region", { name: "Featured plants" });
-    expect(within(featured).getAllByRole("article")).toHaveLength(2);
+    // Featured plants first, then the rest of the shop (5 plants: all fit in the first 15).
+    const names = within(featured).getAllByRole("article").map((a) => a.querySelector("h3, h2")?.textContent);
+    expect(names.slice(0, 2)).toEqual(["Plant perennials", "Plant seasonal"]);
+    expect(within(featured).getAllByRole("article")).toHaveLength(5);
     expect(within(featured).getByRole("link", { name: "Plant perennials" })).toHaveAttribute("href", "/plants/plant-perennials");
+    expect(within(featured).queryByRole("button", { name: "See more plants" })).not.toBeInTheDocument();
   });
 
   it("shows the owner's pinned plant as Plant of the Day (no countdown: it stays until unpinned)", async () => {

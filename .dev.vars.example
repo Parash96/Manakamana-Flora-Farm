@@ -15,8 +15,3 @@ SITE_URL=http://localhost:8787
 ESEWA_ENV=test
 ESEWA_PRODUCT_CODE=
 ESEWA_SECRET_KEY=
-# Khalti ePayment (KPG-2). There is no public sandbox key: KHALTI_SECRET_KEY comes from your own Khalti merchant account
-# (sandbox: test-admin.khalti.com, live: admin.khalti.com). With no key, Khalti stays "arranged over WhatsApp".
-# KHALTI_ENV=test uses dev.khalti.com, KHALTI_ENV=live uses khalti.com (in production it must be set explicitly). Never prefix with NEXT_PUBLIC_.
-KHALTI_ENV=test
-KHALTI_SECRET_KEY=

@@ -20,7 +20,7 @@ export type PaidResult = { ok: true; paid: boolean } | { ok: false; error: strin
 /**
  * The owner marks an order paid (cash at the door, bank transfer checked) or undoes that. The rules live here and in the
  * store, not only in the UI: a gateway-confirmed payment is never changed, a cancelled order cannot be marked, and gateway
- * fields are never touched. Cash, bank transfer, manual Khalti and an awaiting/failed eSewa or Khalti order may be marked.
+ * fields are never touched. Cash, bank transfer, an awaiting/failed eSewa order (and legacy Khalti orders) may be marked.
  */
 export async function setOrderPaid(id: string, paid: boolean): Promise<PaidResult> {
   await requireAdmin();

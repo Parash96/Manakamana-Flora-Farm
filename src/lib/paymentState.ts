@@ -18,9 +18,9 @@ export interface PaymentState {
   ref?: string;
   /** Paid through a gateway in test mode. */
   test?: boolean;
-  /** Khalti reported a refund after the payment. */
+  /** Legacy orders only: Khalti reported a refund after the payment. */
   refunded?: boolean;
-  /** The order went through an online payment flow (eSewa, or Khalti with gateway state). */
+  /** The order went through an online payment flow (eSewa, or a legacy Khalti order that has gateway state). */
   online: boolean;
 }
 
@@ -31,6 +31,7 @@ type PaymentFields = Pick<Order, "payment" | "paymentStatus" | "esewa" | "khalti
  * account) and legacy Khalti (arranged over WhatsApp) have no esewa/khalti data and no paymentStatus, so they are offline.
  */
 export function isOnlineOrder(o: Pick<Order, "payment" | "paymentStatus" | "esewa" | "khalti">): boolean {
+  // "Khalti" is for legacy orders only: Khalti was removed, but an old order that has gateway data still counts as online.
   return (o.payment === "eSewa" || o.payment === "Khalti") && !!(o.paymentStatus || o.esewa || o.khalti);
 }
 
@@ -38,7 +39,7 @@ export function derivePayment(o: PaymentFields): PaymentState {
   const online = isOnlineOrder(o);
   const base = { method: o.payment, online };
   if (o.paymentStatus === "paid") {
-    const khalti = o.payment === "Khalti";
+    const khalti = o.payment === "Khalti"; // legacy orders only
     return {
       ...base,
       state: "paid",

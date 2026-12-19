@@ -88,13 +88,13 @@ describe("checkout form", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("offers exactly the three areas and the four payment methods (localised labels, enum values)", async () => {
+  it("offers exactly the three areas and the three payment methods (no Khalti) (localised labels, enum values)", async () => {
     seedCart();
     render(<Checkout />);
     const area = await screen.findByLabelText(/area/i);
     expect(within(area).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual(["Pokhara", "Kaski", "Other"]);
     const pay = screen.getByLabelText(/payment method/i);
-    expect(within(pay).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual(["Cash on Delivery", "eSewa", "Khalti", "Bank Transfer"]);
+    expect(within(pay).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual(["Cash on Delivery", "eSewa", "Bank Transfer"]);
   });
 
   it("sets the date minimum to tomorrow in Nepal time", async () => {

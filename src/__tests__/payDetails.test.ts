@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as placeOrder } from "@/app/api/orders/route";
 import { POST as esewaStart } from "@/app/api/payments/esewa/start/route";
-import { POST as khaltiStart } from "@/app/api/payments/khalti/start/route";
 import { manualPaymentsSchema, settingsSchema } from "@/data/schemas";
 import { defaultSettings } from "@/data/helpers";
 import type { ManualPayments } from "@/data/types";
@@ -17,7 +16,6 @@ vi.mock("@/lib/telegram", () => ({ sendTelegram: vi.fn() }));
 const filled = (): ManualPayments => ({
   bank: { show: true, bankName: "Nabil Bank", accountName: "Plant House", accountNumber: "0123456789", branch: "Pokhara", qrUrl: "/uploads/qr-bank-1-960.webp" },
   esewa: { show: true, id: "9800000000", name: "Parash G", qrUrl: "/uploads/qr-esewa-1-960.webp" },
-  khalti: { show: false, id: "9811111111", name: "", qrUrl: "" },
 });
 
 describe("manualPaymentsSchema", () => {
@@ -27,7 +25,7 @@ describe("manualPaymentsSchema", () => {
   });
   it("defaults are hidden and empty", () => {
     const d = defaultManualPayments();
-    expect([d.bank.show, d.esewa.show, d.khalti.show]).toEqual([false, false, false]);
+    expect([d.bank.show, d.esewa.show]).toEqual([false, false]);
   });
   it("accepts a filled block with our own QR upload", () => {
     expect(manualPaymentsSchema.safeParse(filled()).success).toBe(true);
@@ -66,7 +64,7 @@ describe("manualPayFor: which block shows", () => {
   });
   it("hides when the switch is off or the key field is empty", () => {
     const p = filled();
-    expect(manualPayFor("Khalti", p)).toBeNull(); // switch off
+    expect(manualPayFor("Khalti", p)).toBeNull(); // legacy method: no block
     p.bank.accountNumber = "  ";
     expect(manualPayFor("Bank Transfer", p)).toBeNull();
     p.esewa.id = "";
@@ -85,20 +83,19 @@ describe("manualPayFor: which block shows", () => {
     expect(manualPayFor("eSewa", p)).toBeNull();
   });
   it("tolerates an older stored row with missing blocks", () => {
-    expect(withPaymentDefaults({ bank: { show: true, accountNumber: "1" } as never }).khalti.show).toBe(false);
+    expect(withPaymentDefaults({ bank: { show: true, accountNumber: "1" } as never }).esewa.show).toBe(false);
   });
 });
 
 describe("checkoutModes", () => {
   it("online beats manual; manual needs details; else whatsapp", () => {
-    expect(checkoutModes({ esewa: true, khalti: false }, filled())).toEqual({
+    expect(checkoutModes({ esewa: true }, filled())).toEqual({
       "Cash on Delivery": "cod",
       eSewa: "online",
-      Khalti: "whatsapp", // switch off
       "Bank Transfer": "manual",
     });
-    expect(checkoutModes({ esewa: false, khalti: false }, filled()).eSewa).toBe("manual");
-    expect(checkoutModes({ esewa: false, khalti: false }, defaultManualPayments())).toMatchObject({ eSewa: "whatsapp", "Bank Transfer": "whatsapp" });
+    expect(checkoutModes({ esewa: false }, filled()).eSewa).toBe("manual");
+    expect(checkoutModes({ esewa: false }, defaultManualPayments())).toMatchObject({ eSewa: "whatsapp", "Bank Transfer": "whatsapp" });
   });
 });
 
@@ -111,7 +108,7 @@ describe("isOnlineOrder", () => {
   });
 });
 
-describe("orders route: unconfigured eSewa / Khalti are manual orders", () => {
+describe("orders route: unconfigured eSewa is a manual orders", () => {
   let ctx: Awaited<ReturnType<typeof setupStore>>;
   const body = (payment: string) => ({
     lines: [{ productId: "p1", slug: "rose", optionKey: "pot-big", qty: 2, unitPrice: 100 }],
@@ -124,7 +121,6 @@ describe("orders route: unconfigured eSewa / Khalti are manual orders", () => {
     vi.stubEnv("ESEWA_ENV", "live"); // live without keys => getEsewaConfig() null
     vi.stubEnv("ESEWA_PRODUCT_CODE", "");
     vi.stubEnv("ESEWA_SECRET_KEY", "");
-    vi.stubEnv("KHALTI_SECRET_KEY", "");
     ctx = await setupStore();
     vi.mocked(sendTelegram).mockResolvedValue({ ok: true });
   });
@@ -133,12 +129,11 @@ describe("orders route: unconfigured eSewa / Khalti are manual orders", () => {
     await ctx.cleanup();
   });
 
-  it.each(["eSewa", "Khalti", "Bank Transfer"])("%s: saved with no payment state and no unavailable flag", async (method) => {
+  it.each(["eSewa", "Bank Transfer"])("%s: saved with no payment state and no unavailable flag", async (method) => {
     const res = await placeOrder(post("/api/orders", body(method), `1.1.1.${method.length}`));
     expect(res.status).toBe(201);
     const j = await res.json();
     expect(j.esewaUnavailable).toBeUndefined();
-    expect(j.khaltiUnavailable).toBeUndefined();
     expect(j.esewa).toBeUndefined();
     const saved = (await ctx.store.getOrder(j.id))!;
     expect(saved.payment).toBe(method);
@@ -159,9 +154,13 @@ describe("orders route: unconfigured eSewa / Khalti are manual orders", () => {
     vi.stubEnv("ESEWA_ENV", "test"); // sandbox config now exists
     const res = await esewaStart(post("/api/payments/esewa/start", { orderId: j.id }, "3.3.3.4"));
     expect(res.status).toBe(404);
-    const k = await (await placeOrder(post("/api/orders", body("Khalti"), "3.3.3.5"))).json();
-    vi.stubEnv("KHALTI_SECRET_KEY", "x");
-    expect((await khaltiStart(post("/api/payments/khalti/start", { orderId: k.id }, "3.3.3.6"))).status).toBe(404);
+  });
+
+  it("Khalti is no longer accepted for a new order: 422 on payment, nothing saved", async () => {
+    const res = await placeOrder(post("/api/orders", body("Khalti"), "4.4.4.4"));
+    expect(res.status).toBe(422);
+    expect((await res.json()).errors).toHaveProperty("payment");
+    expect(await ctx.store.listOrders()).toHaveLength(0);
   });
 
   it("orderMessage for other methods is unchanged", () => {

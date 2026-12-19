@@ -5,7 +5,7 @@ import { nepalDateTime } from "./format";
 const METHOD: Record<PaymentMethod, string> = {
   "Cash on Delivery": "Cash on delivery",
   eSewa: "eSewa",
-  Khalti: "Khalti",
+  Khalti: "Khalti", // legacy orders only (Khalti was removed; old orders still display)
   "Bank Transfer": "Bank transfer",
 };
 

@@ -14,12 +14,11 @@ const MARK: Record<PaymentKind, string> = { paid: "✓", pending: "●", awaitin
 
 /**
  * The payment status bar of an order, for every payment method. The one place the display is decided:
- * it reads derivePayment() and nothing else. Keeps the per-gateway test ids (esewa-badge, khalti-badge)
- * for online orders and the Khalti refund warning.
+ * it reads derivePayment() and nothing else. Keeps the eSewa test id (esewa-badge) for online orders.
  */
 export function PaymentStatus({ order }: { order: Pick<Order, "payment" | "paymentStatus" | "esewa" | "khalti" | "manualPayment" | "status"> }) {
   const s = derivePayment(order);
-  const gateTest = s.online ? (s.method === "eSewa" ? "esewa-badge" : "khalti-badge") : undefined;
+  const gateTest = s.online && s.method === "eSewa" ? "esewa-badge" : undefined;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <span
@@ -31,11 +30,6 @@ export function PaymentStatus({ order }: { order: Pick<Order, "payment" | "payme
       >
         {paymentLabel(s)}
       </span>
-      {s.refunded ? (
-        <span data-testid="khalti-refunded" className="inline-flex min-h-8 items-center rounded-lg border border-terracotta/60 bg-terracotta/30 px-2.5 py-1 text-sm font-semibold text-base">
-          Refunded on Khalti: check before delivering
-        </span>
-      ) : null}
     </span>
   );
 }

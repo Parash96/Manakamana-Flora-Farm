@@ -137,7 +137,6 @@ describe("Nepali coverage", () => {
   it("every Nepali string exists, and differs from English unless it is a name or a payment brand", () => {
     const same = new Set([
       "pay.esewa",
-      "pay.khalti",
       "common.currency",
     ]);
     const empty: string[] = [];

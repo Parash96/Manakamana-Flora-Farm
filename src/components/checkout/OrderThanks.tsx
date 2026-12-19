@@ -31,7 +31,7 @@ export function OrderThanks({
   /** Payment facts read from the stored order on the server; undefined for non-eSewa orders. */
   pay?: PaymentInfo;
   phone?: string;
-  /** Manual-payment order (bank transfer, or eSewa / Khalti without a gateway): the details to pay to, or "fallback" when the owner has none to show. */
+  /** Manual-payment order (bank transfer, or eSewa without a gateway): the details to pay to, or "fallback" when the owner has none to show. */
   manual?: ManualPay | "fallback";
   subtotal?: number;
 }) {

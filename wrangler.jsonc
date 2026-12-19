@@ -5,7 +5,6 @@
 // ADMIN_USERNAME, ADMIN_PASSWORD_HASH, ADMIN_EMAIL, SESSION_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, RESEND_API_KEY,
 // RESEND_FROM (optional), and for live eSewa ESEWA_PRODUCT_CODE, ESEWA_SECRET_KEY
 // (ESEWA_ENV=live goes in vars below once the keys are set; unset = sandbox test mode). For cf:preview put them in .dev.vars.
-// Khalti: secret KHALTI_SECRET_KEY, and KHALTI_ENV=test|live in vars below (required in production; unset or no key = Khalti stays arranged over WhatsApp).
 // Admin sign-in and reset: see DEPLOY-CLOUDFLARE.md.
 {
   "$schema": "node_modules/wrangler/config-schema.json",

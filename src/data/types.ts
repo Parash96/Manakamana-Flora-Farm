@@ -63,7 +63,12 @@ export const CHECKOUT_AREAS = ["Pokhara", "Kaski", "Other"] as const;
 export const LEGACY_ORDER_AREAS = ["Kathmandu", "Lalitpur", "Bhaktapur"] as const;
 export const ORDER_AREAS = [...CHECKOUT_AREAS, ...LEGACY_ORDER_AREAS] as const;
 export type OrderArea = (typeof ORDER_AREAS)[number];
-export const PAYMENT_METHODS = ["Cash on Delivery", "eSewa", "Khalti", "Bank Transfer"] as const;
+/** What the checkout offers today. */
+export const CHECKOUT_PAYMENT_METHODS = ["Cash on Delivery", "eSewa", "Bank Transfer"] as const;
+/** Legacy orders only: Khalti was removed, but an order saved with it must still load and render. */
+export const LEGACY_PAYMENT_METHODS = ["Khalti"] as const;
+export const PAYMENT_METHODS = [...CHECKOUT_PAYMENT_METHODS, ...LEGACY_PAYMENT_METHODS] as const;
+export type CheckoutPaymentMethod = (typeof CHECKOUT_PAYMENT_METHODS)[number];
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export type OrderStatus = "new" | "confirmed" | "delivered" | "cancelled";
 
@@ -88,7 +93,7 @@ export interface EsewaPayment {
   paidAt?: string;
 }
 
-/** Khalti ePayment (KPG-2) state. `pidxs` are every payment id we issued for the order. */
+/** Legacy orders only (Khalti was removed): read-only, never written. Khalti ePayment (KPG-2) state. `pidxs` are every payment id we issued for the order. */
 export interface KhaltiPayment {
   env: "test" | "live";
   pidxs: string[];
@@ -121,9 +126,10 @@ export interface Order {
   telegramSent: boolean;
   createdAt: string;
   lang: Lang;
-  /** Only set for online-payment methods (eSewa, Khalti). Moves pending -> paid only; "paid" is final. */
+  /** Only set for online-payment methods (eSewa). Moves pending -> paid only; "paid" is final. */
   paymentStatus?: PaymentStatus;
   esewa?: EsewaPayment;
+  /** Legacy orders only: old Khalti gateway data, read-only. */
   khalti?: KhaltiPayment;
   /**
    * The owner marked this order paid in admin (cash at the door, bank transfer checked, ...). Separate from
@@ -182,7 +188,7 @@ export interface Settings {
   faq: FaqEntry[];
   offer: { enabled: boolean; text: Bilingual };
   testimonials: Testimonial[];
-  /** Owner-entered details for paying in by hand (bank / personal eSewa / Khalti). Public: customers see them. */
+  /** Owner-entered details for paying in by hand (bank / mobile banking QR / personal eSewa). Public: customers see them. */
   payments: ManualPayments;
 }
 
@@ -198,7 +204,7 @@ export interface BankDetails {
 }
 export interface WalletDetails {
   show: boolean;
-  /** eSewa / Khalti ID (usually a mobile number). */
+  /** eSewa ID (usually a mobile number). */
   id: string;
   name: string;
   qrUrl: string;
@@ -206,7 +212,6 @@ export interface WalletDetails {
 export interface ManualPayments {
   bank: BankDetails;
   esewa: WalletDetails;
-  khalti: WalletDetails;
 }
 
 export interface ProductFilter {

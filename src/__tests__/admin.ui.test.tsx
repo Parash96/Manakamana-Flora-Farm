@@ -249,7 +249,7 @@ describe("OrdersList", () => {
     const badges = screen.getAllByTestId("esewa-badge").map((b) => b.textContent);
     expect(badges).toEqual(["Paid · eSewa (TEST) · ref 0LD5CEH", "Awaiting payment · eSewa", "Payment failed · eSewa"]);
   });
-  it("shows Khalti payment state, transaction, TEST marker and a refund note; legacy Khalti orders are offline: Pending · Khalti (arranged)", () => {
+  it("still renders legacy Khalti orders (Khalti was removed): paid with txn and TEST marker, awaiting, failed, and arranged ones as pending", () => {
     render(
       <OrdersList
         orders={[
@@ -261,10 +261,9 @@ describe("OrdersList", () => {
         ]}
       />,
     );
-    const badges = screen.getAllByTestId("khalti-badge").map((b) => b.textContent);
-    expect(badges).toEqual(["Paid · Khalti (TEST) · txn TXN1", "Awaiting payment · Khalti", "Payment failed · Khalti", "Paid · Khalti · txn T2"]);
-    expect(screen.getAllByTestId("khalti-refunded")).toHaveLength(1);
-    expect(screen.getByTestId("payment-pill")).toHaveTextContent("Pending · Khalti (arranged)");
+    const badges = screen.getAllByTestId("payment-pill").map((b) => b.textContent);
+    expect(badges).toEqual(["Paid · Khalti (TEST) · txn TXN1", "Awaiting payment · Khalti", "Payment failed · Khalti", "Pending · Khalti (arranged)", "Paid · Khalti · txn T2"]);
+    expect(screen.queryByTestId("khalti-refunded")).toBeNull();
   });
   it("changes status via the select", async () => {
     render(<OrdersList orders={[order()]} />);

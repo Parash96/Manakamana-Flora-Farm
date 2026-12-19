@@ -10,8 +10,8 @@ import { lockScroll, unlockScroll } from "@/motion/scrollLock";
 import { useFocusTrap } from "../useFocusTrap";
 import { CloseIcon } from "../icons";
 
-const rowKey = (method: ManualPay["method"], key: ManualPay["rows"][number]["key"]): DictKey =>
-  key === "id" ? (method === "Khalti" ? "pay.manual.row.idKhalti" : "pay.manual.row.idEsewa") : (`pay.manual.row.${key}` as DictKey);
+const rowKey = (key: ManualPay["rows"][number]["key"]): DictKey =>
+  key === "id" ? "pay.manual.row.idEsewa" : (`pay.manual.row.${key}` as DictKey);
 
 function QrDialog({ src, alt, lang, onClose }: { src: string; alt: string; lang: Lang; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -41,7 +41,7 @@ function QrDialog({ src, alt, lang, onClose }: { src: string; alt: string; lang:
   );
 }
 
-/** Our own bank / eSewa / Khalti details for a customer who pays by hand. The owner confirms receipt and marks the order paid. */
+/** Our own bank (mobile banking QR) / eSewa details for a customer who pays by hand. The owner confirms receipt and marks the order paid. */
 export function ManualPayCard({ lang, id, subtotal, pay }: { lang: Lang; id: string; subtotal: number; pay: ManualPay }) {
   const [copied, setCopied] = useState<"" | "failed" | ManualPay["rows"][number]["key"]>("");
   const [zoom, setZoom] = useState(false);
@@ -74,14 +74,14 @@ export function ManualPayCard({ lang, id, subtotal, pay }: { lang: Lang; id: str
           {pay.rows.map((r) => (
             <div key={r.key} className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <dt className="text-sm text-cream/65">{t(rowKey(pay.method, r.key), lang)}</dt>
+                <dt className="text-sm text-cream/65">{t(rowKey(r.key), lang)}</dt>
                 <dd className="font-medium break-words text-cream tabular-nums select-all">{r.value}</dd>
               </div>
               {r.copy ? (
                 <button
                   type="button"
                   onClick={() => copy(r.key, r.value)}
-                  aria-label={t("pay.manual.copyLabel", lang, { what: t(rowKey(pay.method, r.key), lang) })}
+                  aria-label={t("pay.manual.copyLabel", lang, { what: t(rowKey(r.key), lang) })}
                   className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-cream/30 px-4 text-sm font-medium transition-colors active:scale-[0.98] [@media(hover:hover)]:hover:border-leaf [@media(hover:hover)]:hover:text-leaf"
                 >
                   {copied === r.key ? t("pay.manual.copied", lang) : t("pay.manual.copy", lang)}
@@ -92,6 +92,7 @@ export function ManualPayCard({ lang, id, subtotal, pay }: { lang: Lang; id: str
         </dl>
         {pay.qrUrl ? (
           <div className="shrink-0">
+            {pay.method === "Bank Transfer" ? <p className="mb-1.5 max-w-44 text-sm text-cream/85">{t("pay.manual.bankHint", lang)}</p> : null}
             <button
               ref={qrBtn}
               type="button"

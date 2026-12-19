@@ -12,8 +12,6 @@ import { clientIp } from "@/lib/clientIp";
 import { allow, looksLikeBot } from "@/lib/rateLimit";
 import { getEsewaConfig, type EsewaForm } from "@/lib/esewa";
 import { siteBase, startAttempt } from "@/lib/esewaFlow";
-import { getKhaltiConfig, KHALTI_MIN_PAISA, toPaisa } from "@/lib/khalti";
-import { startKhaltiAttempt } from "@/lib/khaltiFlow";
 
 export const dynamic = "force-dynamic";
 
@@ -63,12 +61,10 @@ export async function POST(req: Request): Promise<Response> {
     };
   });
 
-  // eSewa and Khalti are online only when their gateway is configured. Otherwise the order is saved as a normal
+  // eSewa is online only when its gateway is configured. Otherwise the order is saved as a normal
   // manual-payment order (no gateway data, no payment status): the customer pays to the owner's own ID / QR and
   // the owner marks it paid (see lib/paymentMode.ts).
   const esewaCfg = customer.payment === "eSewa" ? getEsewaConfig() : null;
-  const khaltiCfg = customer.payment === "Khalti" ? getKhaltiConfig() : null;
-  if (khaltiCfg && toPaisa(priced.subtotal) < KHALTI_MIN_PAISA) return json({ errors: { payment: "khalti-min" } }, 422);
 
   const order = await store.createOrder(
     {
@@ -87,7 +83,7 @@ export async function POST(req: Request): Promise<Response> {
       telegramSent: false,
       lang,
       // Online orders start unpaid; manual ones carry no payment state.
-      ...(esewaCfg || khaltiCfg ? { paymentStatus: "pending" as const } : {}),
+      ...(esewaCfg ? { paymentStatus: "pending" as const } : {}),
     },
     now,
   );
@@ -126,15 +122,6 @@ export async function POST(req: Request): Promise<Response> {
       /* order is saved; the order page offers "Pay with eSewa again" */
     }
   }
-  let khaltiUrl: string | undefined;
-  if (khaltiCfg) {
-    try {
-      const r = await startKhaltiAttempt(order, khaltiCfg, siteBase(req));
-      if (r.kind === "ok") khaltiUrl = r.paymentUrl;
-    } catch {
-      /* order is saved; the order page offers "Pay with Khalti again" */
-    }
-  }
   return json(
     {
       id: order.id,
@@ -143,8 +130,6 @@ export async function POST(req: Request): Promise<Response> {
       ...(esewa ? { esewa } : {}),
       // Configured but could not be started (not the same as unconfigured, which is a manual order).
       ...(esewaCfg && !esewa ? { esewaUnavailable: true } : {}),
-      ...(khaltiUrl ? { khalti: { paymentUrl: khaltiUrl } } : {}),
-      ...(khaltiCfg && !khaltiUrl ? { khaltiUnavailable: true } : {}),
     },
     201,
   );

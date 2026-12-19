@@ -84,7 +84,10 @@ export function SettingsForm({ settings, telegramConfigured }: { settings: Setti
         </p>
 
         <fieldset className="space-y-3 rounded-xl border border-base/15 p-3">
-          <legend className="px-1 text-sm font-medium">Bank transfer</legend>
+          <legend className="px-1 text-sm font-medium">Bank / Mobile banking QR</legend>
+          <p className="text-sm text-base/70">
+            Upload your bank's Fonepay / NepalPay merchant QR below and switch this on. Customers who choose bank transfer see these details and the QR on their order page, and can pay from any mobile banking app. The details show only when the switch is on AND the account number is filled in.
+          </p>
           <div className="flex items-center justify-between gap-3">
             <span className="font-medium">Show bank details to customers</span>
             <Switch checked={s.payments.bank.show} onChange={(v) => setPay("bank", { show: v })} label="Show bank details to customers" />
@@ -105,17 +108,6 @@ export function SettingsForm({ settings, telegramConfigured }: { settings: Setti
           <Field label="eSewa ID (mobile number)" value={s.payments.esewa.id} onChange={(v) => setPay("esewa", { id: v })} inputMode="tel" hint="Used while online eSewa checkout is not switched on." />
           <Field label="eSewa account holder name" value={s.payments.esewa.name} onChange={(v) => setPay("esewa", { name: v })} />
           <QrField label="eSewa QR" url={s.payments.esewa.qrUrl} onChange={(v) => setPay("esewa", { qrUrl: v })} slug="qr-esewa" />
-        </fieldset>
-
-        <fieldset className="space-y-3 rounded-xl border border-base/15 p-3">
-          <legend className="px-1 text-sm font-medium">Khalti (pay to our Khalti ID)</legend>
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-medium">Show Khalti details to customers</span>
-            <Switch checked={s.payments.khalti.show} onChange={(v) => setPay("khalti", { show: v })} label="Show Khalti details to customers" />
-          </div>
-          <Field label="Khalti ID (mobile number)" value={s.payments.khalti.id} onChange={(v) => setPay("khalti", { id: v })} inputMode="tel" />
-          <Field label="Khalti account holder name" value={s.payments.khalti.name} onChange={(v) => setPay("khalti", { name: v })} />
-          <QrField label="Khalti QR" url={s.payments.khalti.qrUrl} onChange={(v) => setPay("khalti", { qrUrl: v })} slug="qr-khalti" />
         </fieldset>
       </section>
 

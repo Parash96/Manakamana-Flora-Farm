@@ -1,4 +1,4 @@
-import type { ManualPayments, Order, PaymentMethod } from "@/data/types";
+import type { CheckoutPaymentMethod, ManualPayments, Order, PaymentMethod } from "@/data/types";
 import { isOwnUploadUrl } from "./uploadUrl.ts";
 
 /** All hidden and empty: what a settings row saved before this feature gets. */
@@ -7,18 +7,17 @@ export function defaultManualPayments(): ManualPayments {
   return {
     bank: { show: false, bankName: "", accountName: "", accountNumber: "", branch: "", qrUrl: "" },
     esewa: wallet(),
-    khalti: wallet(),
   };
 }
 
 /** Fills any missing block/field of stored settings, so an older row never crashes a page. */
 export function withPaymentDefaults(p: Partial<ManualPayments> | undefined): ManualPayments {
   const d = defaultManualPayments();
-  return { bank: { ...d.bank, ...p?.bank }, esewa: { ...d.esewa, ...p?.esewa }, khalti: { ...d.khalti, ...p?.khalti } };
+  return { bank: { ...d.bank, ...p?.bank }, esewa: { ...d.esewa, ...p?.esewa } };
 }
 
 export interface ManualPay {
-  method: "Bank Transfer" | "eSewa" | "Khalti";
+  method: "Bank Transfer" | "eSewa";
   /** Label/value rows, in display order. `copy` rows get a copy button. */
   rows: Array<{ key: "bankName" | "accountName" | "accountNumber" | "branch" | "id"; value: string; copy?: boolean }>;
   qrUrl?: string;
@@ -40,8 +39,8 @@ export function manualPayFor(method: PaymentMethod, p: Partial<ManualPayments> |
     const qrUrl = ownQr(b.qrUrl);
     return { method, rows, ...(qrUrl ? { qrUrl } : {}) };
   }
-  if (method === "eSewa" || method === "Khalti") {
-    const w = method === "eSewa" ? p?.esewa : p?.khalti;
+  if (method === "eSewa") {
+    const w = p?.esewa;
     if (!w?.show || !clean(w.id)) return null;
     const rows: ManualPay["rows"] = [{ key: "id", value: clean(w.id), copy: true }];
     if (clean(w.name)) rows.push({ key: "accountName", value: clean(w.name) });
@@ -54,12 +53,11 @@ export function manualPayFor(method: PaymentMethod, p: Partial<ManualPayments> |
 export type PayMode = "cod" | "online" | "manual" | "whatsapp";
 
 /** What the checkout tells the customer about each method. Booleans only: no keys ever reach the browser. */
-export function checkoutModes(online: { esewa: boolean; khalti: boolean }, p: Partial<ManualPayments> | undefined): Record<PaymentMethod, PayMode> {
-  const wallet = (m: "eSewa" | "Khalti", on: boolean): PayMode => (on ? "online" : manualPayFor(m, p) ? "manual" : "whatsapp");
+export function checkoutModes(online: { esewa: boolean }, p: Partial<ManualPayments> | undefined): Record<CheckoutPaymentMethod, PayMode> {
+  const wallet = (m: "eSewa", on: boolean): PayMode => (on ? "online" : manualPayFor(m, p) ? "manual" : "whatsapp");
   return {
     "Cash on Delivery": "cod",
     eSewa: wallet("eSewa", online.esewa),
-    Khalti: wallet("Khalti", online.khalti),
     "Bank Transfer": manualPayFor("Bank Transfer", p) ? "manual" : "whatsapp",
   };
 }

@@ -7,13 +7,12 @@ import { useCart } from "@/cart/useCart";
 import type { CartLine } from "@/cart/cartStore";
 import type { RepriceNotice } from "@/cart/reprice";
 import { customerSchema, nepalTomorrow } from "@/data/schemas";
-import { CHECKOUT_AREAS, ORDER_AREAS, PAYMENT_METHODS, type OrderItem } from "@/data/types";
+import { CHECKOUT_AREAS, CHECKOUT_PAYMENT_METHODS, ORDER_AREAS, type CheckoutPaymentMethod, type OrderItem } from "@/data/types";
 import { t, type DictKey, type Lang } from "@/i18n/t";
 import { localePath } from "@/i18n/paths";
 import { isMobileDevice, reserveWindow, type ReservedWindow } from "@/lib/openUrl";
 import { saveHandoff } from "@/lib/orderSession";
 import { ESEWA_ACTIONS, submitToEsewa } from "@/lib/esewaClient";
-import { goToKhalti, isKhaltiPaymentUrl } from "@/lib/khaltiClient";
 import { orderMessage, tempOrderId, type DraftOrder } from "@/lib/orderMessage";
 import { waUrl } from "@/lib/whatsapp";
 import { waNumber } from "@/lib/waNumber";
@@ -26,22 +25,19 @@ type Field = (typeof FIELDS)[number];
 type Values = Record<Field, string>;
 type Errors = Partial<Record<Field, string>>;
 
-const PAY_KEY: Record<(typeof PAYMENT_METHODS)[number], DictKey> = {
+const PAY_KEY: Record<CheckoutPaymentMethod, DictKey> = {
   "Cash on Delivery": "pay.cod",
   eSewa: "pay.esewa",
-  Khalti: "pay.khalti",
   "Bank Transfer": "pay.bank",
 };
 
 /** Server-derived (booleans only, never keys): how each method works today. Defaults keep eSewa online. */
-export type PayModes = Record<(typeof PAYMENT_METHODS)[number], PayMode>;
-const DEFAULT_MODES: PayModes = { "Cash on Delivery": "cod", eSewa: "online", Khalti: "whatsapp", "Bank Transfer": "whatsapp" };
+export type PayModes = Record<CheckoutPaymentMethod, PayMode>;
+const DEFAULT_MODES: PayModes = { "Cash on Delivery": "cod", eSewa: "online", "Bank Transfer": "whatsapp" };
 
-function optionLabel(m: (typeof PAYMENT_METHODS)[number], mode: PayMode, lang: Lang): string {
+function optionLabel(m: CheckoutPaymentMethod, mode: PayMode, lang: Lang): string {
   if (m === "eSewa" && mode === "online") return t("pay.opt.esewaOnline", lang);
   if (m === "eSewa" && mode === "manual") return t("pay.opt.esewaManual", lang);
-  if (m === "Khalti" && mode === "online") return t("pay.opt.khaltiOnline", lang);
-  if (m === "Khalti" && mode === "manual") return t("pay.opt.khaltiManual", lang);
   if (m === "Bank Transfer" && mode === "manual") return t("pay.opt.bankManual", lang);
   return t(PAY_KEY[m], lang);
 }
@@ -123,7 +119,7 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
     setMinDate(nepalTomorrow(new Date()));
   }, []);
 
-  // Back from eSewa / Khalti restores this page from the bfcache with the button stuck: send them to their order instead.
+  // Back from eSewa restores this page from the bfcache with the button stuck: send them to their order instead.
   useEffect(() => {
     const onShow = (e: PageTransitionEvent) => {
       if (e.persisted && redirecting) router.replace(localePath(lang, `/order/${redirecting.id}?payment=failed`));
@@ -147,7 +143,7 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
   };
 
   /** Message built in the browser for when the server could not be reached. Marked as not recorded. */
-  function offlineLink(data: { name: string; phone: string; email?: string; address: string; area: (typeof ORDER_AREAS)[number]; deliveryDate: string; payment: (typeof PAYMENT_METHODS)[number]; notes?: string }): string | null {
+  function offlineLink(data: { name: string; phone: string; email?: string; address: string; area: (typeof ORDER_AREAS)[number]; deliveryDate: string; payment: CheckoutPaymentMethod; notes?: string }): string | null {
     const number = whatsapp.trim() ? waNumber(whatsapp) : "";
     if (!number) return null;
     const items: OrderItem[] = lines.map((l) => {
@@ -254,31 +250,6 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
         router.push(localePath(lang, `/order/${body.id}?payment=unavailable`));
         return;
       }
-      if (v.data.payment === "Khalti" && typeof (body.khalti as { paymentUrl?: unknown } | undefined)?.paymentUrl === "string") {
-        // Configured Khalti: pay online, so no WhatsApp window. (Not configured: the plain "arranged over WhatsApp" path below.)
-        const url = (body.khalti as { paymentUrl: string }).paymentUrl;
-        win?.close();
-        saveHandoff(body.id, { waUrl: wa, auto: false });
-        if (isKhaltiPaymentUrl(url)) {
-          setRedirecting({ lines: snapshot, subtotal: snapshot.reduce((n, l) => n + l.unitPrice * l.qty, 0), id: body.id });
-          clear();
-          if (goToKhalti(url)) return; // stay "sending" while we leave the page
-          setRedirecting(null);
-        }
-        setPlaced(true);
-        clear();
-        router.push(localePath(lang, `/order/${body.id}?payment=unavailable`));
-        return;
-      }
-      if (v.data.payment === "Khalti" && body.khaltiUnavailable) {
-        // Khalti is set up but could not be started: the order is saved, the order page says so.
-        win?.close();
-        saveHandoff(body.id, { waUrl: wa, auto: false });
-        setPlaced(true);
-        clear();
-        router.push(localePath(lang, `/order/${body.id}?payment=unavailable`));
-        return;
-      }
       saveHandoff(body.id, { waUrl: wa, auto: mobile && !!wa });
       if (win) {
         if (wa) win.go(wa);
@@ -294,7 +265,7 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
       const errs: Errors = {};
       for (const k of Object.keys(body.errors)) {
         if (!isField(k)) continue;
-        errs[k] = k === "payment" && (body.errors as Record<string, unknown>)[k] === "khalti-min" ? t("checkout.err.khaltiMin", lang) : t(`checkout.err.${k}`, lang);
+        errs[k] = t(`checkout.err.${k}`, lang);
       }
       if (Object.keys(errs).length > 0) {
         win?.close();
@@ -396,7 +367,7 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
         </div>
         <FieldBox id="co-payment" label={t("checkout.payment", lang)} error={errors.payment}>
           <select {...bind("payment")}>
-            {PAYMENT_METHODS.map((m) => (
+            {CHECKOUT_PAYMENT_METHODS.map((m) => (
               <option key={m} value={m} className="bg-base text-cream">
                 {optionLabel(m, modes[m], lang)}
               </option>
@@ -439,7 +410,7 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
             disabled={sending || lines.length === 0}
             className="inline-flex min-h-12 min-w-48 items-center justify-center rounded-full bg-terracotta px-8 font-semibold text-base transition-[transform,background-color] duration-200 hover:bg-[#d6825a] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
           >
-            {redirecting ? t(values.payment === "Khalti" ? "checkout.redirectingKhalti" : "checkout.redirectingEsewa", lang) : sending ? t("checkout.placing", lang) : t("checkout.place", lang)}
+            {redirecting ? t("checkout.redirectingEsewa", lang) : sending ? t("checkout.placing", lang) : t("checkout.place", lang)}
           </button>
           <Link href={localePath(lang, "/cart")} className="relative text-sm text-cream/80 after:absolute after:-inset-y-3 after:inset-x-0 after:content-[''] hover:text-leaf">
             {t("checkout.backToCart", lang)}

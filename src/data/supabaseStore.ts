@@ -83,7 +83,6 @@ export class SupabaseStore implements DataStore {
       if (!cur) return;
       let q = this.db.from("orders").update({ data: compute(cur) }).eq("id", id);
       if (cur.esewa) q = q.eq("data->esewa->>attempts", String(cur.esewa.attempts));
-      if (cur.khalti) q = q.eq("data->khalti->>attempts", String(cur.khalti.attempts));
       q = cur.paymentStatus ? q.eq("data->>paymentStatus", cur.paymentStatus) : q.is("data->>paymentStatus", null);
       // The owner's paid mark: a stale write can neither clear nor resurrect it.
       q = cur.manualPayment ? q.eq("data->manualPayment->>paidAt", cur.manualPayment.paidAt) : q.is("data->manualPayment->>paidAt", null);

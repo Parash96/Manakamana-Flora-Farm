@@ -2,7 +2,7 @@ import { z } from "zod";
 import { nepalDateKey } from "@/lib/orderId";
 import { normalizeNepalPhone } from "@/lib/phone";
 import { isOwnUploadUrl } from "@/lib/uploadUrl";
-import { CATEGORIES, CHECKOUT_AREAS, ORDER_AREAS, PAYMENT_METHODS } from "./types";
+import { CATEGORIES, CHECKOUT_AREAS, CHECKOUT_PAYMENT_METHODS, ORDER_AREAS, PAYMENT_METHODS } from "./types";
 
 const bilingual = z.object({ en: z.string(), ne: z.string() });
 
@@ -89,6 +89,7 @@ export const orderInputSchema = z.object({
       paidAt: z.string().optional(),
     })
     .optional(),
+  // Legacy orders only (Khalti was removed): old rows still parse; nothing writes this any more.
   khalti: z
     .object({
       env: z.enum(["test", "live"]),
@@ -132,7 +133,6 @@ export const manualPaymentsSchema = z.object({
     qrUrl,
   }),
   esewa: z.object({ show: z.boolean(), id: plain(40), name: plain(80), qrUrl }),
-  khalti: z.object({ show: z.boolean(), id: plain(40), name: plain(80), qrUrl }),
 });
 
 export const settingsSchema = z.object({
@@ -194,7 +194,7 @@ export function customerSchema(now: Date) {
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a delivery date")
       .refine((d) => !Number.isNaN(Date.parse(d)), "Choose a delivery date")
       .refine((d) => d >= tomorrow, "Delivery date must be tomorrow or later"),
-    payment: z.enum(PAYMENT_METHODS, "Choose a payment method"),
+    payment: z.enum(CHECKOUT_PAYMENT_METHODS, "Choose a payment method"),
     notes: z.string().max(500, "Notes are too long").optional(),
   });
 }

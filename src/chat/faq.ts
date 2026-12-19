@@ -31,8 +31,8 @@ export const DEFAULT_FAQ: FaqEntry[] = [
     id: "payment",
     q: { en: "How can I pay?", ne: "म कसरी भुक्तानी गर्न सक्छु?" },
     a: {
-      en: "You can pay by Cash on Delivery, eSewa, Khalti or Bank Transfer — we'll arrange it with you when we confirm your order.",
-      ne: "तपाईं डेलिभरीमा नगद, eSewa, खल्ती (Khalti) वा बैंक ट्रान्सफरबाट तिर्न सक्नुहुन्छ — अर्डर पुष्टि गर्दा हामी मिलाउँछौं।",
+      en: "You can pay by Cash on Delivery, eSewa or Bank Transfer / Mobile banking — we'll arrange it with you when we confirm your order.",
+      ne: "तपाईं डेलिभरीमा नगद, eSewa वा बैंक ट्रान्सफर / मोबाइल बैंकिङबाट तिर्न सक्नुहुन्छ — अर्डर पुष्टि गर्दा हामी मिलाउँछौं।",
     },
   },
   {
@@ -50,7 +50,7 @@ export const FAQ_KEYWORDS: Record<string, string[]> = {
   delivery: ["deliver", "delivery", "shipping", "ship", "courier", "dispatch", "pathau", "pathaunu", "dhuwani", "shulka", "charge", "डेलिभरी", "पठाउ", "ढुवानी", "शुल्क", "होम डेलिभरी"],
   hours: ["hours", "open", "opening", "timing", "timings", "closed", "close", "kahile", "khulcha", "khulne", "khulchha", "samay", "baje", "खुल्छ", "खुल्ने", "समय", "बन्द", "बजे", "कहिले"],
   location: ["where", "location", "address", "map", "visit", "direction", "directions", "nursery", "chauthe", "pokhara", "kaha", "kahan", "kata", "thegana", "ठेगाना", "कहाँ", "चौथे", "पोखरा", "नर्सरी", "भेट्न"],
-  payment: ["pay", "payment", "esewa", "khalti", "cash", "bank", "cod", "paisa", "tirne", "bhuktani", "भुक्तानी", "पैसा", "तिर्न", "तिर्ने", "खल्ती", "नगद"],
+  payment: ["pay", "payment", "esewa", "cash", "bank", "cod", "paisa", "tirne", "bhuktani", "भुक्तानी", "पैसा", "तिर्न", "तिर्ने", "नगद"],
   care: ["care", "water", "watering", "sunlight", "sun", "fertilizer", "fertiliser", "soil", "repot", "pani", "dhup", "mal", "hercah", "herchah", "हेरचाह", "पानी", "घाम", "मल", "माटो"],
 };
 

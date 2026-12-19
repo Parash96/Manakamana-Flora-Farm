@@ -4,7 +4,6 @@ import type {
   Lead,
   LeadStatus,
   EsewaPayment,
-  KhaltiPayment,
   Order,
   OrderRange,
   OrderStatus,
@@ -28,11 +27,11 @@ export interface DataStore {
   listOrders(range?: OrderRange): Promise<Order[]>;
   getOrder(id: string): Promise<Order | null>;
   /**
-   * Updates payment fields. `esewa` / `khalti` are merged over the stored one. paymentStatus is one-way:
+   * Updates payment fields. `esewa` is merged over the stored one. paymentStatus is one-way:
    * Resolves true only when THIS call moved the order from not-paid to paid (so callers can alert exactly once).
    * once "paid" it is never changed (and a paid order's refId/paidAt are never overwritten).
    */
-  setPayment(id: string, patch: { paymentStatus?: PaymentStatus; esewa?: Partial<EsewaPayment>; khalti?: Partial<KhaltiPayment> }): Promise<boolean>;
+  setPayment(id: string, patch: { paymentStatus?: PaymentStatus; esewa?: Partial<EsewaPayment> }): Promise<boolean>;
   setOrderStatus(id: string, status: OrderStatus): Promise<void>;
   /**
    * The owner's paid mark (`manualPayment`), separate from the gateway's paymentStatus. paid=true records `at` (the first mark

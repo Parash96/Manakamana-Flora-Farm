@@ -4,7 +4,6 @@ import { getStore } from "@/data/store";
 import { isLang } from "@/i18n/paths";
 import { t } from "@/i18n/t";
 import { getEsewaConfig } from "@/lib/esewa";
-import { getKhaltiConfig } from "@/lib/khalti";
 import { checkoutModes } from "@/lib/paymentMode";
 import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 
@@ -21,7 +20,7 @@ export default async function CheckoutPage({ params }: PageProps<"/[lang]/checko
   if (!isLang(lang)) notFound();
   const { whatsapp, phone, payments } = await getStore().getSettings();
   // Booleans only: the keys never leave the server.
-  const modes = checkoutModes({ esewa: !!getEsewaConfig(), khalti: !!getKhaltiConfig() }, payments);
+  const modes = checkoutModes({ esewa: !!getEsewaConfig() }, payments);
   return (
     <div className="mx-auto max-w-[90rem] px-5 pt-10 pb-24 md:px-8 md:pt-16">
       <header className="mb-10 max-w-3xl">

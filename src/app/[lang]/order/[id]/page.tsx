@@ -37,7 +37,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
       const store = getStore();
       const order = await store.getOrder(orderId);
       if (order && order.payment !== "Cash on Delivery" && !isOnlineOrder(order)) {
-        // Bank transfer, or eSewa / Khalti saved without a gateway: pay by hand to the owner's own details.
+        // Bank transfer, or eSewa saved without a gateway (a legacy Khalti order lands here too: generic fallback text): pay by hand to the owner's own details.
         manual = manualPayFor(order.payment, (await store.getSettings()).payments) ?? "fallback";
         subtotal = order.subtotal;
       } else if (order?.payment === "eSewa") {
@@ -45,15 +45,6 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
           ...(order.paymentStatus ? { status: order.paymentStatus } : {}),
           ...(order.paymentStatus === "paid" && order.esewa?.refId ? { refId: order.esewa.refId } : {}),
           ...(order.paymentStatus === "paid" && order.esewa ? { env: order.esewa.env } : {}),
-        };
-        phone = (await store.getSettings()).phone || undefined;
-      } else if (order?.payment === "Khalti" && order.paymentStatus) {
-        // Orders saved while Khalti was not configured (arranged over WhatsApp) have no payment state: no banner.
-        pay = {
-          method: "Khalti",
-          status: order.paymentStatus,
-          ...(order.paymentStatus === "paid" && order.khalti?.transactionId ? { refId: order.khalti.transactionId } : {}),
-          ...(order.paymentStatus === "paid" && order.khalti ? { env: order.khalti.env } : {}),
         };
         phone = (await store.getSettings()).phone || undefined;
       }

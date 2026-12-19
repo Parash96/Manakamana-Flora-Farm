@@ -8,7 +8,7 @@
 // Steps:
 // 1. `next build` with NEXT_PUBLIC_HERO_CAPTURE=1 — the only kind of build in which HeroStage
 //    honours `?still=1` (it draws the scene frozen at STILL_T, full-screen, above everything).
-// 2. `next start`, open `/?${s.query}` in headless Chrome with real-GPU flags, refuse a software
+// 2. `next start`, open `/?still=1` (or `?still=box`) in headless Chrome with real-GPU flags, refuse a software
 //    renderer, capture 1920×1080 (desktop), 960×1200 (legacy portrait crop) and 600×750 (`?still=box`,
 //    the phone box), and write public/hero/hero-still-{1920,960,box}.webp with sharp.
 //    Flags: --webpack (needed inside a worktree), --only 1920|960|box.

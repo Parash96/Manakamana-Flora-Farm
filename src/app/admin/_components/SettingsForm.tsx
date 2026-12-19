@@ -86,7 +86,7 @@ export function SettingsForm({ settings, telegramConfigured }: { settings: Setti
         <fieldset className="space-y-3 rounded-xl border border-base/15 p-3">
           <legend className="px-1 text-sm font-medium">Bank / Mobile banking QR</legend>
           <p className="text-sm text-base/70">
-            Upload your bank's Fonepay / NepalPay merchant QR below and switch this on. Customers who choose bank transfer see these details and the QR on their order page, and can pay from any mobile banking app. The details show only when the switch is on AND the account number is filled in.
+            Upload your bank&apos;s Fonepay / NepalPay merchant QR below and switch this on. Customers who choose bank transfer see these details and the QR on their order page, and can pay from any mobile banking app. The details show only when the switch is on AND the account number is filled in.
           </p>
           <div className="flex items-center justify-between gap-3">
             <span className="font-medium">Show bank details to customers</span>

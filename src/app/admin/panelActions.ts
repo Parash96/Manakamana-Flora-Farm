@@ -50,9 +50,13 @@ export type BulkPreview =
 async function plan(input: unknown) {
   const parsed = bulkPriceRequestSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message } as const;
-  // Prices come from the stored products every time; the client only says WHICH section and HOW.
+  // Prices come from the stored products every time; the client only says WHICH section and the new price per size.
   const products = await getStore().listProducts();
-  return { ok: true, req: parsed.data, plan: planBulkPriceChange(products, parsed.data) } as const;
+  try {
+    return { ok: true, req: parsed.data, plan: planBulkPriceChange(products, parsed.data) } as const;
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Couldn't work out the change" } as const;
+  }
 }
 
 /** Old -> new for every price the change would touch. Writes nothing. */
@@ -78,7 +82,7 @@ export async function applyBulkPrices(
   if (!r.ok) return r;
   if (r.plan.rows.length === 0) return { ok: false, error: "Nothing would change: every price already matches" };
   if (r.plan.fingerprint !== fingerprint) {
-    return { ok: false, error: "Prices changed since the preview. Preview again to see the new numbers." };
+    return { ok: false, error: "Prices changed since you pressed Save. Check the new numbers and save again." };
   }
   // Only the prices are written (re-read per product in the store), never the preview-time product.
   const byProduct = new Map<string, Record<string, number>>();

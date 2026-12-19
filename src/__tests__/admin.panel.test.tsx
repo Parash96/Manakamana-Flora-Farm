@@ -233,79 +233,130 @@ describe("ProductsList stock", () => {
 });
 
 describe("BulkRates", () => {
-  const rose = makeProduct({ id: "rose", slug: "rose", name: "Rose" });
-  const rows = [{ productId: "rose", name: "Rose", optionKey: "pot-small", optionLabel: "Small pot", oldPrice: 100, newPrice: 110 }];
-  const ok = { ok: true as const, rows, products: 1, matched: 1, fingerprint: "1:abc" };
-  const open = async () => {
-    render(<BulkRates products={[rose]} />);
+  const opt = (key: string, en: string, price: number, ne = "") => ({ key, label: { en, ne }, price, inStock: true });
+  const rose = makeProduct({ id: "rose", slug: "rose", name: "Rose", options: [opt("small", "Small", 100, "सानो"), opt("big", "Big", 300)] });
+  const fern = makeProduct({ id: "fern", slug: "fern", name: "Fern", options: [opt("small", "Small", 100), opt("big", "Big", 450), opt("huge", "Huge", 0)] });
+  const rows = [
+    { productId: "rose", name: "Rose", optionKey: "small", optionLabel: "Small", oldPrice: 100, newPrice: 120 },
+    { productId: "rose", name: "Rose", optionKey: "big", optionLabel: "Big", oldPrice: 300, newPrice: 400 },
+    { productId: "fern", name: "Fern", optionKey: "small", optionLabel: "Small", oldPrice: 100, newPrice: 120 },
+  ];
+  const ok = { ok: true as const, rows, products: 2, matched: 2, fingerprint: "3:abc" };
+  const open = async (list = [rose, fern]) => {
+    render(<BulkRates products={list} />);
     await userEvent.click(screen.getByText(/change rates for a whole section/i));
   };
 
-  it("previews old -> new, then applies only after Confirm, passing the preview fingerprint", async () => {
-    vi.mocked(panel.previewBulkPrices).mockResolvedValue(ok);
-    vi.mocked(panel.applyBulkPrices).mockResolvedValue({ ok: true, products: 1, prices: 1 });
+  it("lists every size of the section with a hint, inputs empty", async () => {
     await open();
-    await userEvent.type(screen.getByLabelText("Percentage"), "10");
-    await userEvent.click(screen.getByRole("button", { name: "Preview changes" }));
-    expect(panel.previewBulkPrices).toHaveBeenCalledWith({ category: "perennials", subcategory: null, optionKey: "all", mode: "percent", value: 10 });
+    expect(screen.getByLabelText(/^Small/)).toHaveValue("");
+    expect(screen.getByLabelText(/^Small/)).toHaveAttribute("placeholder", "100"); // all plants share one price
+    expect(screen.getByLabelText(/^Big/)).toHaveAttribute("placeholder", "New price");
+    expect(screen.getByText("2 plants · now Rs. 100")).toBeInTheDocument();
+    expect(screen.getByText("2 plants · now Rs. 300–450")).toBeInTheDocument();
+    expect(screen.getByText("1 plant · not priced yet")).toBeInTheDocument();
+    expect(screen.getByText("सानो")).toBeInTheDocument();
+    expect(screen.getAllByRole("textbox")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+  });
+  it("counts unpriced plants in the hint without letting Rs. 0 into the range", async () => {
+    const zero = makeProduct({ id: "z", slug: "z", name: "Z", options: [opt("small", "Small", 0)] });
+    await open([rose, zero]);
+    expect(screen.getByText("2 plants · now Rs. 100 · 1 unpriced")).toBeInTheDocument();
+  });
+  it("Save previews all filled rows at once (empty rows left out), Confirm applies the same request with the fingerprint", async () => {
+    vi.mocked(panel.previewBulkPrices).mockResolvedValue(ok);
+    vi.mocked(panel.applyBulkPrices).mockResolvedValue({ ok: true, products: 2, prices: 3 });
+    await open();
+    await userEvent.type(screen.getByLabelText(/^Small/), "120");
+    await userEvent.type(screen.getByLabelText(/^Big/), "400");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(panel.previewBulkPrices).toHaveBeenCalledWith({ category: "perennials", subcategory: null, prices: { small: 120, big: 400 } });
     expect(panel.applyBulkPrices).not.toHaveBeenCalled();
-    const table = await screen.findByRole("region", { name: "Old and new prices" });
-    expect(within(table).getByText("Rose")).toBeInTheDocument();
-    expect(table).toHaveTextContent("Rs. 100 → Rs. 110");
-    await userEvent.click(screen.getByRole("button", { name: /^Confirm/ }));
-    expect(panel.applyBulkPrices).toHaveBeenCalledWith(expect.objectContaining({ mode: "percent", value: 10 }), "1:abc");
-    expect(await screen.findByText("Updated 1 price on 1 plant.")).toBeInTheDocument();
+    expect(await screen.findByText(/Change 2 sizes on 2 plants\?/)).toBeInTheDocument();
+    const table = screen.getByRole("region", { name: "Old and new prices" });
+    expect(table).toHaveTextContent("Rs. 300 → Rs. 400");
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(panel.applyBulkPrices).toHaveBeenCalledWith({ category: "perennials", subcategory: null, prices: { small: 120, big: 400 } }, "3:abc");
+    expect(await screen.findByText("Saved: 3 prices changed on 2 plants.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Small/)).toHaveValue("");
     expect(refresh).toHaveBeenCalled();
   });
-  it("decrease sends a negative value; set sends the exact price", async () => {
-    vi.mocked(panel.previewBulkPrices).mockResolvedValue(ok);
+  it("non-digits are stripped as you type", async () => {
     await open();
-    await userEvent.selectOptions(screen.getByLabelText("Direction"), "down");
-    await userEvent.type(screen.getByLabelText("Percentage"), "5");
-    await userEvent.click(screen.getByRole("button", { name: "Preview changes" }));
-    expect(panel.previewBulkPrices).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "percent", value: -5 }));
-    await userEvent.selectOptions(screen.getByLabelText("Change by"), "set");
-    await userEvent.selectOptions(screen.getByLabelText("Size"), "pot-big");
-    await userEvent.clear(screen.getByLabelText("Rupees"));
-    await userEvent.type(screen.getByLabelText("Rupees"), "80");
-    await userEvent.click(screen.getByRole("button", { name: "Preview changes" }));
-    expect(panel.previewBulkPrices).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "set", value: 80, optionKey: "pot-big" }));
+    await userEvent.type(screen.getByLabelText(/^Small/), "1a2.5");
+    expect(screen.getByLabelText(/^Small/)).toHaveValue("125");
   });
-  it("editing any field drops the preview; Cancel too", async () => {
-    vi.mocked(panel.previewBulkPrices).mockResolvedValue(ok);
+  it("typing nothing makes no server call", async () => {
     await open();
-    await userEvent.type(screen.getByLabelText("Percentage"), "10");
-    await userEvent.click(screen.getByRole("button", { name: "Preview changes" }));
-    await screen.findByRole("region", { name: "Preview" });
-    await userEvent.selectOptions(screen.getByLabelText("Section"), "indoor");
-    expect(screen.queryByRole("region", { name: "Preview" })).not.toBeInTheDocument();
-  });
-  it("the Size list holds the distinct sizes of the chosen section, by key, named in English", async () => {
-    const pot = makeProduct({ id: "pot", slug: "pot", name: "Pot", category: "supplies", options: [{ key: "standard", label: { en: "Standard", ne: "" }, price: 100, inStock: true }] });
-    const a = makeProduct({ id: "a", slug: "a", name: "A", options: [{ key: "small", label: { en: "Small", ne: "" }, price: 1, inStock: true }, { key: "jumbo", label: { en: "Jumbo", ne: "" }, price: 2, inStock: true }] });
-    const b = makeProduct({ id: "b", slug: "b", name: "B", options: [{ key: "small", label: { en: "Small!", ne: "" }, price: 1, inStock: true }] });
-    render(<BulkRates products={[pot, a, b]} />);
-    await userEvent.click(screen.getByText(/change rates for a whole section/i));
-    const sizes = () => within(screen.getByLabelText("Size")).getAllByRole("option").map((o) => [o.getAttribute("value"), o.textContent]);
-    expect(sizes()).toEqual([["all", "All sizes"], ["small", "Small"], ["jumbo", "Jumbo"]]);
-    await userEvent.selectOptions(screen.getByLabelText("Section"), "supplies");
-    expect(sizes()).toEqual([["all", "All sizes"], ["standard", "Standard"]]);
-  });
-  it("shows a server refusal and a stale-preview error without changing anything", async () => {
-    vi.mocked(panel.previewBulkPrices).mockResolvedValue(ok);
-    vi.mocked(panel.applyBulkPrices).mockResolvedValue({ ok: false, error: "Prices changed since the preview. Preview again to see the new numbers." });
-    await open();
-    await userEvent.type(screen.getByLabelText("Percentage"), "10");
-    await userEvent.click(screen.getByRole("button", { name: "Preview changes" }));
-    await userEvent.click(await screen.findByRole("button", { name: /^Confirm/ }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Prices changed since the preview/);
-    expect(screen.queryByRole("region", { name: "Preview" })).not.toBeInTheDocument();
-  });
-  it("asks for a number before previewing", async () => {
-    await open();
-    await userEvent.click(screen.getByRole("button", { name: "Preview changes" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a number above 0");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Type at least one new price");
     expect(panel.previewBulkPrices).not.toHaveBeenCalled();
+  });
+  it("0 or too high shows an error on that row and makes no server call", async () => {
+    await open();
+    await userEvent.type(screen.getByLabelText(/^Small/), "0");
+    await userEvent.type(screen.getByLabelText(/^Big/), "100001");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getAllByRole("alert")).toHaveLength(2);
+    expect(screen.getByLabelText(/^Small/)).toHaveAttribute("aria-invalid", "true");
+    expect(panel.previewBulkPrices).not.toHaveBeenCalled();
+    await userEvent.clear(screen.getByLabelText(/^Small/));
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+  it("typing again, changing the section or Cancel drops the preview; a section change clears the inputs", async () => {
+    vi.mocked(panel.previewBulkPrices).mockResolvedValue(ok);
+    await open();
+    await userEvent.type(screen.getByLabelText(/^Small/), "120");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("region", { name: "Preview" });
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("region", { name: "Preview" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("region", { name: "Preview" });
+    await userEvent.type(screen.getByLabelText(/^Big/), "5");
+    expect(screen.queryByRole("region", { name: "Preview" })).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Section"), "indoor");
+    expect(screen.getByText("There are no plants in this section yet.")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Section"), "perennials");
+    expect(screen.getByLabelText(/^Small/)).toHaveValue("");
+  });
+  it("seasonal lists the union of both seasons; a season sends subcategory", async () => {
+    vi.mocked(panel.previewBulkPrices).mockResolvedValue(ok);
+    const w = makeProduct({ id: "w", slug: "w", name: "W", category: "seasonal", subcategory: "winter", options: [opt("a", "Alpha", 10)] });
+    const s = makeProduct({ id: "s", slug: "s", name: "S", category: "seasonal", subcategory: "summer", options: [opt("b", "Beta", 20)] });
+    await open([w, s]);
+    await userEvent.selectOptions(screen.getByLabelText("Section"), "seasonal");
+    expect(screen.getAllByRole("textbox")).toHaveLength(2);
+    await userEvent.selectOptions(screen.getByLabelText("Season"), "winter");
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+    await userEvent.type(screen.getByLabelText(/^Alpha/), "15");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(panel.previewBulkPrices).toHaveBeenCalledWith({ category: "seasonal", subcategory: "winter", prices: { a: 15 } });
+  });
+  it("shows the key when two sizes share an English name; names by the first plant", async () => {
+    const a = makeProduct({ id: "a", slug: "a", name: "A", options: [opt("pot-6", "Pot", 1), opt("pot-8", "Pot", 2)] });
+    await open([a]);
+    expect(screen.getByText("(pot-6)")).toBeInTheDocument();
+    expect(screen.getByText("(pot-8)")).toBeInTheDocument();
+  });
+  it("shows a server refusal and a stale error without changing anything", async () => {
+    vi.mocked(panel.previewBulkPrices).mockResolvedValue(ok);
+    vi.mocked(panel.applyBulkPrices).mockResolvedValue({ ok: false, error: "Prices changed since you pressed Save. Check the new numbers and save again." });
+    await open();
+    await userEvent.type(screen.getByLabelText(/^Small/), "120");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Confirm" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Prices changed since you pressed Save/);
+    expect(screen.queryByRole("region", { name: "Preview" })).not.toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+  it("shows a preview error such as 'Nothing would change'", async () => {
+    vi.mocked(panel.previewBulkPrices).mockResolvedValue({ ok: false, error: "Nothing would change: every price already matches" });
+    await open();
+    await userEvent.type(screen.getByLabelText(/^Small/), "100");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nothing would change");
   });
 });
 

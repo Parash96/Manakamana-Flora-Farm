@@ -5,38 +5,25 @@ import { OPTION_KEY_RE, productSchema } from "./schemas";
 /**
  * Bulk rate change for one section of the catalogue. Pure: the server action computes the preview
  * and the final write from the CURRENT stored products with this one function, so client-sent
- * prices are never trusted (only the section, size, method and amount are).
+ * prices are never trusted (only the section and the exact new price per size are).
  */
-export const BULK_MAX_PERCENT = 500;
-export const BULK_MIN_PERCENT = -90;
 export const BULK_MAX_AMOUNT = 100_000;
+const BULK_MAX_SIZES = 50;
 
 export const bulkPriceRequestSchema = z
   .object({
     category: z.enum(CATEGORIES),
     /** Only meaningful for seasonal: null/undefined = both winter and summer. */
     subcategory: z.enum(["winter", "summer"]).nullish(),
-    /** "all" = every size, or one size key (any key a plant has; plants without it are skipped). */
-    optionKey: z.union([z.literal("all"), z.string().regex(OPTION_KEY_RE)]),
-    mode: z.enum(["percent", "amount", "set"]),
-    /** percent: -90..500 (signed); amount: signed NPR; set: exact NPR >= 1. */
-    value: z.number().finite(),
+    /** Exact new price (whole rupees) per size key. Plants without a listed size are not touched for it. */
+    prices: z
+      .record(z.string().regex(OPTION_KEY_RE), z.number().int().min(1).max(BULK_MAX_AMOUNT))
+      .refine((p) => Object.keys(p).length >= 1, "Type at least one new price")
+      .refine((p) => Object.keys(p).length <= BULK_MAX_SIZES, `At most ${BULK_MAX_SIZES} sizes at once`),
   })
   .superRefine((r, ctx) => {
-    const bad = (message: string) => ctx.addIssue({ code: "custom", path: ["value"], message });
     if (r.category !== "seasonal" && r.subcategory) {
       ctx.addIssue({ code: "custom", path: ["subcategory"], message: "Only seasonal plants have a season" });
-    }
-    if (r.mode === "percent") {
-      if (r.value === 0) bad("Enter a percentage other than 0");
-      else if (r.value < BULK_MIN_PERCENT || r.value > BULK_MAX_PERCENT) {
-        bad(`Percentage must be between ${BULK_MIN_PERCENT}% and +${BULK_MAX_PERCENT}%`);
-      }
-    } else if (r.mode === "amount") {
-      if (r.value === 0) bad("Enter an amount other than 0");
-      else if (Math.abs(r.value) > BULK_MAX_AMOUNT) bad(`Amount must be within Rs. ${BULK_MAX_AMOUNT}`);
-    } else if (!Number.isInteger(r.value) || r.value < 1 || r.value > BULK_MAX_AMOUNT) {
-      bad(`Enter a whole price from Rs. 1 to Rs. ${BULK_MAX_AMOUNT}`);
     }
   });
 
@@ -61,11 +48,6 @@ export interface BulkPlan {
   fingerprint: string;
 }
 
-export function newPrice(old: number, req: Pick<BulkPriceRequest, "mode" | "value">): number {
-  const raw = req.mode === "percent" ? old * (1 + req.value / 100) : req.mode === "amount" ? old + req.value : req.value;
-  return Math.max(1, Math.round(raw));
-}
-
 function fingerprintOf(rows: BulkPriceRow[]): string {
   let h = 5381;
   for (const r of rows) {
@@ -79,22 +61,24 @@ export function inSection(p: Product, category: Category, subcategory?: Subcateg
 }
 
 /**
- * Plans the change. Rules: whole rupees (rounded), never below Rs. 1; options a plant does not have
- * are skipped; an unpriced option (Rs. 0) is skipped by percent/amount changes (there is nothing to
- * scale) but "set" prices it; the reference-price flag is left as it is; unchanged prices make no row.
+ * Plans the change. Rules: every option whose key is in `prices` is set to that exact price (an
+ * unpriced Rs. 0 option gets priced); plants without a size are skipped for it; a price equal to
+ * the current one makes no row; the reference-price flag is left as it is. A requested size that no
+ * plant in the section has throws (the form was stale).
  */
 export function planBulkPriceChange(products: Product[], req: BulkPriceRequest, now: Date = new Date()): BulkPlan {
   const rows: BulkPriceRow[] = [];
   const changed: Product[] = [];
+  const seen = new Set<string>();
   let matched = 0;
   for (const p of products) {
     if (!inSection(p, req.category, req.subcategory)) continue;
     matched++;
     let touched = false;
     const options = p.options.map((o) => {
-      if (req.optionKey !== "all" && o.key !== req.optionKey) return o;
-      if (req.mode !== "set" && !(o.price > 0)) return o;
-      const next = newPrice(o.price, req);
+      if (!Object.hasOwn(req.prices, o.key)) return o;
+      seen.add(o.key);
+      const next = req.prices[o.key];
       if (next === o.price) return o;
       rows.push({ productId: p.id, name: p.name, optionKey: o.key, optionLabel: o.label.en, oldPrice: o.price, newPrice: next });
       touched = true;
@@ -105,6 +89,11 @@ export function planBulkPriceChange(products: Product[], req: BulkPriceRequest, 
     const ok = productSchema.safeParse(candidate);
     if (!ok.success) throw new Error(`Bulk price change would make "${p.name}" invalid: ${ok.error.issues[0].message}`);
     changed.push(ok.data);
+  }
+  if (matched > 0) {
+    for (const key of Object.keys(req.prices)) {
+      if (!seen.has(key)) throw new Error(`No plant in this section has size ${key}`);
+    }
   }
   return { rows, products: changed, matched, fingerprint: fingerprintOf(rows) };
 }

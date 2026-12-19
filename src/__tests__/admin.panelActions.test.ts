@@ -58,25 +58,32 @@ describe("openOrder", () => {
 });
 
 describe("bulk prices", () => {
-  const req = { category: "perennials", subcategory: null, optionKey: "all", mode: "percent", value: 10 };
+  const req = { category: "perennials", subcategory: null, prices: { "pot-small": 150, "bag-small": 350 } };
+  const price = async (id: string, key: string) => (await ctx.store.getProductById(id))?.options.find((o) => o.key === key)?.price;
 
   it("preview reads the stored prices, writes nothing", async () => {
     const r = await panel.previewBulkPrices(req);
     expect(r).toMatchObject({ ok: true, products: 2, matched: 2 });
-    if (r.ok) expect(r.rows[0]).toMatchObject({ productId: "p1", oldPrice: 100, newPrice: 110 });
-    expect((await ctx.store.getProductById("p1"))?.options[0].price).toBe(100);
+    if (r.ok) {
+      expect(r.rows).toHaveLength(4);
+      expect(r.rows[0]).toMatchObject({ productId: "p1", optionKey: "pot-small", oldPrice: 100, newPrice: 150 });
+    }
+    expect(await price("p1", "pot-small")).toBe(100);
   });
-  it("apply writes the new prices, keeps the reference flag, refreshes the shop", async () => {
+  it("apply sets several sizes at once, leaves other sizes, keeps the reference flag, refreshes the shop", async () => {
     await ctx.store.upsertProduct(makeProduct({ id: "p3", slug: "monstera", category: "indoor" }));
     const r = await panel.previewBulkPrices(req);
     if (!r.ok) throw new Error("preview failed");
     const done = await panel.applyBulkPrices(req, r.fingerprint);
-    expect(done).toEqual({ ok: true, products: 2, prices: 8 });
-    const p = (await ctx.store.getProductById("p1"))!;
-    expect(p.options.map((o) => o.price)).toEqual([110, 110, 110, 110]);
-    expect(p.priceIsReference).toBe(true);
-    expect((await ctx.store.getProductById("p2"))?.options[0].price).toBe(220);
-    expect((await ctx.store.getProductById("p3"))?.options[0].price).toBe(100); // other section untouched
+    expect(done).toEqual({ ok: true, products: 2, prices: 4 });
+    expect(await price("p1", "pot-small")).toBe(150);
+    expect(await price("p1", "bag-small")).toBe(350);
+    expect(await price("p2", "pot-small")).toBe(150);
+    expect(await price("p2", "bag-small")).toBe(350);
+    expect(await price("p1", "pot-big")).toBe(100); // empty row = unchanged
+    expect(await price("p2", "pot-big")).toBe(200);
+    expect((await ctx.store.getProductById("p1"))?.priceIsReference).toBe(true);
+    expect(await price("p3", "pot-small")).toBe(100); // other section untouched
     expect(vi.mocked(revalidatePath)).toHaveBeenCalled();
   });
   it("apply writes only prices: a stock change after the preview survives", async () => {
@@ -89,35 +96,43 @@ describe("bulk prices", () => {
     const p = (await ctx.store.getProductById("p1"))!;
     expect(p.stockQty).toBe(5);
     expect(p.description).toBe("edited meanwhile");
-    expect(p.options[0].price).toBe(110);
+    expect(p.options[0].price).toBe(150);
   });
   it("refuses to apply when the data moved since the preview", async () => {
     const r = await panel.previewBulkPrices(req);
     if (!r.ok) throw new Error("preview failed");
     await ctx.store.upsertProduct(makeProduct({ options: makeProduct().options.map((o) => ({ ...o, price: 120 })) }));
     const done = await panel.applyBulkPrices(req, r.fingerprint);
-    expect(done).toMatchObject({ ok: false, error: expect.stringMatching(/Prices changed since the preview/) });
-    expect((await ctx.store.getProductById("p1"))?.options[0].price).toBe(120);
+    expect(done).toEqual({ ok: false, error: "Prices changed since you pressed Save. Check the new numbers and save again." });
+    expect(await price("p1", "pot-small")).toBe(120);
   });
   it("never trusts client prices: extra fields are ignored and bad input is rejected", async () => {
-    const ev = { ...req, newPrice: 1, products: [{ id: "p1", price: 1 }] };
-    const r = await panel.previewBulkPrices(ev);
-    if (r.ok) expect(r.rows[0].newPrice).toBe(110);
-    expect(await panel.previewBulkPrices({ ...req, value: 9999 })).toMatchObject({ ok: false });
+    const r = await panel.previewBulkPrices({ ...req, newPrice: 1, products: [{ id: "p1", price: 1 }] });
+    if (r.ok) expect(r.rows.every((x) => x.newPrice === 150 || x.newPrice === 350)).toBe(true);
+    expect(await panel.previewBulkPrices({ ...req, prices: { "pot-small": 100_001 } })).toMatchObject({ ok: false });
+    expect(await panel.previewBulkPrices({ ...req, prices: { "pot-small": 0 } })).toMatchObject({ ok: false });
+    expect(await panel.previewBulkPrices({ ...req, prices: { "pot-small": Number.NaN } })).toMatchObject({ ok: false });
+    expect(await panel.previewBulkPrices({ ...req, prices: { "Bad Key": 5 } })).toMatchObject({ ok: false });
+    expect(await panel.previewBulkPrices({ ...req, prices: {} })).toMatchObject({ ok: false });
     expect(await panel.previewBulkPrices({ ...req, category: "x" })).toMatchObject({ ok: false });
-    expect(await panel.previewBulkPrices({ ...req, value: Number.NaN })).toMatchObject({ ok: false });
-    expect(await panel.applyBulkPrices({ ...req, mode: "set", value: 0 }, "x")).toMatchObject({ ok: false });
+    expect(await panel.applyBulkPrices({ ...req, prices: { "pot-small": 0 } }, "x")).toMatchObject({ ok: false });
+    expect(await price("p1", "pot-small")).toBe(100);
+  });
+  it("an unknown size is an error, not a silent skip", async () => {
+    expect(await panel.previewBulkPrices({ ...req, prices: { "pot-small": 150, ghost: 5 } })).toEqual({ ok: false, error: "No plant in this section has size ghost" });
+    expect(await panel.applyBulkPrices({ ...req, prices: { ghost: 5 } }, "x")).toEqual({ ok: false, error: "No plant in this section has size ghost" });
   });
   it("reports an empty section and a no-op", async () => {
     expect(await panel.previewBulkPrices({ ...req, category: "fruit" })).toEqual({ ok: false, error: "No products in that section" });
+    expect(await panel.previewBulkPrices({ ...req, prices: { "pot-small": 100 }, subcategory: null, category: "perennials" })).toMatchObject({ ok: true }); // p2 is 200
     await ctx.store.upsertProduct(makeProduct({ id: "p3", slug: "monstera", category: "indoor" }));
-    expect(await panel.previewBulkPrices({ ...req, category: "indoor", mode: "set", value: 100 })).toMatchObject({ ok: false, error: expect.stringMatching(/Nothing would change/) });
+    expect(await panel.previewBulkPrices({ category: "indoor", prices: { "pot-small": 100, "pot-big": 100 } })).toMatchObject({ ok: false, error: expect.stringMatching(/Nothing would change/) });
   });
   it("needs an admin", async () => {
     auth.ok = false;
     await expect(panel.previewBulkPrices(req)).rejects.toThrow("Unauthorized");
     await expect(panel.applyBulkPrices(req, "x")).rejects.toThrow("Unauthorized");
-    expect((await ctx.store.getProductById("p1"))?.options[0].price).toBe(100);
+    expect(await price("p1", "pot-small")).toBe(100);
   });
 });
 

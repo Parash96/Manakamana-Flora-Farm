@@ -84,10 +84,17 @@ function dotTexture(): THREE.Texture {
 /** Normalised pointer (-1..1), shared by the camera rig and the pollen. Centred in still mode. */
 type PointerRef = { current: { x: number; y: number } };
 
+export type Framing = "default" | "box";
+const BOX_LAYOUT = { x: 0, y: -1.45, scale: 0.98 };
+/** Floating leaves are scaled down in box framing so none is cut off at the frame edge. */
+const BOX_LEAF_SCALE = 0.5;
+
 /** Composition: the plant sits right of the headline on wide frames, centred and high on tall ones. */
-function useLayout() {
+function useLayout(framing: Framing) {
   const { width, height } = useThree((s) => s.size);
   const aspect = width / Math.max(height, 1);
+  // Capture-only framing for the phone still: pot and plant centred, filling the 4:5 box.
+  if (framing === "box") return BOX_LAYOUT;
   return aspect >= 1.1
     ? { x: Math.min(2.3, 0.9 + (aspect - 1.1) * 2), y: -1.45, scale: 0.92 }
     : { x: 0, y: 0.5, scale: 0.6 };
@@ -356,7 +363,7 @@ function Rig({ pointer }: { pointer: PointerRef }) {
  * Demand-mode driver: one invalidate per animation frame while the canvas is on screen and the
  * tab visible; nothing at all otherwise (the GPU idles). Reports readiness after a few frames.
  */
-function Driver({ still, onReady }: { still: boolean; onReady?: () => void }) {
+function Driver({ still, onReady, minFrameMs = 0 }: { still: boolean; onReady?: () => void; minFrameMs?: number }) {
   const { gl, invalidate } = useThree();
   const frames = useRef(0);
   useFrame(() => {
@@ -366,11 +373,17 @@ function Driver({ still, onReady }: { still: boolean; onReady?: () => void }) {
   useEffect(() => {
     let inView = true;
     let raf = 0;
+    let last = 0;
     const visible = () => document.visibilityState === "visible";
     const loop = () => {
       raf = 0;
       if (!inView || !visible()) return;
-      invalidate();
+      // Box mode caps the redraw at ~30 fps (the turn is slow, so it looks identical and costs half the battery).
+      const now = performance.now();
+      if (still || minFrameMs === 0 || now - last >= minFrameMs) {
+        last = now;
+        invalidate();
+      }
       if (!still || frames.current < 4) raf = requestAnimationFrame(loop);
     };
     const kick = () => {
@@ -388,12 +401,12 @@ function Driver({ still, onReady }: { still: boolean; onReady?: () => void }) {
       io.disconnect();
       document.removeEventListener("visibilitychange", kick);
     };
-  }, [gl, invalidate, still]);
+  }, [gl, invalidate, still, minFrameMs]);
   return null;
 }
 
-function Composition({ clock, pointer }: { clock: () => (d: number) => number; pointer: PointerRef }) {
-  const layout = useLayout();
+function Composition({ clock, pointer, framing }: { clock: () => (d: number) => number; pointer: PointerRef; framing: Framing }) {
+  const layout = useLayout(framing);
   // One clock per animated part, all starting at STILL_T and advancing with the same deltas.
   const [plantClock, leafClock, pollenClock, bokehClock] = useMemo(() => [clock(), clock(), clock(), clock()], [clock]);
   return (
@@ -403,38 +416,48 @@ function Composition({ clock, pointer }: { clock: () => (d: number) => number; p
         <Pot />
         <Plant clock={plantClock} />
       </group>
-      <group position={[layout.x * 0.7, layout.y, 0]} scale={layout.scale}>
+      <group position={[layout.x * 0.7, layout.y, 0]} scale={framing === "box" ? layout.scale * BOX_LEAF_SCALE : layout.scale}>
         <FloatingLeaves clock={leafClock} />
       </group>
       {/* ~400 motes in two layers: fine pollen, and a few larger soft ones that read as bokeh. */}
-      <Pollen clock={pollenClock} pointer={pointer} count={320} size={0.085} opacity={0.9} seed={1234} />
-      <Pollen clock={bokehClock} pointer={pointer} count={80} size={0.2} opacity={0.32} seed={99} follow={1.6} />
+      <Pollen clock={pollenClock} pointer={pointer} count={framing === "box" ? Math.round(320 / 4) : 320} size={0.085} opacity={0.9} seed={1234} />
+      <Pollen clock={bokehClock} pointer={pointer} count={framing === "box" ? Math.round(80 / 4) : 80} size={0.2} opacity={0.32} seed={99} follow={1.6} />
     </>
   );
 }
 
 export default function Scene({
   still = false,
+  framing = "default",
   onReady,
   onContextLost,
+  parallax = true,
+  onFallback,
 }: {
   still?: boolean;
+  framing?: Framing;
   onReady?: () => void;
   /** The GPU dropped the context (driver reset, memory pressure): the stage falls back to the still. */
   onContextLost?: () => void;
+  /** Follow the pointer (camera tilt + pollen). Off in the phone box: no jumping on tap or scroll. */
+  parallax?: boolean;
+  /** Box mode only: the frame rate kept declining even at dpr 1, so the stage returns to the still. */
+  onFallback?: () => void;
 }) {
   const pointer = useRef({ x: 0, y: 0 });
-  const [dpr, setDpr] = useState(1.5);
+  const box = framing === "box";
+  const [dpr, setDpr] = useState(box ? 2 : 1.5);
+  const declines = useRef(0);
 
   useEffect(() => {
-    if (still) return;
+    if (still || !parallax) return;
     const move = (e: PointerEvent) => {
       pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
     };
     window.addEventListener("pointermove", move, { passive: true });
     return () => window.removeEventListener("pointermove", move);
-  }, [still]);
+  }, [still, parallax]);
 
   // Clocks are created per part; in still mode they never advance.
   const makeClock = useMemo(() => {
@@ -452,7 +475,7 @@ export default function Scene({
       frameloop="demand"
       dpr={still ? 1 : [1, dpr]}
       shadows={false}
-      gl={{ antialias: true, alpha: false, powerPreference: "high-performance", preserveDrawingBuffer: still }}
+      gl={{ antialias: true, alpha: false, powerPreference: box ? "default" : "high-performance", preserveDrawingBuffer: still }}
       camera={{ fov: 32, near: 0.1, far: 40, position: [0, 1, 9.4] }}
       aria-hidden="true"
       style={{ position: "absolute", inset: 0 }}
@@ -467,9 +490,21 @@ export default function Scene({
       <directionalLight position={[4, 6, 5]} intensity={2.1} color="#ffe9cf" />
       <directionalLight position={[-5, 3, -4]} intensity={1.4} color="#7bc67b" />
       <Rig pointer={pointer} />
-      <Composition clock={makeClock} pointer={pointer} />
-      <Driver still={still} onReady={onReady} />
-      {still ? null : <PerformanceMonitor onDecline={() => setDpr(1)} />}
+      <Composition clock={makeClock} pointer={pointer} framing={framing} />
+      <Driver still={still} onReady={onReady} minFrameMs={box && !still ? 30 : 0} />
+      {still ? null : box ? (
+        // Bounds below 30 fps so the 30 fps cap (and iOS Low Power Mode) never counts as a decline.
+        <PerformanceMonitor
+          bounds={() => [20, 29]}
+          onDecline={() => {
+            declines.current++;
+            if (declines.current === 1) setDpr(1);
+            else onFallback?.();
+          }}
+        />
+      ) : (
+        <PerformanceMonitor onDecline={() => setDpr(1)} />
+      )}
     </Canvas>
   );
 }

@@ -8,7 +8,12 @@ const good: HeroCapabilities = {
   coarse: false,
   narrow: false,
   lowCores: false,
+  appleTouch: false,
+  webgl2: true,
+  saveData: false,
 };
+
+const phone: HeroCapabilities = { ...good, narrow: true, coarse: true, lowCores: true, deviceMemory: 4 };
 
 describe("heroMode", () => {
   it("is 3d only when every condition is favourable", () => {
@@ -19,7 +24,6 @@ describe("heroMode", () => {
     ["reduced motion", { reducedMotion: true }],
     ["no WebGL", { webgl: false }],
     ["software WebGL (SwiftShader)", { softwareGL: true }],
-    ["width < 768", { narrow: true }],
     ["coarse pointer + ≤ 4 cores", { coarse: true, lowCores: true }],
   ])("is static under %s", (_, over) => {
     expect(heroMode({ ...good, ...over })).toBe("static");
@@ -28,6 +32,29 @@ describe("heroMode", () => {
   it("keeps 3d for a coarse pointer with enough cores, or few cores with a mouse", () => {
     expect(heroMode({ ...good, coarse: true })).toBe("3d");
     expect(heroMode({ ...good, lowCores: true })).toBe("3d");
+  });
+});
+
+describe("heroMode on phones (narrow)", () => {
+  it.each<[string, Partial<HeroCapabilities>, string]>([
+    ["Android deviceMemory 4 (S9+)", { deviceMemory: 4 }, "3d-box"],
+    ["Android deviceMemory 8 (Pixel 7)", { deviceMemory: 8 }, "3d-box"],
+    ["Android deviceMemory 2 with 8 cores", { deviceMemory: 2, lowCores: false }, "static"],
+    ["iPhone: 2 cores, no deviceMemory, WebGL2", { deviceMemory: undefined, appleTouch: true }, "3d-box"],
+    ["Apple without WebGL2", { deviceMemory: undefined, appleTouch: true, webgl2: false }, "static"],
+    ["non-Apple, no deviceMemory (Firefox Android)", { deviceMemory: undefined, appleTouch: false }, "static"],
+    ["Save-Data", { saveData: true }, "static"],
+    ["Save-Data on iPhone", { deviceMemory: undefined, appleTouch: true, saveData: true }, "static"],
+    ["reduced motion", { reducedMotion: true }, "static"],
+    ["no WebGL", { webgl: false }, "static"],
+    ["software WebGL", { softwareGL: true }, "static"],
+  ])("%s -> %s", (_, over, want) => {
+    expect(heroMode({ ...phone, ...over })).toBe(want);
+  });
+
+  it("never returns the full-bleed mode on a phone, and ignores Save-Data on wide screens", () => {
+    expect(heroMode({ ...phone, deviceMemory: 16 })).not.toBe("3d");
+    expect(heroMode({ ...good, saveData: true })).toBe("3d");
   });
 });
 

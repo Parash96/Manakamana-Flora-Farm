@@ -132,7 +132,7 @@ function buildOptions(
 
 export async function saveProduct(
   input: ProductInput,
-): Promise<{ ok: true; id: string; slug: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; id: string; slug: string; keys: string[] } | { ok: false; error: string }> {
   await requireAdmin();
   const store = getStore();
   const existing = input.id ? await store.getProductById(input.id) : null;
@@ -186,7 +186,7 @@ export async function saveProduct(
   const saved = await store.upsertProduct(parsed.data);
   revalidateProduct([existing?.slug ?? saved.slug, saved.slug], saved.category);
   if (existing && existing.category !== saved.category) revalidateProduct([saved.slug], existing.category);
-  return { ok: true, id: saved.id, slug: saved.slug };
+  return { ok: true, id: saved.id, slug: saved.slug, keys: saved.options.map((o) => o.key) };
 }
 
 export async function deleteProduct(id: string): Promise<void> {

@@ -35,7 +35,9 @@ export function BulkRates({ products }: { products: Product[] }) {
   const inSection = products.filter((p) => p.category === category && (category !== "seasonal" || !season || p.subcategory === season));
   const plants = inSection.length;
   // Distinct sizes in this section, by key (first plant's English name wins), in first-seen order.
-  const sizes = [...new Map(inSection.flatMap((p) => p.options).map((o) => [o.key, o.label.en] as const).reverse()).entries()].reverse();
+  const sizeNames = new Map<string, string>();
+  for (const o of inSection.flatMap((p) => p.options)) if (!sizeNames.has(o.key)) sizeNames.set(o.key, o.label.en);
+  const sizes = [...sizeNames.entries()];
   const sizeKey = sizes.some(([k]) => k === optionKey) ? optionKey : "all";
   const value = Number(amount);
   const request = {

@@ -69,7 +69,7 @@ async function uniqueSlug(base: string, selfId?: string): Promise<string> {
   return slug;
 }
 
-/** Inline price edit from the products list: one size, whole rupees (same rule as bulk "set"). */
+/** Inline price edit from the products list: one size, whole rupees (same rule as the section rates). */
 export async function setOptionPrice(
   productId: string,
   optionKey: string,

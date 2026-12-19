@@ -19,4 +19,12 @@ describe("HeroStage", () => {
     await waitFor(() => expect(container.querySelector("[data-hero-mode]")).toHaveAttribute("data-hero-mode", "static"));
     expect(document.querySelector('[data-hero-mode="still"]')).toBeNull();
   });
+
+  it("ignores ?still=box without the capture build flag", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HERO_CAPTURE", "");
+    window.history.replaceState(null, "", "/?still=box");
+    const { container } = render(<HeroStage className="stage" />);
+    await waitFor(() => expect(container.querySelector("[data-hero-mode]")).toHaveAttribute("data-hero-mode", "static"));
+    expect(document.querySelector('[data-hero-mode="still"]')).toBeNull();
+  });
 });

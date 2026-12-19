@@ -84,10 +84,17 @@ function dotTexture(): THREE.Texture {
 /** Normalised pointer (-1..1), shared by the camera rig and the pollen. Centred in still mode. */
 type PointerRef = { current: { x: number; y: number } };
 
+export type Framing = "default" | "box";
+const BOX_LAYOUT = { x: 0, y: -1.6, scale: 0.62 };
+/** Floating leaves are scaled down in box framing so none is cut off at the frame edge. */
+const BOX_LEAF_SCALE = 0.6;
+
 /** Composition: the plant sits right of the headline on wide frames, centred and high on tall ones. */
-function useLayout() {
+function useLayout(framing: Framing) {
   const { width, height } = useThree((s) => s.size);
   const aspect = width / Math.max(height, 1);
+  // Capture-only framing for the phone still: pot and plant centred, filling the 4:5 box.
+  if (framing === "box") return BOX_LAYOUT;
   return aspect >= 1.1
     ? { x: Math.min(2.3, 0.9 + (aspect - 1.1) * 2), y: -1.45, scale: 0.92 }
     : { x: 0, y: 0.5, scale: 0.6 };
@@ -392,8 +399,8 @@ function Driver({ still, onReady }: { still: boolean; onReady?: () => void }) {
   return null;
 }
 
-function Composition({ clock, pointer }: { clock: () => (d: number) => number; pointer: PointerRef }) {
-  const layout = useLayout();
+function Composition({ clock, pointer, framing }: { clock: () => (d: number) => number; pointer: PointerRef; framing: Framing }) {
+  const layout = useLayout(framing);
   // One clock per animated part, all starting at STILL_T and advancing with the same deltas.
   const [plantClock, leafClock, pollenClock, bokehClock] = useMemo(() => [clock(), clock(), clock(), clock()], [clock]);
   return (
@@ -403,7 +410,7 @@ function Composition({ clock, pointer }: { clock: () => (d: number) => number; p
         <Pot />
         <Plant clock={plantClock} />
       </group>
-      <group position={[layout.x * 0.7, layout.y, 0]} scale={layout.scale}>
+      <group position={[layout.x * 0.7, layout.y, 0]} scale={framing === "box" ? layout.scale * BOX_LEAF_SCALE : layout.scale}>
         <FloatingLeaves clock={leafClock} />
       </group>
       {/* ~400 motes in two layers: fine pollen, and a few larger soft ones that read as bokeh. */}
@@ -415,10 +422,12 @@ function Composition({ clock, pointer }: { clock: () => (d: number) => number; p
 
 export default function Scene({
   still = false,
+  framing = "default",
   onReady,
   onContextLost,
 }: {
   still?: boolean;
+  framing?: Framing;
   onReady?: () => void;
   /** The GPU dropped the context (driver reset, memory pressure): the stage falls back to the still. */
   onContextLost?: () => void;
@@ -467,7 +476,7 @@ export default function Scene({
       <directionalLight position={[4, 6, 5]} intensity={2.1} color="#ffe9cf" />
       <directionalLight position={[-5, 3, -4]} intensity={1.4} color="#7bc67b" />
       <Rig pointer={pointer} />
-      <Composition clock={makeClock} pointer={pointer} />
+      <Composition clock={makeClock} pointer={pointer} framing={framing} />
       <Driver still={still} onReady={onReady} />
       {still ? null : <PerformanceMonitor onDecline={() => setDpr(1)} />}
     </Canvas>

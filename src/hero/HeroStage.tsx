@@ -54,9 +54,12 @@ function afterLoadIdle(fn: () => void): () => void {
 export function HeroStage({ className = "" }: { className?: string }) {
   const [mode, setMode] = useState<"pending" | "static" | "3d" | "still">("pending");
   const [ready, setReady] = useState(false);
+  const [framing, setFraming] = useState<"default" | "box">("default");
 
   useEffect(() => {
     if (captureRequested(window.location.search, process.env.NEXT_PUBLIC_HERO_CAPTURE)) {
+      // `?still=box` frames the plant for the phone box (4:5); plain `?still=1` is the full-bleed scene.
+      setFraming(new URLSearchParams(window.location.search).get("still") === "box" ? "box" : "default");
       setMode("still");
       return;
     }
@@ -74,7 +77,7 @@ export function HeroStage({ className = "" }: { className?: string }) {
     >
       {mode === "3d" || still ? (
         <SceneBoundary onError={() => setMode("static")}>
-          <Scene still={still} onReady={() => setReady(true)} onContextLost={() => setMode("static")} />
+          <Scene still={still} framing={framing} onReady={() => setReady(true)} onContextLost={() => setMode("static")} />
         </SceneBoundary>
       ) : null}
     </div>

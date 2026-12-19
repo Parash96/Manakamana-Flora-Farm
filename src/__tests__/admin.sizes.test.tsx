@@ -115,4 +115,17 @@ describe("sizes editor in the product form", () => {
     await save();
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/products?saved=p1#p-p1"));
   });
+
+  it("after adding a new product, offers Back to products and Add another product instead of the form", async () => {
+    push.mockClear();
+    vi.mocked(actions.saveProduct).mockResolvedValue({ ok: true, id: "n1", slug: "lily", keys: ["pot-small", "pot-big", "bag-small", "bag-big-7in"] });
+    render(<ProductForm product={makeProduct({ id: "", name: "" })} isNew />);
+    await userEvent.type(screen.getByLabelText("Name"), "Lily");
+    await save();
+    expect(await screen.findByText("Lily added.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Save product/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Back to products/ })).toHaveAttribute("href", "/admin/products?saved=n1#p-n1");
+    await userEvent.click(screen.getByRole("button", { name: /Add another product/ }));
+    expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/admin\/products\/new\?again=\d+$/));
+  });
 });

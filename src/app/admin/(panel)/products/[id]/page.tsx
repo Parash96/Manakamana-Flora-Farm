@@ -15,8 +15,16 @@ function blankProduct(): Product {
   };
 }
 
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ProductPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ again?: string }>;
+}) {
   const { id } = await params;
+  // "Add another product" comes back here with a fresh ?again=: the key gives it a blank form.
+  const { again } = await searchParams;
   const product = id === "new" ? blankProduct() : await getStore().getProductById(id);
   if (!product) notFound();
   return (
@@ -28,7 +36,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         <span aria-hidden="true">←</span> Back to products
       </Link>
       <h1 className="text-3xl font-semibold">{id === "new" ? "Add product" : product.name}</h1>
-      <ProductForm product={product} isNew={id === "new"} />
+      <ProductForm key={again ?? "first"} product={product} isNew={id === "new"} />
     </div>
   );
 }

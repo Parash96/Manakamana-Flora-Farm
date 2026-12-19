@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { CATEGORIES, type Category, type Product } from "@/data/types";
@@ -10,7 +11,7 @@ import { Field } from "./Field";
 import { ImageManager } from "./ImageManager";
 import { rowsFromOptions, SizesEditor, type SizeRow } from "./SizesEditor";
 import { Switch } from "./Switch";
-import { btnDanger, btnPrimary, card, errorText, input, label, okText } from "./ui";
+import { btnDanger, btnGhost, btnPrimary, card, errorText, input, label, okText } from "./ui";
 
 const CATEGORY_LABEL: Record<Category, string> = {
   perennials: "Perennials", seasonal: "Seasonal", indoor: "Indoor", fruit: "Fruit", supplies: "Supplies",
@@ -30,6 +31,8 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
   const [stockText, setStockText] = useState(product.stockQty == null ? "" : String(product.stockQty));
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: ReactNode } | null>(null);
+  /** A new product that was just saved: the form gives way to "Back to products" / "Add another product". */
+  const [added, setAdded] = useState<{ id: string; name: string } | null>(null);
   const set = <K extends keyof Product>(k: K, v: Product[K]) => setP((x) => ({ ...x, [k]: v }));
   const wasSupplies = product.category === "supplies";
   const categories = isNew ? CATEGORIES : CATEGORIES.filter((c) => (c === "supplies") === wasSupplies);
@@ -70,9 +73,14 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
       if (r.ok) {
         // Rows now have stored keys: a second save must keep them, not make new ones.
         setSizes((rows) => rows.map((row, i) => ({ ...row, key: r.keys[i] ?? row.key })));
-        setMsg({ ok: true, text: "Saved. Going back to products…" });
-        // Back to the list, scrolled to this plant, with a "Saved" note there.
-        router.push(`/admin/products?saved=${encodeURIComponent(r.id)}#p-${r.id}`);
+        if (isNew) {
+          setAdded({ id: r.id, name: input.name.trim() });
+          window.scrollTo?.({ top: 0 });
+        } else {
+          setMsg({ ok: true, text: "Saved. Going back to products…" });
+          // Back to the list, scrolled to this plant, with a "Saved" note there.
+          router.push(`/admin/products?saved=${encodeURIComponent(r.id)}#p-${r.id}`);
+        }
       } else setMsg({ ok: false, text: r.error });
     } catch (e) {
       setMsg({ ok: false, text: await explainFailure(e, "Couldn't save. Check your connection and try again.") });
@@ -89,6 +97,22 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
     } catch (e) {
       setMsg({ ok: false, text: await explainFailure(e, "Couldn't delete. Try again.") });
     }
+  }
+
+  if (added) {
+    return (
+      <section className={`${card} space-y-4`} aria-live="polite">
+        <p role="status" className={okText}>{added.name} added.</p>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Link href={`/admin/products?saved=${encodeURIComponent(added.id)}#p-${added.id}`} className={btnGhost}>
+            <span aria-hidden="true">←</span> Back to products
+          </Link>
+          <button type="button" onClick={() => router.push(`/admin/products/new?again=${Date.now()}`)} className={btnPrimary}>
+            + Add another product
+          </button>
+        </div>
+      </section>
+    );
   }
 
   return (

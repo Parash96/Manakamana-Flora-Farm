@@ -25,7 +25,7 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
   // A refreshed product (after a save) brings the stored sizes, with their keys, back into the editor.
   if (product.updatedAt !== seenUpdated) {
     setSeenUpdated(product.updatedAt);
-    setSizes(rowsFromOptions(product.options, !isNew));
+    setSizes(rowsFromOptions(product.options, !isNew, product.updatedAt));
   }
   const [stockText, setStockText] = useState(product.stockQty == null ? "" : String(product.stockQty));
   const [saving, setSaving] = useState(false);

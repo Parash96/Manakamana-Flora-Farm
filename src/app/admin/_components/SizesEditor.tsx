@@ -15,12 +15,13 @@ export interface SizeRow {
   inStock: boolean;
 }
 
+// Row ids end up in DOM ids, so the first render (server and browser) must agree: loaded rows get an id
+// from their position, and only rows the owner adds in the browser use the counter.
 let counter = 0;
-export const newRowId = () => `row-${++counter}`;
 
-export function rowsFromOptions(options: ProductOption[], existing: boolean): SizeRow[] {
-  return options.map((o) => ({
-    rowId: newRowId(),
+export function rowsFromOptions(options: ProductOption[], existing: boolean, generation = ""): SizeRow[] {
+  return options.map((o, i) => ({
+    rowId: `size-${generation.replace(/[^a-z0-9]/gi, "")}-${i}`,
     ...(existing ? { key: o.key } : {}),
     en: o.label.en,
     ne: o.label.ne,
@@ -30,7 +31,7 @@ export function rowsFromOptions(options: ProductOption[], existing: boolean): Si
 }
 
 export function blankRow(): SizeRow {
-  return { rowId: newRowId(), en: "", ne: "", price: "", inStock: true };
+  return { rowId: `size-new-${++counter}`, en: "", ne: "", price: "", inStock: true };
 }
 
 /** Editor for a plant's size options: names (EN and NE), price, in-stock, add / remove / reorder. */

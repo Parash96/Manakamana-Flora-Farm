@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/app/admin/_components/ImageManager", () => ({ ImageManager: () => null }));
 
+import { rowsFromOptions } from "@/app/admin/_components/SizesEditor";
 import * as actions from "@/app/admin/actions";
 import { ProductForm } from "@/app/admin/_components/ProductForm";
 
@@ -27,6 +28,11 @@ const sent = () => vi.mocked(actions.saveProduct).mock.calls[0][0];
 const save = () => userEvent.click(screen.getByRole("button", { name: "Save product" }));
 
 describe("sizes editor in the product form", () => {
+  it("loaded rows get the same ids every time (server and browser must agree on DOM ids)", () => {
+    const o = makeProduct().options;
+    expect(rowsFromOptions(o, true).map((r) => r.rowId)).toEqual(rowsFromOptions(o, true).map((r) => r.rowId));
+  });
+
   it("shows every size with names, price and stock, in order", () => {
     render(<ProductForm product={makeProduct()} isNew={false} />);
     expect(screen.getByLabelText("Size 1 name (English)")).toHaveValue("Small pot");

@@ -52,7 +52,7 @@ function afterLoadIdle(fn: () => void): () => void {
  * NEXT_PUBLIC_HERO_CAPTURE=1 (inlined at build time); production ignores it.
  */
 export function HeroStage({ className = "" }: { className?: string }) {
-  const [mode, setMode] = useState<"pending" | "static" | "3d" | "still">("pending");
+  const [mode, setMode] = useState<"pending" | "static" | "3d" | "3d-box" | "still">("pending");
   const [ready, setReady] = useState(false);
   const [framing, setFraming] = useState<"default" | "box">("default");
 
@@ -66,22 +66,44 @@ export function HeroStage({ className = "" }: { className?: string }) {
     return afterLoadIdle(() => setMode(heroMode(detectHeroCapabilities())));
   }, []);
 
+  const [box, setBox] = useState<Element | null>(null);
+
+  // "3d-box": the stage lives inside the phone row box, found once when the mode is decided.
+  // No box in the page: stay on the still. The mode is never re-decided on resize or rotation;
+  // the box is md:hidden, so a rotated phone hides it and the Driver stops drawing offscreen.
+  useEffect(() => {
+    if (mode !== "3d-box") return;
+    const el = document.querySelector("[data-hero-box]");
+    if (el) setBox(el);
+    else setMode("static");
+  }, [mode]);
+
   const still = mode === "still";
+  const live = mode === "3d" || mode === "3d-box";
   const stage = (
     <div
-      className={still ? "fixed inset-0 z-[300]" : className}
+      className={still ? "fixed inset-0 z-[300]" : mode === "3d-box" ? "absolute inset-0" : className}
       data-hero-mode={mode}
       data-hero-ready={ready ? "1" : undefined}
       aria-hidden="true"
       style={still ? undefined : { opacity: ready ? 1 : 0, transition: "opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1)" }}
     >
-      {mode === "3d" || still ? (
+      {(live && (mode === "3d" || box)) || still ? (
         <SceneBoundary onError={() => setMode("static")}>
-          <Scene still={still} framing={framing} onReady={() => setReady(true)} onContextLost={() => setMode("static")} />
+          <Scene
+            still={still}
+            framing={mode === "3d-box" ? "box" : framing}
+            parallax={mode !== "3d-box"}
+            onReady={() => setReady(true)}
+            onContextLost={() => setMode("static")}
+            onFallback={() => setMode("static")}
+          />
         </SceneBoundary>
       ) : null}
     </div>
   );
   // The capture frame escapes the hero's stacking context so nothing (header, preloader) covers it.
-  return still ? createPortal(stage, document.body) : stage;
+  if (still) return createPortal(stage, document.body);
+  if (mode === "3d-box") return box ? createPortal(stage, box) : null;
+  return stage;
 }

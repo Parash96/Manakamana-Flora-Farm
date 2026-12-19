@@ -10,7 +10,7 @@ const PIXEL = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
 /**
  * Home hero. Everything a visitor needs paints from the server HTML: the headline, subtext, CTAs
  * and a still of the 3D scene (a 4:5 box beside the headline on phones, full-bleed on wide screens), which is also the LCP-safe fallback for
- * every device the scene is not allowed on. The live canvas (HeroStage) is wide screens only: it mounts after load + idle
+ * every device the scene is not allowed on. The live canvas (HeroStage) is wide screens, or the phone box on capable phones: it mounts after load + idle
  * and fades in over the still.
  */
 export function Hero({ lang }: { lang: Lang }) {
@@ -49,7 +49,7 @@ export function Hero({ lang }: { lang: Lang }) {
             >
               {t("common.heroTitle", lang)}
             </h1>
-            {/* Phones: the plant sits beside the headline (the server-rendered still; phones never run the live canvas). */}
+            {/* Phones: the plant sits beside the headline (the server-rendered still; capable phones swap in the live scene via data-hero-box). */}
             <div className="relative aspect-[4/5] shrink-0 basis-[42%] md:hidden">
               <div
                 aria-hidden="true"
@@ -59,6 +59,8 @@ export function Hero({ lang }: { lang: Lang }) {
                 <source media="(min-width: 768px)" srcSet={PIXEL} />
                 <img src="/hero/hero-still-box.webp" alt="" width={600} height={750} fetchPriority="high" className="h-full w-full object-cover [mask-image:radial-gradient(closest-side,#000_70%,transparent)]" />
               </picture>
+              {/* Capable phones: HeroStage portals the live scene in here, over the still, with the same soft edge. */}
+              <div data-hero-box className="absolute inset-0 overflow-hidden [mask-image:radial-gradient(closest-side,#000_70%,transparent)]" />
             </div>
           </div>
           <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-cream/85 md:text-xl">{t("common.heroSub", lang)}</p>

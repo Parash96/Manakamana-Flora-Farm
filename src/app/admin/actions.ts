@@ -69,11 +69,6 @@ async function uniqueSlug(base: string, selfId?: string): Promise<string> {
   return slug;
 }
 
-/**
- * Turns the submitted size rows into stored options. A key is trusted only when the product already has it
- * (so a renamed size keeps its key and old carts/orders stay valid); every other row gets a fresh key made
- * from its English name, never one that is taken or that a size removed in this same save used to have.
- */
 /** Inline price edit from the products list: one size, whole rupees (same rule as bulk "set"). */
 export async function setOptionPrice(
   productId: string,
@@ -94,6 +89,11 @@ export async function setOptionPrice(
   return { ok: true, price };
 }
 
+/**
+ * Turns the submitted size rows into stored options. A key is trusted only when the product already has it
+ * (so a renamed size keeps its key and old carts/orders stay valid); every other row gets a fresh key made
+ * from its English name, never one that is taken or that a size removed in this same save used to have.
+ */
 function buildOptions(
   rows: ProductInput["options"] | undefined,
   existing: ProductOption[],

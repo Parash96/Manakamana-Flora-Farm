@@ -8,7 +8,7 @@ import { BulkRates } from "./BulkRates";
 import { OptionPriceInput } from "./OptionPriceInput";
 import { ProductRowActions } from "./ProductRowActions";
 import { StockSwitch } from "./StockSwitch";
-import { card, errorText, input } from "./ui";
+import { card, errorText, input, okText } from "./ui";
 
 const CATEGORY_LABEL: Record<string, string> = {
   perennials: "Perennials",
@@ -39,7 +39,17 @@ function StockNote({ p }: { p: Product }) {
   );
 }
 
-export function ProductsList({ products: all, initialRefOnly = false }: { products: Product[]; initialRefOnly?: boolean }) {
+export function ProductsList({
+  products: all,
+  initialRefOnly = false,
+  savedId,
+}: {
+  products: Product[];
+  initialRefOnly?: boolean;
+  /** The plant just saved on its edit page (from ?saved=): shows a "Saved" note and marks its row. */
+  savedId?: string;
+}) {
+  const savedName = savedId ? all.find((p) => p.id === savedId)?.name : undefined;
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const products = useMemo(() => all.filter((p) => !gone.has(p.id)), [all, gone]);
   const [q, setQ] = useState("");
@@ -110,10 +120,11 @@ export function ProductsList({ products: all, initialRefOnly = false }: { produc
         </div>
         <p className="text-sm text-base/70" aria-live="polite">{shown.length} of {products.length} shown</p>
       </div>
+      {savedName && <p role="status" data-testid="saved-note" className={okText}>Saved {savedName}.</p>}
       {error && <p role="alert" className={errorText}>{error}</p>}
       <ul className="space-y-3">
         {shown.map((p) => (
-          <li key={p.id} className={card}>
+          <li key={p.id} id={`p-${p.id}`} className={`${card} scroll-mt-20 ${p.id === savedId ? "ring-2 ring-leaf" : ""}`}>
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

@@ -70,9 +70,9 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
       if (r.ok) {
         // Rows now have stored keys: a second save must keep them, not make new ones.
         setSizes((rows) => rows.map((row, i) => ({ ...row, key: r.keys[i] ?? row.key })));
-        setMsg({ ok: true, text: "Saved." });
-        if (isNew) router.replace(`/admin/products/${r.id}`);
-        else router.refresh();
+        setMsg({ ok: true, text: "Saved. Going back to products…" });
+        // Back to the list, scrolled to this plant, with a "Saved" note there.
+        router.push(`/admin/products?saved=${encodeURIComponent(r.id)}#p-${r.id}`);
       } else setMsg({ ok: false, text: r.error });
     } catch (e) {
       setMsg({ ok: false, text: await explainFailure(e, "Couldn't save. Check your connection and try again.") });

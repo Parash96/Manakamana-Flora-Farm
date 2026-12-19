@@ -75,7 +75,7 @@ describe("chat machine", () => {
     expect(lastBot(run([...open, { type: "text", text: "how can I pay?" }])).text).toContain("eSewa");
     expect(lastBot(run([...open, { type: "text", text: "delivery kati lagcha" }])).text).toContain("according to distance");
     expect(lastBot(run([...open, { type: "text", text: "kahile khulcha?" }])).text).toMatch(/hours|confirm/i);
-    expect(lastBot(run([...open, { type: "text", text: "payment kasari garne, esewa?" }])).text).toContain("Khalti");
+    expect(lastBot(run([...open, { type: "text", text: "payment kasari garne, esewa?" }])).text).not.toMatch(/khalti/i);
   });
 
   it("says hours are confirmed on WhatsApp/phone when blank, and shows them when set", () => {

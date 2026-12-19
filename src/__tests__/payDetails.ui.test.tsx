@@ -24,7 +24,6 @@ const ID = "MFF-20261219-0007";
 const payments: ManualPayments = {
   bank: { show: true, bankName: "Nabil Bank", accountName: "Plant House", accountNumber: "0123456789", branch: "Pokhara", qrUrl: "/uploads/qr-bank-1-960.webp" },
   esewa: { show: true, id: "9800000000", name: "Parash G", qrUrl: "/uploads/qr-esewa-1-960.webp" },
-  khalti: { show: false, id: "", name: "", qrUrl: "" },
 };
 const catalog = toCatalog([makeProduct()]);
 
@@ -98,7 +97,7 @@ describe("order page manual payment block", () => {
 });
 
 describe("checkout payment option copy", () => {
-  const modes = (over: Partial<PayModes>): PayModes => ({ "Cash on Delivery": "cod", eSewa: "online", Khalti: "whatsapp", "Bank Transfer": "whatsapp", ...over });
+  const modes = (over: Partial<PayModes>): PayModes => ({ "Cash on Delivery": "cod", eSewa: "online", "Bank Transfer": "whatsapp", ...over });
   const optionTexts = () => screen.getAllByRole("option").map((o) => o.textContent);
 
   it("labels online vs manual from the server-derived modes", async () => {
@@ -110,8 +109,8 @@ describe("checkout payment option copy", () => {
     );
     await screen.findByLabelText(/full name/i);
     expect(optionTexts()).toContain("eSewa (pay to our eSewa ID)");
-    expect(optionTexts()).toContain("Bank transfer / QR");
-    expect(optionTexts()).toContain("Khalti");
+    expect(optionTexts()).toContain("Bank transfer / Mobile banking (scan QR)");
+    expect(optionTexts().join()).not.toMatch(/khalti/i);
   });
 
   it("online eSewa says so", async () => {

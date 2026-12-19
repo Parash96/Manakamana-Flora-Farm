@@ -167,6 +167,7 @@ const en = {
 
   "home.featured": "Featured plants",
   "home.featuredAll": "Shop all plants",
+  "home.featuredMore": "See more plants",
   "home.metaTitle": "Plant Nursery in Pokhara — Buy Plants Online",
   "home.heroEyebrow": "Plant nursery · Chauthe, Pokhara",
   "home.categories": "Shop by category",
@@ -574,6 +575,7 @@ const ne: Record<DictKey, string> = {
 
   "home.featured": "छानिएका बिरुवा",
   "home.featuredAll": "सबै बिरुवा हेर्नुहोस्",
+  "home.featuredMore": "थप बिरुवा हेर्नुहोस्",
   "home.metaTitle": "पोखराको बिरुवा नर्सरी — अनलाइन बिरुवा किन्नुहोस्",
   "home.heroEyebrow": "बिरुवा नर्सरी · चौथे, पोखरा",
   "home.categories": "प्रकारअनुसार किन्नुहोस्",

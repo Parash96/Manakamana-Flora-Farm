@@ -194,10 +194,9 @@ if (ONLY.has("keyboard")) {
 if (ONLY.has("reduced")) {
   const page = await newPage({ width: 1440, reduced: true });
   await go(page, "/");
-  await sleep(3500); // beyond the idle gate that would mount the scene
-  const mode = await page.$eval("[data-hero-mode]", (e) => e.getAttribute("data-hero-mode"));
-  check("reduced motion: hero stays static (no WebGL scene)", mode === "static", `mode=${mode}`);
-  check("reduced motion: no canvas in the hero", !(await page.$("[data-hero-mode] canvas")));
+  await sleep(3500); // beyond the idle gate that would add the video
+  check("reduced motion: hero stays on the poster (no video)", !(await page.$("section video")));
+  check("reduced motion: the orchid poster is shown", !!(await page.$('section img[src$="orchid-poster-1200.webp"]')));
   check("reduced motion: no custom cursor", !(await page.$(".mff-cursor")) && !(await page.$("html.mff-has-cursor")));
   check("reduced motion: no preloader", !(await page.$("html[data-preload]")));
   await page.screenshot({ path: path.join(OUT, "reduced-1440-home.png") });

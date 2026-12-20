@@ -14,6 +14,6 @@ describe("image loader", () => {
   });
 
   it("passes other images through", () => {
-    expect(imageLoader({ src: "/hero/hero-still-1920.webp", width: 640 })).toBe("/hero/hero-still-1920.webp");
+    expect(imageLoader({ src: "/hero/orchid-poster-1200.webp", width: 640 })).toBe("/hero/orchid-poster-1200.webp");
   });
 });

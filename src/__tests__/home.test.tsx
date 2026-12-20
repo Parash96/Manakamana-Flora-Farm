@@ -96,11 +96,11 @@ describe("home page", () => {
     expect(screen.getByRole("link", { name: "नर्सरी घुम्न आउनुहोस्" })).toHaveAttribute("href", "/ne/contact");
   });
 
-  it("shows the static still as the hero background", async () => {
+  it("shows the orchid poster in each hero box (desktop 1200, phone 600)", async () => {
     const { container } = await renderHome();
-    const still = container.querySelector<HTMLImageElement>("[data-hero-still] img");
-    expect(still).not.toBeNull();
-    expect(still!.getAttribute("src")).toMatch(/^\/hero\/hero-still-1920\.webp$/);
+    const srcs = [...container.querySelectorAll<HTMLImageElement>("section img")].map((i) => i.getAttribute("src"));
+    expect(srcs).toContain("/hero/orchid-poster-1200.webp");
+    expect(srcs).toContain("/hero/orchid-poster-600.webp");
   });
 
   it("renders the category ring as a list of five links, each to its category with its own photo", async () => {

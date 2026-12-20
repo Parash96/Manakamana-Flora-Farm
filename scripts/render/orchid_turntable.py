@@ -135,18 +135,21 @@ def mth(op, a=None, b=None, clamp=False):
 leaf_d = mth("SUBTRACT"); link(sep.outputs["Green"], leaf_d.inputs[0]); link(sep.outputs["Red"], leaf_d.inputs[1])
 leaf = mth("MULTIPLY", clamp=True); link(leaf_d.outputs[0], leaf.inputs[0]); leaf.inputs[1].default_value = 8.0
 pet_d = mth("SUBTRACT"); link(sep.outputs["Red"], pet_d.inputs[0]); link(sep.outputs["Green"], pet_d.inputs[1])
-pet = mth("MULTIPLY", clamp=True); link(pet_d.outputs[0], pet.inputs[0]); pet.inputs[1].default_value = 4.0
+pet = mth("MULTIPLY", clamp=True); link(pet_d.outputs[0], pet.inputs[0]); pet.inputs[1].default_value = 10.0
 rmix = nt.nodes.new("ShaderNodeMix"); rmix.data_type = "FLOAT"
 link(leaf.outputs[0], rmix.inputs[0]); link(grp.outputs["Roughness"], rmix.inputs[2]); rmix.inputs[3].default_value = 0.27
 if not opt("--norough", flag=True): link(rmix.outputs[0], pb.inputs["Roughness"])
 coat = mth("MULTIPLY"); link(leaf.outputs[0], coat.inputs[0]); coat.inputs[1].default_value = 0.3
 if not opt("--nocoat", flag=True): link(coat.outputs[0], pb.inputs["Coat Weight"])
 sss = mth("MULTIPLY_ADD"); link(pet.outputs[0], sss.inputs[0]); sss.inputs[1].default_value = 0.015; sss.inputs[2].default_value = 0.02
-if not opt("--nosss", flag=True): link(sss.outputs[0], pb.inputs["Subsurface Scale"])
-hs = nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Value"].default_value = float(opt("--val", 0.82)); hs.inputs["Saturation"].default_value = float(opt("--sat", 1.3))
+if opt("--petalsss", flag=True): link(sss.outputs[0], pb.inputs["Subsurface Scale"])
+hs = nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value = float(opt("--sat", 1.25))
 orig_col = pb.inputs["Base Color"].links[0].from_socket
 link(orig_col, hs.inputs["Color"])
-if not opt("--nohs", flag=True): link(hs.outputs[0], pb.inputs["Base Color"])
+# petals: original colour/SSS, only pulled down in value (the extra strip/overhead lights otherwise wash them out)
+pv = mth("MULTIPLY_ADD"); link(pet.outputs[0], pv.inputs[0]); pv.inputs[1].default_value = -float(opt("--petaldark", 0.7)); pv.inputs[2].default_value = 1.0
+link(pv.outputs[0], hs.inputs["Value"])
+link(hs.outputs[0], pb.inputs["Base Color"])
 
 # ---- turntable: one exact turn on the root empty (parents plant + pot)
 root.rotation_mode = "XYZ"

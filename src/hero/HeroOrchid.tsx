@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { afterLoadIdle } from "./afterLoadIdle";
 
 /** 1x1 transparent GIF: a `<source>` that makes the browser skip the real poster on the other breakpoint. */
-const PIXEL = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+const PIXEL = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 type Connection = { saveData?: boolean; effectiveType?: string };
 
@@ -105,7 +105,11 @@ export function HeroOrchid({ size, className = "" }: { size: "1200" | "600"; cla
           aria-hidden="true"
           tabIndex={-1}
           onPlaying={() => setPlaying(true)}
-          onError={() => setArmed(false)}
+          onError={(e) => {
+            // Source `error` events do not bubble in the DOM, but React may still route them here:
+            // only a real failure of the video itself (not of a skipped source) gives up.
+            if (e.target === e.currentTarget) setArmed(false);
+          }}
           className="absolute inset-0 h-full w-full object-cover object-center"
           style={{ opacity: playing && !failed ? 1 : 0, transition: "opacity 0.4s ease-out" }}
         >

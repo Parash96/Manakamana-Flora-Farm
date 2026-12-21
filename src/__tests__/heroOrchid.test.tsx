@@ -143,6 +143,15 @@ describe("HeroOrchid", () => {
     expect(container.querySelector("img")).not.toBeNull();
   });
 
+  it("a skipped first source (webm unsupported) does not remove the video; the mp4 can still play", async () => {
+    const { container } = render(<HeroOrchid size="1200" />);
+    await mounted(container);
+    act(() => {
+      video(container)!.querySelector("source:first-of-type")!.dispatchEvent(new Event("error"));
+    });
+    expect(video(container)).not.toBeNull();
+  });
+
   it("fades in only after `playing`", async () => {
     const { container } = render(<HeroOrchid size="1200" />);
     await mounted(container);

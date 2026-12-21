@@ -41,8 +41,8 @@ describe("POST /api/orders", () => {
     expect(res.status).toBe(201);
     const j = await res.json();
     expect(j.id).toMatch(/^MFF-\d{8}-\d{4}$/);
-    expect(j.message).toContain(j.id);
-    expect(j.waUrl).toBeNull(); // default settings have no whatsapp? see next test
+    expect(j.message).toBeUndefined(); // no pre-typed customer WhatsApp message any more
+    expect(j.waUrl).toBeUndefined();
     const orders = await ctx.store.listOrders();
     expect(orders).toHaveLength(1);
     expect(orders[0].phone).toBe("+9779812345678");
@@ -52,15 +52,41 @@ describe("POST /api/orders", () => {
     expect(tg.mock.calls[0][0]).toContain(j.id);
   });
 
-  it("returns a waUrl when settings have a WhatsApp number, null when blank", async () => {
+  it("never returns a WhatsApp link or message, even when settings have a WhatsApp number", async () => {
     const s = await ctx.store.getSettings();
     await ctx.store.saveSettings({ ...s, whatsapp: "9779812345678" });
     const j = await (await POST(post("/api/orders", body()))).json();
-    expect(j.waUrl).toMatch(/^https:\/\/wa\.me\/9779812345678\?text=/);
-    await ctx.store.saveSettings({ ...s, whatsapp: "" });
-    const r2 = await POST(post("/api/orders", body(), "9.9.9.9"));
+    expect(Object.keys(j)).toEqual(["id"]);
+  });
+
+  it("sends the owner's CallMeBot alert after saving, and a failing CallMeBot never fails the order", async () => {
+    vi.stubEnv("CALLMEBOT_PHONE", "+9779800000000");
+    vi.stubEnv("CALLMEBOT_APIKEY", "KEY123");
+    const f = vi.fn().mockResolvedValue(new Response("Message queued"));
+    vi.stubGlobal("fetch", f);
+    const res = await POST(post("/api/orders", body()));
+    expect(res.status).toBe(201);
+    const id = (await res.json()).id;
+    await vi.waitFor(() => expect(f).toHaveBeenCalledTimes(1));
+    const url = new URL(f.mock.calls[0][0] as string);
+    expect(url.hostname).toBe("api.callmebot.com");
+    expect(url.searchParams.get("text")).toContain(id);
+
+    f.mockRejectedValue(new Error("down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const r2 = await POST(post("/api/orders", body(), "8.8.8.8"));
     expect(r2.status).toBe(201);
-    expect((await r2.json()).waUrl).toBeNull();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("does nothing (and does not fetch) when CallMeBot is not configured", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    expect((await POST(post("/api/orders", body()))).status).toBe(201);
+    vi.unstubAllGlobals();
+    expect(f).not.toHaveBeenCalled();
   });
 
   it("409 with a price notice when client price is lower; saves nothing", async () => {

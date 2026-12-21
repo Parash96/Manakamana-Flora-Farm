@@ -7,6 +7,7 @@ import { isPermanentOrderId } from "@/lib/orderSession";
 import type { PaymentInfo, PaymentQuery } from "@/components/checkout/PaymentBanner";
 import { manualPayFor, type ManualPay } from "@/lib/paymentMode";
 import { isOnlineOrder } from "@/lib/paymentState";
+import { toOrderView, type OrderView } from "@/lib/orderView";
 import { OrderThanks } from "@/components/checkout/OrderThanks";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/order/[id]">): Promise<Metadata> {
@@ -31,22 +32,24 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
   let pay: PaymentInfo | undefined;
   let phone: string | undefined;
   let manual: ManualPay | "fallback" | undefined;
-  let subtotal = 0;
+  let view: OrderView | undefined;
   if (isPermanentOrderId(orderId)) {
     try {
       const store = getStore();
       const order = await store.getOrder(orderId);
+      if (order) {
+        view = toOrderView(order);
+        phone = (await store.getSettings()).phone || undefined;
+      }
       if (order && order.payment !== "Cash on Delivery" && !isOnlineOrder(order)) {
         // Bank transfer, or eSewa saved without a gateway (a legacy Khalti order lands here too: generic fallback text): pay by hand to the owner's own details.
         manual = manualPayFor(order.payment, (await store.getSettings()).payments) ?? "fallback";
-        subtotal = order.subtotal;
       } else if (order?.payment === "eSewa") {
         pay = {
           ...(order.paymentStatus ? { status: order.paymentStatus } : {}),
           ...(order.paymentStatus === "paid" && order.esewa?.refId ? { refId: order.esewa.refId } : {}),
           ...(order.paymentStatus === "paid" && order.esewa ? { env: order.esewa.env } : {}),
         };
-        phone = (await store.getSettings()).phone || undefined;
       }
     } catch {
       /* page still renders without the payment details */
@@ -54,7 +57,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
   }
   return (
     <div className="mx-auto max-w-[90rem] px-5 pt-10 pb-24 md:px-8 md:pt-16">
-      <OrderThanks lang={lang} id={orderId} payment={payment} pay={pay} phone={phone} manual={manual} subtotal={subtotal} />
+      <OrderThanks lang={lang} id={orderId} payment={payment} pay={pay} phone={phone} manual={manual} order={view} />
     </div>
   );
 }

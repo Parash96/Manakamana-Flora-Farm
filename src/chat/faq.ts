@@ -31,8 +31,8 @@ export const DEFAULT_FAQ: FaqEntry[] = [
     id: "payment",
     q: { en: "How can I pay?", ne: "म कसरी भुक्तानी गर्न सक्छु?" },
     a: {
-      en: "You can pay by Cash on Delivery, eSewa or Bank Transfer / Mobile banking — we'll arrange it with you when we confirm your order.",
-      ne: "तपाईं डेलिभरीमा नगद, eSewa वा बैंक ट्रान्सफर / मोबाइल बैंकिङबाट तिर्न सक्नुहुन्छ — अर्डर पुष्टि गर्दा हामी मिलाउँछौं।",
+      en: "You can pay by Cash on Delivery or eSewa. After you order, your order page shows how to pay.",
+      ne: "तपाईं डेलिभरीमा नगद वा eSewa बाट तिर्न सक्नुहुन्छ। अर्डर गरेपछि तपाईंको अर्डर पेजमा कसरी तिर्ने भनेर देखिन्छ।",
     },
   },
   {

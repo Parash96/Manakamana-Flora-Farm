@@ -70,9 +70,9 @@ export const LEGACY_ORDER_AREAS = ["Kathmandu", "Lalitpur", "Bhaktapur"] as cons
 export const ORDER_AREAS = [...CHECKOUT_AREAS, ...LEGACY_ORDER_AREAS] as const;
 export type OrderArea = (typeof ORDER_AREAS)[number];
 /** What the checkout offers today. */
-export const CHECKOUT_PAYMENT_METHODS = ["Cash on Delivery", "eSewa", "Bank Transfer"] as const;
-/** Legacy orders only: Khalti was removed, but an order saved with it must still load and render. */
-export const LEGACY_PAYMENT_METHODS = ["Khalti"] as const;
+export const CHECKOUT_PAYMENT_METHODS = ["Cash on Delivery", "eSewa"] as const;
+/** Legacy orders only: Bank Transfer and Khalti were removed from checkout, but an order saved with either must still load and render. */
+export const LEGACY_PAYMENT_METHODS = ["Bank Transfer", "Khalti"] as const;
 export const PAYMENT_METHODS = [...CHECKOUT_PAYMENT_METHODS, ...LEGACY_PAYMENT_METHODS] as const;
 export type CheckoutPaymentMethod = (typeof CHECKOUT_PAYMENT_METHODS)[number];
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];

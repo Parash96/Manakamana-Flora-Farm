@@ -42,7 +42,7 @@ function QrDialog({ src, alt, lang, onClose }: { src: string; alt: string; lang:
 }
 
 /** Our own bank (mobile banking QR) / eSewa details for a customer who pays by hand. The owner confirms receipt and marks the order paid. */
-export function ManualPayCard({ lang, id, subtotal, pay }: { lang: Lang; id: string; subtotal: number; pay: ManualPay }) {
+export function ManualPayCard({ lang, id, amount, pay }: { lang: Lang; id: string; amount: number; pay: ManualPay }) {
   const [copied, setCopied] = useState<"" | "failed" | ManualPay["rows"][number]["key"]>("");
   const [zoom, setZoom] = useState(false);
   const qrBtn = useRef<HTMLButtonElement>(null);
@@ -67,7 +67,7 @@ export function ManualPayCard({ lang, id, subtotal, pay }: { lang: Lang; id: str
       <h2 id="manual-pay-title" className="font-heading text-xl text-leaf">
         {title}
       </h2>
-      <p className="mt-2 text-cream/90">{t("pay.manual.amount", lang, { amount: formatNpr(subtotal, lang) })}</p>
+      <p className="mt-2 text-cream/90">{t("pay.manual.amount", lang, { amount: formatNpr(amount, lang) })}</p>
 
       <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-start">
         <dl className="min-w-0 flex-1 space-y-3">
@@ -104,6 +104,20 @@ export function ManualPayCard({ lang, id, subtotal, pay }: { lang: Lang; id: str
               <img src={pay.qrUrl} alt={alt} width={176} height={176} loading="lazy" className="size-44 object-contain" />
             </button>
             <p className="mt-1.5 max-w-44 text-xs text-cream/60">{t("pay.manual.qr.enlarge", lang)}</p>
+            {pay.method === "eSewa" ? (
+              <>
+                {/* Same-origin route with Content-Disposition: attachment (the stored image may be cross-origin, where `download` is ignored). */}
+                <a
+                  href="/api/esewa-qr"
+                  download="esewa-qr.png"
+                  data-testid="qr-download"
+                  className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full bg-terracotta px-5 text-sm font-semibold text-base transition-colors hover:bg-[#d6825a] active:scale-[0.98]"
+                >
+                  {t("pay.manual.qr.download", lang)}
+                </a>
+                <p className="mt-1.5 max-w-44 text-xs text-cream/60">{t("pay.manual.qr.saveHint", lang)}</p>
+              </>
+            ) : null}
           </div>
         ) : null}
       </div>

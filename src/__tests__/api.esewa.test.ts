@@ -3,10 +3,11 @@ import { POST as placeOrder } from "@/app/api/orders/route";
 import { GET as success } from "@/app/api/payments/esewa/success/route";
 import { GET as failure } from "@/app/api/payments/esewa/failure/route";
 import { POST as start } from "@/app/api/payments/esewa/start/route";
-import { esewaSign } from "@/lib/esewa";
+import { esewaSign, getEsewaConfig } from "@/lib/esewa";
+import { startAttempt } from "@/lib/esewaFlow";
 import { sendTelegram } from "@/lib/telegram";
 import type { Order } from "@/data/types";
-import { post, setupStore, tomorrowNepal } from "./api.helpers";
+import { enableManualEsewa, post, setupStore, tomorrowNepal } from "./api.helpers";
 
 vi.mock("@/lib/telegram", () => ({ sendTelegram: vi.fn() }));
 const tg = vi.mocked(sendTelegram);
@@ -97,6 +98,7 @@ describe("POST /api/orders with eSewa", () => {
 
   it("saves a manual-payment order (no gateway state, no esewaUnavailable) when live keys are missing", async () => {
     vi.stubEnv("ESEWA_ENV", "live");
+    await enableManualEsewa(ctx.store);
     const j = await (await placeOrder(post("/api/orders", orderBody("eSewa")))).json();
     expect(j.id).toMatch(/^MFF-/);
     expect(j.esewa).toBeUndefined();
@@ -105,6 +107,37 @@ describe("POST /api/orders with eSewa", () => {
     expect(saved.payment).toBe("eSewa");
     expect(saved.paymentStatus).toBeUndefined();
     expect(saved.esewa).toBeUndefined();
+  });
+});
+
+describe("eSewa with nothing set up", () => {
+  it("is refused (422 on payment, nothing saved) when there is no gateway and no QR/ID", async () => {
+    vi.stubEnv("ESEWA_ENV", "live");
+    const res = await placeOrder(post("/api/orders", orderBody("eSewa")));
+    expect(res.status).toBe(422);
+    expect((await res.json()).errors).toHaveProperty("payment");
+    expect(await ctx.store.listOrders()).toHaveLength(0);
+  });
+});
+
+describe("eSewa charges the order total (plants + delivery)", () => {
+  const quote = { fee: 150, vehicle: "bike" as const, reason: "Bike", distanceKm: 3, lat: 28.2, lng: 84, routed: true };
+  it("signs subtotal + fee, accepts a return for that total and rejects one for plants only", async () => {
+    const { order: plain } = await esewaOrder();
+    const order = await ctx.store.createOrder({ ...(plain as Omit<Order, "id" | "createdAt">), deliveryQuote: quote, paymentStatus: "pending" }, new Date());
+    const form = await startAttempt(order, getEsewaConfig()!, SITE);
+    expect(form.fields.total_amount).toBe("350");
+    const uuid = form.fields.transaction_uuid;
+    const fresh = (await ctx.store.getOrder(order.id))!;
+
+    const plantsOnly = await success(successReq(await payload(uuid, { total_amount: "200.0" })));
+    expect(loc(plantsOnly)).toContain("payment=failed");
+
+    status = statusJson({ status: "COMPLETE", total_amount: "350.0", ref_id: "R1", transaction_uuid: uuid });
+    const ok = await success(successReq(await payload(uuid, { total_amount: "350.0" })));
+    expect(loc(ok)).toContain("payment=success");
+    expect((await ctx.store.getOrder(fresh.id))!.paymentStatus).toBe("paid");
+    expect(tg.mock.calls.at(-1)![0]).toContain("Rs. 350");
   });
 });
 

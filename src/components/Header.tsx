@@ -11,6 +11,7 @@ import { useWishlist } from "@/wishlist/useWishlist";
 import { Logo } from "./Logo";
 import { SearchBox } from "./SearchBox";
 import { CartBadge } from "./CartBadge";
+import { AccountLink } from "./AccountLink";
 import { LangToggle } from "./LangToggle";
 import { MobileMenu } from "./MobileMenu";
 import { ChevronDown, HeartIcon, MenuIcon } from "./icons";
@@ -147,6 +148,7 @@ export function Header({ lang, searchIndex }: { lang: Lang; searchIndex: SearchI
                 </span>
               ) : null}
             </Link>
+            <AccountLink lang={lang} />
             <CartBadge lang={lang} />
             <button
               ref={menuButton}

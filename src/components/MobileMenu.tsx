@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AccountMenuItem } from "./AccountLink";
 import { useEffect, useRef } from "react";
 import { CATEGORIES } from "@/data/types";
 import { t, type Lang } from "@/i18n/t";
@@ -73,6 +74,9 @@ export function MobileMenu({ lang, searchIndex, onClose }: { lang: Lang; searchI
               <Link href={localePath(lang, "/wishlist")} onClick={onClose} className={big}>
                 {t("nav.wishlist", lang)}
               </Link>
+            </li>
+            <li>
+              <AccountMenuItem lang={lang} onClose={onClose} className={big} />
             </li>
           </ul>
           <p className="mt-8 text-xs font-medium tracking-[0.2em] text-leaf uppercase tracking-ne-safe">{t("nav.categories", lang)}</p>

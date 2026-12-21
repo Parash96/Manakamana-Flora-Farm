@@ -95,11 +95,13 @@ function FieldBox({ id, label, hint, error, children }: { id: string; label: str
   );
 }
 
-export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: { lang: Lang; whatsapp: string; phone: string; modes?: PayModes }) {
+export type CheckoutAccount = { email: string; name: string; phone: string };
+
+export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES, account = null }: { lang: Lang; whatsapp: string; phone: string; modes?: PayModes; account?: CheckoutAccount | null }) {
   const router = useRouter();
   const { lines, ready, catalog, subtotal, replaceLines, clear } = useCart();
   const dq = useDeliveryQuote(lines);
-  const [values, setValues] = useState<Values>(initial);
+  const [values, setValues] = useState<Values>(() => (account ? { ...initial, name: account.name, phone: account.phone, email: account.email } : initial));
   const [errors, setErrors] = useState<Errors>({});
   const [hp, setHp] = useState("");
   const [sending, setSending] = useState(false);
@@ -336,6 +338,11 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-12">
       <form onSubmit={submit} noValidate className="space-y-5">
+        {account ? (
+          <p role="status" data-testid="checkout-account" className="rounded-xl border border-leaf/40 bg-leaf/10 px-4 py-3 text-sm text-cream">
+            {t("acct.checkoutHint", lang, { email: account.email })}
+          </p>
+        ) : null}
         {problem?.kind === "changed" ? (
           <p role="status" className="rounded-xl border border-terracotta/40 bg-terracotta/10 px-4 py-3 text-sm">
             {t("checkout.changedNotice", lang)}

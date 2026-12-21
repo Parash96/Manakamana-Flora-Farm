@@ -1,6 +1,8 @@
 import "server-only";
 import type {
   AdminCredentials,
+  Customer,
+  CustomerTokenPurpose,
   Lead,
   LeadStatus,
   EsewaPayment,
@@ -88,6 +90,34 @@ export interface DataStore {
    * Otherwise change nothing and return false. A token can therefore be used at most once.
    */
   consumeResetToken(tokenHash: string, newPasswordHash: string, now: Date): Promise<boolean>;
+
+  // ---- customer accounts (server-only) ----
+  /** Insert a new customer. false = that email (or Google id) is already registered. */
+  createCustomer(c: Customer): Promise<boolean>;
+  getCustomerById(id: string): Promise<Customer | null>;
+  /** `email` must already be normalised (lower-case). */
+  getCustomerByEmail(email: string): Promise<Customer | null>;
+  getCustomerByGoogleSub(sub: string): Promise<Customer | null>;
+  /** Newest first. */
+  listCustomers(): Promise<Customer[]>;
+  /** Compare-and-set on `rev`: writes `next` (rev bumped) only if the stored record still has `expectedRev`. */
+  updateCustomer(expectedRev: number, next: Customer): Promise<boolean>;
+  /** Stores a verify/reset token by its SHA-256 (never the token). */
+  createCustomerToken(t: { hash: string; customerId: string; purpose: CustomerTokenPurpose; expiresAt: Date }): Promise<void>;
+  /** Atomically deletes the token if it matches `purpose` and is not expired. Returns its customer id, else null: a token works once. */
+  consumeCustomerToken(hash: string, purpose: CustomerTokenPurpose, now: Date): Promise<string | null>;
+  /** True while the token exists, matches `purpose` and has not expired (does not consume it). */
+  customerTokenValid(hash: string, purpose: CustomerTokenPurpose, now: Date): Promise<boolean>;
+  deleteCustomerTokens(customerId: string, purpose: CustomerTokenPurpose): Promise<void>;
+  /** The customer's orders, newest first. */
+  listOrdersForCustomer(customerId: string): Promise<Order[]>;
+  /** Orders whose email (case-insensitive) equals `email` and that belong to no account yet. */
+  listUnlinkedOrdersByEmail(email: string): Promise<Order[]>;
+  /**
+   * Links an order to `customerId` only while it has no customer. true = it now belongs to this customer
+   * (linked now or already); false = missing or linked to someone else. Written through the order CAS.
+   */
+  linkOrder(orderId: string, customerId: string): Promise<boolean>;
 }
 
 import { LocalStore } from "./localStore";

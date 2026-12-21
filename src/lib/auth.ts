@@ -9,22 +9,53 @@ export const LOGIN_LIMIT = 5;
 export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
 const KEYLEN = 64;
+/** scrypt cost used today (Node's defaults). A hash may carry its own cost: `scrypt$N$r$p$salt$hash`. */
+export const SCRYPT_DEFAULT = { N: 16384, r: 8, p: 1 } as const;
 
-/** `scrypt$<saltB64>$<hashB64>` */
-export function hashPassword(pw: string): string {
+/**
+ * A fixed, valid hash that matches no password, spent against when the account does not exist (or has no
+ * password) so every login attempt costs one scrypt. A constant: never computed at import.
+ */
+export const DUMMY_HASH =
+  "scrypt$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
+
+/**
+ * `scrypt$<saltB64>$<hashB64>` (cost = defaults). With explicit `cost` the versioned form
+ * `scrypt$N$r$p$<saltB64>$<hashB64>` is written, so the cost can be tuned later without breaking stored hashes.
+ */
+export function hashPassword(pw: string, cost?: { N: number; r: number; p: number }): string {
   const salt = randomBytes(16);
-  const hash = scryptSync(pw, salt, KEYLEN);
-  return `scrypt$${salt.toString("base64")}$${hash.toString("base64")}`;
+  const c = cost ?? SCRYPT_DEFAULT;
+  const hash = scryptSync(pw, salt, KEYLEN, { N: c.N, r: c.r, p: c.p, maxmem: 256 * c.N * c.r });
+  const body = `${salt.toString("base64")}$${hash.toString("base64")}`;
+  return cost ? `scrypt$${c.N}$${c.r}$${c.p}$${body}` : `scrypt$${body}`;
 }
 
-/** Constant-time compare against a stored `scrypt$salt$hash`. Malformed hash -> false. */
+/** Constant-time compare against a stored hash (3-part or versioned 6-part). Malformed hash -> false. One scrypt at most. */
 export function verifyPassword(pw: string, stored: string): boolean {
-  const [scheme, saltB64, hashB64] = stored.split("$");
-  if (scheme !== "scrypt" || !saltB64 || !hashB64) return false;
+  const parts = stored.split("$");
+  if (parts[0] !== "scrypt") return false;
+  let N: number = SCRYPT_DEFAULT.N;
+  let r: number = SCRYPT_DEFAULT.r;
+  let p: number = SCRYPT_DEFAULT.p;
+  let saltB64: string | undefined;
+  let hashB64: string | undefined;
+  if (parts.length === 3) [, saltB64, hashB64] = parts;
+  else if (parts.length === 6) {
+    [N, r, p] = [Number(parts[1]), Number(parts[2]), Number(parts[3])];
+    [, , , , saltB64, hashB64] = parts;
+    // refuse absurd costs from a corrupted record (memory/CPU bomb)
+    if (![N, r, p].every(Number.isInteger) || N < 2 || (N & (N - 1)) !== 0 || N > 1 << 17 || r < 1 || r > 16 || p < 1 || p > 4) return false;
+  } else return false;
+  if (!saltB64 || !hashB64) return false;
   const expected = Buffer.from(hashB64, "base64");
   if (expected.length === 0) return false;
-  const actual = scryptSync(pw, Buffer.from(saltB64, "base64"), expected.length);
-  return timingSafeEqual(actual, expected);
+  try {
+    const actual = scryptSync(pw, Buffer.from(saltB64, "base64"), expected.length, { N, r, p, maxmem: 256 * N * r });
+    return timingSafeEqual(actual, expected);
+  } catch {
+    return false;
+  }
 }
 
 function secretKey(): Uint8Array | null {

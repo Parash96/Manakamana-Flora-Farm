@@ -33,7 +33,7 @@ const STATUS_LABEL = Object.fromEntries(STATUSES.map((s) => [s.value, s.label]))
  * which sets seenAt. A never-opened new order is drawn at full strength with a "New" marker; every
  * other order is a little translucent until hovered, focused or open.
  */
-function OrderRow({ order, nested = false }: { order: Order; nested?: boolean }) {
+function OrderRow({ order, nested = false, accountEmail }: { order: Order; nested?: boolean; accountEmail?: string }) {
   const Heading = nested ? "h3" : "h2";
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -202,6 +202,7 @@ function OrderRow({ order, nested = false }: { order: Order; nested?: boolean })
           <dl className="grid gap-1 text-sm">
             <div><dt className="inline font-medium">Ordered: </dt><dd className="inline">{nepalDateTime(order.createdAt)}</dd></div>
             <div><dt className="inline font-medium">Customer: </dt><dd className="inline">{order.name}</dd></div>
+            {accountEmail && <div><dt className="inline font-medium">Account: </dt><dd className="inline">{accountEmail}</dd></div>}
             <div><dt className="inline font-medium">Deliver to: </dt><dd className="inline">{order.address}, {order.area}</dd></div>
             <div><dt className="inline font-medium">Delivery date: </dt><dd className="inline">{order.deliveryDate}</dd></div>
             <div><dt className="inline font-medium">Payment: </dt><dd className="inline">{order.payment}</dd></div>
@@ -232,7 +233,19 @@ export const PAGE_SIZE = 7;
  * Newest first, 7 at a time with a "See more" button. `groupByDay` adds a heading per Nepal calendar day
  * (the order history view); the list is cut first, then grouped. Remount it (key) to reset the count.
  */
-export function OrdersList({ orders, groupByDay = false, empty = "No orders yet." }: { orders: Order[]; groupByDay?: boolean; empty?: string }) {
+export function OrdersList({
+  orders,
+  groupByDay = false,
+  empty = "No orders yet.",
+  accountEmails,
+}: {
+  orders: Order[];
+  groupByDay?: boolean;
+  empty?: string;
+  /** customerId -> account email, for orders placed while logged in (the email only, nothing else about the account). */
+  accountEmails?: Record<string, string>;
+}) {
+  const emailOf = (o: Order) => (o.customerId ? accountEmails?.[o.customerId] : undefined);
   const [shown, setShown] = useState(PAGE_SIZE);
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -262,7 +275,7 @@ export function OrdersList({ orders, groupByDay = false, empty = "No orders yet.
   if (!groupByDay) {
     return (
       <div ref={root} className="space-y-3">
-        {visible.map((o) => <OrderRow key={o.id} order={o} />)}
+        {visible.map((o) => <OrderRow key={o.id} order={o} accountEmail={emailOf(o)} />)}
         {more}
       </div>
     );
@@ -275,7 +288,7 @@ export function OrdersList({ orders, groupByDay = false, empty = "No orders yet.
           <h2 className="font-heading text-lg font-semibold text-base/80">
             {g.label} <span className="font-sans text-sm font-normal text-base/60">· {dayTotals.get(g.key)} order{dayTotals.get(g.key) === 1 ? "" : "s"}</span>
           </h2>
-          {g.orders.map((o) => <OrderRow key={o.id} order={o} nested />)}
+          {g.orders.map((o) => <OrderRow key={o.id} order={o} nested accountEmail={emailOf(o)} />)}
         </section>
       ))}
       {more}

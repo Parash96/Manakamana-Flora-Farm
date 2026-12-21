@@ -120,6 +120,8 @@ export interface Order {
   name: string;
   phone: string;
   email?: string;
+  /** The logged-in customer who placed (or later claimed) the order. Set server-side from the session, never from the request body. */
+  customerId?: string;
   address: string;
   area: OrderArea;
   deliveryDate: string;
@@ -268,3 +270,28 @@ export interface AdminCredentials {
   /** ISO time after which the pending reset token is dead. */
   resetExpiresAt?: string;
 }
+
+/**
+ * A customer account (server-only; the email is the username). `email` is stored lower-cased and is unique.
+ * Supabase keeps `email` and `googleSub` in real columns (unique), the rest in `data`.
+ */
+export interface Customer {
+  id: string;
+  /** Normalised: trimmed, lower-cased. */
+  email: string;
+  name: string;
+  phone: string;
+  /** `scrypt$...`; absent for a Google-only account. */
+  passwordHash?: string;
+  /** Google account id (`sub`), once Google sign-in was used. */
+  googleSub?: string;
+  /** The inbox was proven (verify link, reset link or Google). Gates auto-linking of past orders. */
+  verified: boolean;
+  /** Session version: bumping it invalidates every signed cookie of this customer. */
+  sv: number;
+  /** Write counter for compare-and-set. Absent = 0. */
+  rev?: number;
+  createdAt: string;
+}
+
+export type CustomerTokenPurpose = "verify" | "reset";

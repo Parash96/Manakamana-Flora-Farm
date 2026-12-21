@@ -2,9 +2,9 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { AdminStorageMissing, revOf, applyManualPayment, applyPayment, applyStock, applyOptionPrices, applyStockDelta, defaultSettings, matchesFilter, sortProducts, tokenMatches } from "./helpers";
+import { AdminStorageMissing, CustomerStorageMissing, revOf, sameEmail, applyManualPayment, applyPayment, applyStock, applyOptionPrices, applyStockDelta, defaultSettings, matchesFilter, sortProducts, tokenMatches } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
-import type { AdminCredentials, Lead, Order, OrderRange, Product, Settings } from "./types";
+import type { AdminCredentials, Customer, CustomerTokenPurpose, Lead, Order, OrderRange, Product, Settings } from "./types";
 
 type Row<T> = { data: T };
 
@@ -91,6 +91,8 @@ export class SupabaseStore implements DataStore {
       q = cur.seenAt ? q.eq("data->>seenAt", cur.seenAt) : q.is("data->>seenAt", null);
       q = cur.stockReturned ? q.eq("data->>stockReturned", "true") : q.is("data->>stockReturned", null);
       if (!cur.stockTaken) q = q.is("data->>stockTaken", null);
+      // Account linking: a write computed from a copy without an owner can never overwrite one that got an owner meanwhile.
+      q = cur.customerId ? q.eq("data->>customerId", cur.customerId) : q.is("data->>customerId", null);
       const { data, error } = await q.select("id");
       fail("orders update", error);
       if ((data ?? []).length > 0) return;
@@ -309,7 +311,132 @@ export class SupabaseStore implements DataStore {
     }
     return false;
   }
+
+  // ---- customer accounts ----
+  private customerFail(op: string, error: { message: string; code?: string } | null): void {
+    if (error && MISSING_TABLE.has(error.code ?? "")) throw new CustomerStorageMissing();
+    fail(op, error);
+  }
+
+  private toCustomerRow(c: Customer, rev: number) {
+    const { id: _i, email: _e, googleSub: _g, ...rest } = c;
+    void _i; void _e; void _g;
+    return { id: c.id, email: c.email, google_sub: c.googleSub ?? null, data: { ...rest, rev } };
+  }
+
+  private fromCustomerRow(r: CustomerRow): Customer {
+    return { ...r.data, id: r.id, email: r.email, ...(r.google_sub ? { googleSub: r.google_sub } : {}) } as Customer;
+  }
+
+  private async findCustomer(col: "id" | "email" | "google_sub", value: string): Promise<Customer | null> {
+    const { data, error } = await this.db.from("customers").select("id,email,google_sub,data").eq(col, value).maybeSingle();
+    this.customerFail("getCustomer", error);
+    return data ? this.fromCustomerRow(data as CustomerRow) : null;
+  }
+  getCustomerById(id: string) {
+    return this.findCustomer("id", id);
+  }
+  getCustomerByEmail(email: string) {
+    return this.findCustomer("email", email);
+  }
+  getCustomerByGoogleSub(sub: string) {
+    return this.findCustomer("google_sub", sub);
+  }
+
+  async createCustomer(c: Customer) {
+    const { error } = await this.db.from("customers").insert({ ...this.toCustomerRow(c, revOf(c)), created_at: c.createdAt });
+    // 23505 = unique violation: a signup race for the same email is just "already registered".
+    if (error && (error as { code?: string }).code === "23505") return false;
+    this.customerFail("createCustomer", error);
+    return true;
+  }
+
+  async listCustomers() {
+    const { data, error } = await this.db.from("customers").select("id,email,google_sub,data").order("created_at", { ascending: false });
+    this.customerFail("listCustomers", error);
+    return ((data ?? []) as CustomerRow[]).map((r) => this.fromCustomerRow(r));
+  }
+
+  async updateCustomer(expectedRev: number, next: Customer) {
+    const { data, error } = await this.db
+      .from("customers")
+      .update(this.toCustomerRow(next, expectedRev + 1))
+      .eq("id", next.id)
+      .eq("data->>rev", String(expectedRev))
+      .select("id");
+    if (error && (error as { code?: string }).code === "23505") return false;
+    this.customerFail("updateCustomer", error);
+    return (data?.length ?? 0) === 1;
+  }
+
+  async createCustomerToken(t: { hash: string; customerId: string; purpose: CustomerTokenPurpose; expiresAt: Date }) {
+    const { error } = await this.db
+      .from("customer_tokens")
+      .insert({ id: t.hash, customer_id: t.customerId, purpose: t.purpose, expires_at: t.expiresAt.toISOString() });
+    this.customerFail("createCustomerToken", error);
+  }
+
+  async consumeCustomerToken(hash: string, purpose: CustomerTokenPurpose, now: Date) {
+    // One DELETE ... RETURNING: of two concurrent uses exactly one gets the row back.
+    const { data, error } = await this.db
+      .from("customer_tokens")
+      .delete()
+      .eq("id", hash)
+      .eq("purpose", purpose)
+      .gt("expires_at", now.toISOString())
+      .select("customer_id");
+    this.customerFail("consumeCustomerToken", error);
+    const rows = (data ?? []) as Array<{ customer_id: string }>;
+    return rows.length === 1 ? rows[0].customer_id : null;
+  }
+
+  async customerTokenValid(hash: string, purpose: CustomerTokenPurpose, now: Date) {
+    const { data, error } = await this.db
+      .from("customer_tokens")
+      .select("id")
+      .eq("id", hash)
+      .eq("purpose", purpose)
+      .gt("expires_at", now.toISOString())
+      .maybeSingle();
+    this.customerFail("customerTokenValid", error);
+    return !!data;
+  }
+
+  async deleteCustomerTokens(customerId: string, purpose: CustomerTokenPurpose) {
+    const { error } = await this.db.from("customer_tokens").delete().eq("customer_id", customerId).eq("purpose", purpose);
+    this.customerFail("deleteCustomerTokens", error);
+  }
+
+  async listOrdersForCustomer(customerId: string) {
+    const { data, error } = await this.db
+      .from("orders")
+      .select("data")
+      .eq("data->>customerId", customerId)
+      .order("created_at", { ascending: false });
+    fail("listOrdersForCustomer", error);
+    return ((data ?? []) as Row<Order>[]).map((r) => r.data);
+  }
+
+  async listUnlinkedOrdersByEmail(email: string) {
+    // ilike with the wildcards of the address escaped = case-insensitive equality; re-checked exactly below.
+    const pattern = email.replace(/[\\%_]/g, (m) => `\\${m}`);
+    const { data, error } = await this.db.from("orders").select("data").ilike("data->>email", pattern).is("data->>customerId", null);
+    fail("listUnlinkedOrdersByEmail", error);
+    return ((data ?? []) as Row<Order>[]).map((r) => r.data).filter((o) => !o.customerId && sameEmail(o.email, email));
+  }
+
+  async linkOrder(orderId: string, customerId: string) {
+    let result = false;
+    // compute runs again on every CAS retry; the value left by the last (successful) run is the truth.
+    await this.updateOrder(orderId, (cur) => {
+      result = !cur.customerId || cur.customerId === customerId;
+      return cur.customerId ? cur : { ...cur, customerId };
+    });
+    return result;
+  }
 }
+
+type CustomerRow = { id: string; email: string; google_sub: string | null; data: Omit<Customer, "id" | "email" | "googleSub"> };
 
 /** Postgres "undefined_table" / PostgREST "table not in schema cache": migration 0002 not run yet. */
 const MISSING_TABLE = new Set(["42P01", "PGRST205"]);

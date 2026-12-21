@@ -122,7 +122,7 @@ export function tokenMatches(c: AdminCredentials, tokenHash: string, now: Date):
   return new Date(c.resetExpiresAt).getTime() > now.getTime();
 }
 
-export const revOf = (c: AdminCredentials) => c.rev ?? 0;
+export const revOf = (c: { rev?: number }) => c.rev ?? 0;
 
 /** Migration 0002 has not been run: the admin_credentials table does not exist yet. */
 export class AdminStorageMissing extends Error {
@@ -131,3 +131,14 @@ export class AdminStorageMissing extends Error {
     this.name = "AdminStorageMissing";
   }
 }
+
+/** Migration 0003 has not been run: the customers / customer_tokens tables do not exist yet. */
+export class CustomerStorageMissing extends Error {
+  constructor() {
+    super("Customer accounts aren't set up yet: run Supabase migration 0003");
+    this.name = "CustomerStorageMissing";
+  }
+}
+
+/** `a@b.c` case-insensitive equality used for order <-> account matching. */
+export const sameEmail = (a: string | undefined, b: string) => !!a && a.trim().toLowerCase() === b;

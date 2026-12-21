@@ -85,6 +85,8 @@ No gateway or keys needed. In the admin: **Settings → Payment details**. For b
 | KV | 100,000 reads, 1,000 writes / day | page cache |
 | D1 | 5 M reads, 100,000 writes / day | cache tags |
 
+Customer sign-in and sign-up each run one scrypt password hash, which can use more than 10 ms of CPU. Test log in on the deployed site after each deploy; if it fails with error 1102, tell your developer (the hash cost can be lowered without breaking existing accounts).
+
 If live pages ever fail with error 1102 (CPU limit), that is the 10 ms limit, not a bill: tell your developer.
 
 ## Custom domain
@@ -121,3 +123,21 @@ and the secrets are used. Any other database error blocks sign-in on purpose ins
 
 Reset links expire after 30 minutes and work once. Limits: 3 reset requests per hour per IP, 3 reset emails per hour in total, 5 reset submissions per hour per IP, 5 sign-in attempts per 15 minutes per IP.
 In development (no `RESEND_API_KEY`) the email, with its link, is written to `.data/mail.log` instead of being sent.
+
+## Customer accounts (sign up, log in, forgot password, Google)
+
+Customers log in with their email address and a password (at least 8 characters) or with Google. Orders placed while logged in are kept under "My orders". Everything here is free-plan.
+
+1. **Database:** run `supabase/migrations/0003_customers.sql` in the Supabase SQL editor **before** deploying. Until it is run, the account pages say "not available" and checkout keeps working as a guest.
+2. **Email (Brevo, free: 300 emails a day):** create a Brevo account, verify a sender address (Senders & IP > Senders), and create an API key (SMTP & API > API keys). Then:
+   `npx wrangler secret put BREVO_API_KEY`, `npx wrangler secret put BREVO_SENDER_EMAIL` (the verified address) and optionally `BREVO_SENDER_NAME`.
+   - **Turn off Brevo's "Authorized IPs" restriction** (Security > Authorized IPs). Cloudflare Workers call from changing IP addresses, so with the restriction on every call fails with 401 "unrecognised IP".
+   - Mail sent from a gmail.com (or other free-mail) sender through Brevo often lands in spam. The site already says "check your spam folder"; a sender on your own domain is better.
+   - The site stops sending after 250 account emails in 24 hours, so nobody can use up the 300 a day.
+   - If `BREVO_API_KEY` is not set, `RESEND_API_KEY` is used instead; with neither, forgot-password tells people to contact you.
+3. **Google sign-in (optional, free):** in Google Cloud Console create an OAuth consent screen (external) and an OAuth client of type "Web application" with the authorised redirect URI `SITE_URL/api/auth/google/callback` (exactly, e.g. `https://plant-house-manakamana-nursery.parash96.workers.dev/api/auth/google/callback`). Then `npx wrangler secret put GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The "Continue with Google" button appears only when both are set.
+4. **Links in emails** are built from `SITE_URL` (in `wrangler.jsonc` vars), never from the request. Change it when you get a custom domain, and update the Google redirect URI.
+5. **Session secret:** the login cookie is signed with a key derived from `SESSION_SECRET` (separate from the admin's). Set `CUSTOMER_SESSION_SECRET` (32+ characters) only if you want a dedicated one.
+6. **Admin:** Admin > Customers lists accounts and can email a password-reset link. (There is no "set a temporary password": a password the admin could see is worse than a reset link.)
+
+Local development: with no `BREVO_API_KEY` the verify and reset emails, with their links, are written to `.data/mail.log`.

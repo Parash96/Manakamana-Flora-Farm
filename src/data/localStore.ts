@@ -2,9 +2,9 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
-import { revOf, applyManualPayment, applyPayment, applyStock, applyOptionPrices, applyStockDelta, defaultSettings, matchesFilter, sortProducts, tokenMatches } from "./helpers";
+import { revOf, applyManualPayment, applyPayment, applyStock, applyOptionPrices, applyStockDelta, defaultSettings, matchesFilter, sameEmail, sortProducts, tokenMatches } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
-import type { AdminCredentials, Lead, Order, OrderRange, Product, Settings } from "./types";
+import type { AdminCredentials, Customer, CustomerTokenPurpose, Lead, Order, OrderRange, Product, Settings } from "./types";
 
 export class LocalStore implements DataStore {
   private dir: string;
@@ -291,6 +291,104 @@ export class LocalStore implements DataStore {
       if (!cur || !tokenMatches(cur, tokenHash, now)) return false;
       const { resetTokenHash: _h, resetExpiresAt: _e, ...rest } = cur;
       await this.write("admin.json", { ...rest, passwordHash: newPasswordHash, sv: cur.sv + 1, rev: revOf(cur) + 1 });
+      return true;
+    });
+  }
+
+  // ---- customer accounts ----
+  createCustomer(c: Customer) {
+    return this.run(async () => {
+      const all = await this.read<Customer[]>("customers.json", []);
+      if (all.some((x) => x.email === c.email || (c.googleSub && x.googleSub === c.googleSub))) return false;
+      all.push({ ...c, rev: revOf(c) });
+      await this.write("customers.json", all);
+      return true;
+    });
+  }
+
+  getCustomerById(id: string) {
+    return this.run(async () => (await this.read<Customer[]>("customers.json", [])).find((c) => c.id === id) ?? null);
+  }
+
+  getCustomerByEmail(email: string) {
+    return this.run(async () => (await this.read<Customer[]>("customers.json", [])).find((c) => c.email === email) ?? null);
+  }
+
+  getCustomerByGoogleSub(sub: string) {
+    return this.run(async () => (await this.read<Customer[]>("customers.json", [])).find((c) => c.googleSub === sub) ?? null);
+  }
+
+  listCustomers() {
+    return this.run(async () => (await this.read<Customer[]>("customers.json", [])).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+  }
+
+  updateCustomer(expectedRev: number, next: Customer) {
+    return this.run(async () => {
+      const all = await this.read<Customer[]>("customers.json", []);
+      const i = all.findIndex((c) => c.id === next.id);
+      if (i < 0 || revOf(all[i]) !== expectedRev) return false;
+      if (next.googleSub && all.some((c, j) => j !== i && c.googleSub === next.googleSub)) return false;
+      all[i] = { ...next, rev: expectedRev + 1 };
+      await this.write("customers.json", all);
+      return true;
+    });
+  }
+
+  createCustomerToken(t: { hash: string; customerId: string; purpose: CustomerTokenPurpose; expiresAt: Date }) {
+    return this.run(async () => {
+      const all = await this.read<Array<{ hash: string; customerId: string; purpose: string; expiresAt: string }>>("customer_tokens.json", []);
+      all.push({ hash: t.hash, customerId: t.customerId, purpose: t.purpose, expiresAt: t.expiresAt.toISOString() });
+      await this.write("customer_tokens.json", all);
+    });
+  }
+
+  consumeCustomerToken(hash: string, purpose: CustomerTokenPurpose, now: Date) {
+    return this.run(async () => {
+      const all = await this.read<Array<{ hash: string; customerId: string; purpose: string; expiresAt: string }>>("customer_tokens.json", []);
+      const i = all.findIndex((x) => x.hash === hash && x.purpose === purpose && new Date(x.expiresAt).getTime() > now.getTime());
+      if (i < 0) return null;
+      const [gone] = all.splice(i, 1);
+      await this.write("customer_tokens.json", all);
+      return gone.customerId;
+    });
+  }
+
+  customerTokenValid(hash: string, purpose: CustomerTokenPurpose, now: Date) {
+    return this.run(async () =>
+      (await this.read<Array<{ hash: string; purpose: string; expiresAt: string }>>("customer_tokens.json", [])).some(
+        (x) => x.hash === hash && x.purpose === purpose && new Date(x.expiresAt).getTime() > now.getTime(),
+      ),
+    );
+  }
+
+  deleteCustomerTokens(customerId: string, purpose: CustomerTokenPurpose) {
+    return this.run(async () => {
+      const all = await this.read<Array<{ customerId: string; purpose: string }>>("customer_tokens.json", []);
+      const rest = all.filter((x) => !(x.customerId === customerId && x.purpose === purpose));
+      if (rest.length !== all.length) await this.write("customer_tokens.json", rest);
+    });
+  }
+
+  listOrdersForCustomer(customerId: string) {
+    return this.run(async () =>
+      (await this.read<Order[]>("orders.json", []))
+        .filter((o) => o.customerId === customerId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)),
+    );
+  }
+
+  listUnlinkedOrdersByEmail(email: string) {
+    return this.run(async () => (await this.read<Order[]>("orders.json", [])).filter((o) => !o.customerId && sameEmail(o.email, email)));
+  }
+
+  linkOrder(orderId: string, customerId: string) {
+    return this.run(async () => {
+      const orders = await this.read<Order[]>("orders.json", []);
+      const o = orders.find((x) => x.id === orderId);
+      if (!o) return false;
+      if (o.customerId) return o.customerId === customerId;
+      o.customerId = customerId;
+      await this.write("orders.json", orders);
       return true;
     });
   }

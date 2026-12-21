@@ -380,7 +380,7 @@ describe("AdminShell", () => {
   it("has the menu on the left with an active item, the Orders badge, and the top bar with title, shop link and log out", () => {
     shell();
     const menu = screen.getByRole("navigation", { name: "Admin" });
-    expect(within(menu).getAllByRole("link").map((l) => l.textContent)).toEqual(["Dashboard", "Orders3", "Products", "Leads", "Settings"]);
+    expect(within(menu).getAllByRole("link").map((l) => l.textContent)).toEqual(["Dashboard", "Orders3", "Products", "Customers", "Leads", "Settings"]);
     expect(within(menu).getByRole("link", { name: /^Orders/ })).toHaveAttribute("aria-current", "page");
     expect(within(menu).getByTestId("unseen-badge")).toHaveTextContent("3");
     expect(screen.getByText("Test Nursery")).toBeInTheDocument();

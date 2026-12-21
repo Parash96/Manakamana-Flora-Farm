@@ -15,6 +15,7 @@ import { allow, looksLikeBot } from "@/lib/rateLimit";
 import { getEsewaConfig, type EsewaForm } from "@/lib/esewa";
 import { siteBase, startAttempt } from "@/lib/esewaFlow";
 import { quoteForOrder } from "@/lib/deliveryQuote";
+import { customerFromRequest } from "@/lib/customerSession";
 
 export const dynamic = "force-dynamic";
 
@@ -78,11 +79,16 @@ export async function POST(req: Request): Promise<Response> {
     return json({ errors: { payment: "eSewa is not available right now" } }, 422);
   }
 
+  // The owner of the order comes from the session cookie only, never from the body. A missing, stale or
+  // invalid session simply places a guest order: checkout never fails because of auth.
+  const me = await customerFromRequest(req).catch(() => null);
+
   const order = await store.createOrder(
     {
       name: customer.name,
       phone: customer.phone,
       ...(customer.email ? { email: customer.email } : {}),
+      ...(me ? { customerId: me.id } : {}),
       address: customer.address,
       area: customer.area,
       deliveryDate: customer.deliveryDate,

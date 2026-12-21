@@ -7,6 +7,7 @@ export const NAV = [
   { href: "/admin", label: "Dashboard", d: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" },
   { href: "/admin/orders", label: "Orders", d: "M6 6h15l-2 9H8L6 6zm0 0L5 3H2M9 20h.01M18 20h.01", badge: true },
   { href: "/admin/products", label: "Products", d: "M12 21V11M12 11c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z" },
+  { href: "/admin/customers", label: "Customers", d: "M16 20v-1.5a3.5 3.5 0 00-3.5-3.5h-3A3.5 3.5 0 006 18.5V20M11 12a3 3 0 100-6 3 3 0 000 6zM18 9v6M21 12h-6" },
   { href: "/admin/leads", label: "Leads", d: "M4 5h16v11H9l-5 4V5z" },
   { href: "/admin/settings", label: "Settings", d: "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2l-1-2-3 1 .5 2L6 8.500 4 8l-1 3 2 1v2l-2 1 1 3 2-.5L7.500 19l-.5 2 3 1 1-2h2l1 2 3-1-.5-2 1.500-1.500 2 .5 1-3-2-1v-2z" },
 ] as const;

@@ -112,3 +112,6 @@ export const ChevronLeft = (p: P) => (
 export const ChevronRight = (p: P) => (
   <svg {...base(p)}><path d="m9 5 7 7-7 7" /></svg>
 );
+export const UserIcon = (p: P) => (
+  <svg {...base(p)}><circle cx="12" cy="8.5" r="3.6" /><path d="M5 20c.6-3.6 3.6-5.6 7-5.6s6.4 2 7 5.6" /></svg>
+);

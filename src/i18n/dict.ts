@@ -43,7 +43,7 @@ const en = {
   "checkout.phoneInvalid": "Please enter a valid phone number.",
   "checkout.required": "This field is required.",
   "checkout.thanks":
-    "Thank you! We've received your order and will contact you shortly to confirm.",
+    "Thank you! Your order is confirmed.",
   "checkout.orderId": "Order ID",
   "checkout.error": "Something went wrong. Please try again.",
   "checkout.deliveryLine": "Delivery: by distance (to be confirmed)",
@@ -452,7 +452,7 @@ const ne: Record<DictKey, string> = {
   "checkout.phoneInvalid": "कृपया मान्य फोन नम्बर राख्नुहोस्।",
   "checkout.required": "यो फिल्ड आवश्यक छ।",
   "checkout.thanks":
-    "धन्यवाद! हामीले तपाईंको अर्डर प्राप्त गर्‍यौं र पुष्टि गर्न छिट्टै सम्पर्क गर्नेछौं।",
+    "धन्यवाद! तपाईंको अर्डर पक्का भयो।",
   "checkout.orderId": "अर्डर नम्बर",
   "checkout.error": "केही गडबड भयो। कृपया फेरि प्रयास गर्नुहोस्।",
   "checkout.deliveryLine": "डेलिभरी: दूरीअनुसार (पुष्टि गरिनेछ)",

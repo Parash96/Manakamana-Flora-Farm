@@ -322,7 +322,7 @@ describe("cart page", () => {
 describe("thank-you page", () => {
   it("shows the exact brief text and the order id for a server id", () => {
     render(<OrderThanks lang="en" id="MFF-20261213-0007" />);
-    expect(screen.getByText("Thank you! We've received your order and will contact you shortly to confirm.")).toBeInTheDocument();
+    expect(screen.getByText("Thank you! Your order is confirmed.")).toBeInTheDocument();
     expect(
       screen.getByText("Thank you for choosing Plant House Manakamana Nursery. We will contact you shortly to arrange delivery."),
     ).toBeInTheDocument();
@@ -339,7 +339,7 @@ describe("thank-you page", () => {
 
   it("never claims receipt for a temporary T-id", () => {
     render(<OrderThanks lang="en" id="MFF-20261213-TAB12" />);
-    expect(screen.queryByText(/received your order/i)).toBeNull();
+    expect(screen.queryByText(/your order is confirmed/i)).toBeNull();
     expect(screen.getByRole("heading", { name: /can't confirm/i })).toBeInTheDocument();
   });
 });

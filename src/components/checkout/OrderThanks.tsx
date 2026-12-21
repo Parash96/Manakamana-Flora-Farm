@@ -117,7 +117,7 @@ export function OrderThanks({
       <p className="mt-4 max-w-xl text-lg text-cream/85">{t("order.thankYou", lang)}</p>
       <div className="mt-8 rounded-[1.5rem] border border-cream/15 bg-cream/[0.04] p-5 md:p-6" data-testid="order-number">
         <p className="text-sm text-cream/70">{t("checkout.orderId", lang)}</p>
-        <p className="mt-1 font-heading text-3xl tracking-wide break-all tabular-nums">{id}</p>
+        <p className="mt-1 font-heading text-[clamp(1.5rem,7vw,2.25rem)] tracking-wide whitespace-nowrap tabular-nums">{id}</p>
         <p className="mt-2 text-sm text-cream/60">{t("order.keepId", lang)}</p>
       </div>
       {order ? <Breakdown lang={lang} order={order} /> : null}

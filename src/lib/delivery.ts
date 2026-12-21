@@ -27,19 +27,22 @@ export interface LoadLine {
   label?: string;
 }
 
-/** Bike or car for the whole cart. Any heavy item, more than 4 pots, or more than 10 small items = car. */
+const plural = (qty: number, noun: string) => `${qty} ${qty === 1 || /s$/i.test(noun) ? noun : `${noun}s`}`;
+
+/**
+ * Bike or car for the whole cart. Any heavy item, more than 4 pots, or more than 10 small items = car.
+ * The reason lists everything that forced the car, e.g. "Car: 2 big pots" or "Car: 1 big pot, 6 pots".
+ */
 export function vehicleFor(lines: LoadLine[]): { vehicle: Vehicle; reason: string } {
-  const heavy = lines.filter((l) => l.load === "heavy" && l.qty > 0);
-  if (heavy.length > 0) {
-    const text = heavy.map((l) => `${l.qty} ${l.label ?? "heavy item"}`).join(", ");
-    return { vehicle: "car", reason: `Car: ${text}` };
-  }
+  const reasons = lines
+    .filter((l) => l.load === "heavy" && l.qty > 0)
+    .map((l) => plural(l.qty, (l.label ?? "heavy item").toLowerCase()));
   const sum = (k: DeliveryLoad) => lines.filter((l) => l.load === k).reduce((n, l) => n + Math.max(0, l.qty), 0);
   const pots = sum("pot");
-  if (pots > MAX_POTS_BIKE) return { vehicle: "car", reason: `Car: ${pots} pots` };
+  if (pots > MAX_POTS_BIKE) reasons.push(plural(pots, "pot"));
   const small = sum("small");
-  if (small > MAX_SMALL_BIKE) return { vehicle: "car", reason: `Car: ${small} small items` };
-  return { vehicle: "bike", reason: "Bike" };
+  if (small > MAX_SMALL_BIKE) reasons.push(plural(small, "small item"));
+  return reasons.length > 0 ? { vehicle: "car", reason: `Car: ${reasons.join(", ")}` } : { vehicle: "bike", reason: "Bike" };
 }
 
 /** Distance shown to the customer: one decimal. The fee is computed from this, so the shown km reproduces it. */

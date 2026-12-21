@@ -51,7 +51,7 @@ describe("POST /api/delivery/quote", () => {
   });
   it("car cart from stored tags (big pot heavy; soil bag heavy)", async () => {
     vi.stubGlobal("fetch", osrm(5000));
-    expect(await (await q({ ...TEST_PIN, items: [item("p1", "pot-big", 2)] })).json()).toMatchObject({ vehicle: "car", reason: "Car: 2 Big pot", fee: 450 });
+    expect(await (await q({ ...TEST_PIN, items: [item("p1", "pot-big", 2)] })).json()).toMatchObject({ vehicle: "car", reason: "Car: 2 big pots", fee: 450 });
     expect(await (await q({ ...TEST_PIN, items: [item("soil", "25-kg", 1)] })).json()).toMatchObject({ vehicle: "car", reason: "Car: 1 25 kg bag" });
   });
   it("5 small pots is a car, 4 is a bike; none-tagged items never count; untagged supply counts as small", async () => {
@@ -153,7 +153,7 @@ describe("POST /api/orders delivery", () => {
     expect(text).toContain("+9779812345678");
     expect(text).toContain("https://wa.me/9779812345678");
     expect(text).toContain("google.com/maps?q=28.2096,83.9856");
-    expect(text).toContain("Car: 2 Big pot");
+    expect(text).toContain("Car: 2 big pots");
     expect(text).toContain("Delivery: Rs. 450");
     expect(text).toContain("Total: Rs. 650");
     vi.unstubAllEnvs();

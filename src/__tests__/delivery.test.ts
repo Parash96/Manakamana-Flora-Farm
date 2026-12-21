@@ -28,7 +28,10 @@ describe("vehicleFor", () => {
     expect(vehicleFor([{ load: "none", qty: 50 }]).vehicle).toBe("bike");
   });
   it("any heavy item means car, with the item in the reason", () => {
-    expect(vehicleFor([{ load: "heavy", qty: 2, label: "Big pot" }])).toEqual({ vehicle: "car", reason: "Car: 2 Big pot" });
+    expect(vehicleFor([{ load: "heavy", qty: 2, label: "Big pot" }])).toEqual({ vehicle: "car", reason: "Car: 2 big pots" });
+    expect(vehicleFor([{ load: "heavy", qty: 1, label: "Big pot" }]).reason).toBe("Car: 1 big pot");
+    expect(vehicleFor([{ load: "heavy", qty: 1, label: "Big pot" }, { load: "pot", qty: 6 }]).reason).toBe("Car: 1 big pot, 6 pots");
+    expect(vehicleFor([{ load: "pot", qty: 5 }, { load: "small", qty: 11 }]).reason).toBe("Car: 5 pots, 11 small items");
     expect(vehicleFor([{ load: "small", qty: 1 }, { load: "heavy", qty: 1 }]).vehicle).toBe("car");
   });
   it("pots: 4 is bike, 5 is car (aggregated across lines)", () => {

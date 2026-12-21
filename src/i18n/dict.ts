@@ -108,6 +108,8 @@ const en = {
   "common.heroTitle": "Grow Something Beautiful",
   "common.heroSub":
     "Perennials, seasonal flowers, ornamentals & fruit plants — nurtured in Chauthe, Pokhara.",
+  "common.heroWelcome":
+    "We grow plants of every size, from seasonal blooms to fruit trees. Order online for delivery anywhere in Pokhara, or visit our nursery in Chauthe. Our team will help you find the right plant for your home or garden.",
   "common.shopPlants": "Shop Plants",
   "common.visitNursery": "Visit the Nursery",
   "common.loading": "Loading…",
@@ -169,7 +171,6 @@ const en = {
   "home.featuredAll": "Shop all plants",
   "home.featuredMore": "See more plants",
   "home.metaTitle": "Plant Nursery in Pokhara — Buy Plants Online",
-  "home.heroEyebrow": "Plant nursery · Chauthe, Pokhara",
   "home.categories": "Shop by category",
   "home.categoriesLead": "From flowering shrubs to fruit saplings, and the pots and soil to grow them in.",
   "home.catLine.perennials": "Roses, jasmine and hibiscus that come back year after year.",
@@ -504,6 +505,8 @@ const ne: Record<DictKey, string> = {
   "common.heroTitle": "केही सुन्दर उमार्नुहोस्",
   "common.heroSub":
     "बहुवर्षीय, मौसमी फूल, सजावटी र फलफूलका बिरुवा — चौथे, पोखरामा हुर्काइएका।",
+  "common.heroWelcome":
+    "हामी मौसमी फूलदेखि फलफूलका बोटसम्म, हरेक आकारका बिरुवा हुर्काउँछौं। पोखराभित्र जहाँसुकै डेलिभरीका लागि अनलाइन अर्डर गर्नुहोस्, वा चौथेस्थित हाम्रो नर्सरीमा आउनुहोस्। तपाईंको घर वा बगैंचाका लागि उपयुक्त बिरुवा छान्न हाम्रो टोलीले सहयोग गर्नेछ।",
   "common.shopPlants": "बिरुवा किन्नुहोस्",
   "common.visitNursery": "नर्सरी घुम्न आउनुहोस्",
   "common.loading": "लोड हुँदैछ…",
@@ -565,7 +568,6 @@ const ne: Record<DictKey, string> = {
   "home.featuredAll": "सबै बिरुवा हेर्नुहोस्",
   "home.featuredMore": "थप बिरुवा हेर्नुहोस्",
   "home.metaTitle": "पोखराको बिरुवा नर्सरी — अनलाइन बिरुवा किन्नुहोस्",
-  "home.heroEyebrow": "बिरुवा नर्सरी · चौथे, पोखरा",
   "home.categories": "प्रकारअनुसार किन्नुहोस्",
   "home.categoriesLead": "फूल फुल्ने झाडीदेखि फलफूलका बिरुवासम्म, अनि तिनलाई हुर्काउने गमला र माटो पनि।",
   "home.catLine.perennials": "हरेक वर्ष फेरि फुल्ने गुलाफ, चमेली र गुड्हल।",

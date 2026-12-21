@@ -88,7 +88,7 @@ export interface EsewaForm {
   fields: Record<string, string>;
 }
 
-/** Signed form fields. Amount = plants subtotal; no tax/service/delivery charge. */
+/** Signed form fields. Amount = order total (plants + delivery); no tax/service charge. */
 export async function buildEsewaForm(opts: {
   cfg: EsewaConfig;
   uuid: string;

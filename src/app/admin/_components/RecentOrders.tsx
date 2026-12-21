@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Order } from "@/data/types";
 import { formatNpr } from "@/lib/money";
+import { orderTotal } from "@/lib/orderTotal";
 import { nepalDateTime } from "../_lib/format";
 import { isUnseen } from "../_lib/orderView";
 import { PaymentStatus } from "./PaymentStatus";
@@ -36,7 +37,7 @@ export function RecentOrders({ orders, limit = 5 }: { orders: Order[]; limit?: n
                     </span>
                   </span>
                   <PaymentStatus order={o} />
-                  <span className="font-semibold">{formatNpr(o.subtotal, "en")}</span>
+                  <span className="font-semibold">{formatNpr(orderTotal(o), "en")}</span>
                 </Link>
               </li>
             );

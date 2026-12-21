@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import type { ManualPayment, Order, OrderStatus } from "@/data/types";
 import { formatNpr } from "@/lib/money";
+import { orderTotal } from "@/lib/orderTotal";
 import { orderMessage } from "@/lib/orderMessage";
 import { toWhatsAppNumber } from "@/lib/phone";
 import { waUrl } from "@/lib/whatsapp";
@@ -47,6 +48,7 @@ function OrderRow({ order, nested = false }: { order: Order; nested?: boolean })
   const [error, setError] = useState<ReactNode>(null);
   const wa = toWhatsAppNumber(order.phone);
   const fresh = !seen && status === "new";
+  const q = order.deliveryQuote;
 
   async function toggle() {
     const next = !open;
@@ -115,6 +117,7 @@ function OrderRow({ order, nested = false }: { order: Order; nested?: boolean })
           onClick={toggle}
           aria-expanded={open}
           aria-controls={detailsId}
+          data-order-toggle
           className="flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl p-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-base"
         >
           <span className="min-w-0 flex-1 basis-48">
@@ -127,7 +130,7 @@ function OrderRow({ order, nested = false }: { order: Order; nested?: boolean })
             </span>
           </span>
           <span className="text-right">
-            <span className="block font-semibold">{formatNpr(order.subtotal, "en")}</span>
+            <span className="block font-semibold">{formatNpr(orderTotal(order), "en")}</span>
             <span className="block text-xs text-base/70">{STATUS_LABEL[status]}</span>
           </span>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}>
@@ -179,11 +182,23 @@ function OrderRow({ order, nested = false }: { order: Order; nested?: boolean })
               </li>
             ))}
           </ul>
-          <p className="border-t border-base/10 pt-2 text-sm">
-            <span className="font-semibold">Total (plants): {formatNpr(order.subtotal, "en")}</span>
-            <br />
-            <span className="text-base/70">Delivery: by distance (to be confirmed)</span>
-          </p>
+          <div className="border-t border-base/10 pt-2 text-sm">
+            <p className="m-0 flex justify-between gap-3"><span>Plants</span><span>{formatNpr(order.subtotal, "en")}</span></p>
+            {q ? (
+              <p className="m-0 flex justify-between gap-3"><span>Delivery ({q.vehicle})</span><span>{formatNpr(q.fee, "en")}</span></p>
+            ) : (
+              <p className="m-0 text-base/70">Delivery: not charged on this order</p>
+            )}
+            <p className="m-0 flex justify-between gap-3 font-semibold"><span>Total</span><span>{formatNpr(orderTotal(order), "en")}</span></p>
+            {q && (
+              <p className="m-0 mt-1 text-base/70">
+                {q.reason} · {q.distanceKm} km{q.routed ? "" : " (straight-line estimate)"} ·{" "}
+                <a className="underline underline-offset-4" href={`https://www.openstreetmap.org/?mlat=${q.lat}&mlon=${q.lng}#map=17/${q.lat}/${q.lng}`} target="_blank" rel="noopener noreferrer">
+                  Open pin on map
+                </a>
+              </p>
+            )}
+          </div>
           <dl className="grid gap-1 text-sm">
             <div><dt className="inline font-medium">Ordered: </dt><dd className="inline">{nepalDateTime(order.createdAt)}</dd></div>
             <div><dt className="inline font-medium">Customer: </dt><dd className="inline">{order.name}</dd></div>
@@ -210,27 +225,60 @@ function OrderRow({ order, nested = false }: { order: Order; nested?: boolean })
   );
 }
 
-/** Newest first. `groupByDay` adds a heading per Nepal calendar day (the order history view). */
+/** Orders shown at first, and added by each "See more". */
+export const PAGE_SIZE = 7;
+
+/**
+ * Newest first, 7 at a time with a "See more" button. `groupByDay` adds a heading per Nepal calendar day
+ * (the order history view); the list is cut first, then grouped. Remount it (key) to reset the count.
+ */
 export function OrdersList({ orders, groupByDay = false, empty = "No orders yet." }: { orders: Order[]; groupByDay?: boolean; empty?: string }) {
+  const [shown, setShown] = useState(PAGE_SIZE);
+  const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  const root = useRef<HTMLDivElement>(null);
   const sorted = [...orders].sort(byNewest);
+  const visible = sorted.slice(0, shown);
+  const older = sorted.length - visible.length;
+
+  useEffect(() => {
+    if (focusIndex === null) return;
+    root.current?.querySelectorAll<HTMLElement>("[data-order-toggle]")[focusIndex]?.focus();
+    setFocusIndex(null);
+  }, [focusIndex]);
+
   if (sorted.length === 0) return <p className="py-8 text-center text-base/70">{empty}</p>;
+  const more = older > 0 && (
+    <button
+      type="button"
+      onClick={() => {
+        setFocusIndex(visible.length);
+        setShown(shown + PAGE_SIZE);
+      }}
+      className={`${btnGhost} w-full`}
+    >
+      See more ({older} older)
+    </button>
+  );
   if (!groupByDay) {
     return (
-      <div className="space-y-3">
-        {sorted.map((o) => <OrderRow key={o.id} order={o} />)}
+      <div ref={root} className="space-y-3">
+        {visible.map((o) => <OrderRow key={o.id} order={o} />)}
+        {more}
       </div>
     );
   }
+  const dayTotals = new Map(groupByNepalDay(sorted).map((g) => [g.key, g.orders.length]));
   return (
-    <div className="space-y-6">
-      {groupByNepalDay(sorted).map((g) => (
+    <div ref={root} className="space-y-6">
+      {groupByNepalDay(visible).map((g) => (
         <section key={g.key} aria-label={g.label} className="space-y-3">
           <h2 className="font-heading text-lg font-semibold text-base/80">
-            {g.label} <span className="font-sans text-sm font-normal text-base/60">· {g.orders.length} order{g.orders.length === 1 ? "" : "s"}</span>
+            {g.label} <span className="font-sans text-sm font-normal text-base/60">· {dayTotals.get(g.key)} order{dayTotals.get(g.key) === 1 ? "" : "s"}</span>
           </h2>
           {g.orders.map((o) => <OrderRow key={o.id} order={o} nested />)}
         </section>
       ))}
+      {more}
     </div>
   );
 }

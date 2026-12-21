@@ -83,24 +83,8 @@ export function SettingsForm({ settings, telegramConfigured }: { settings: Setti
       <section className={`${card} space-y-4`}>
         <h2 className="text-xl font-semibold">Payment details</h2>
         <p className="text-sm text-base/70">
-          Shown to customers on their order page after they order, so only enter details meant for customers paying you. A block appears only when its switch is on and the account number / ID is filled in. You can change these any time; no code change is needed. You confirm each payment yourself and mark the order paid.
+          Customers who choose eSewa see your QR (with a Download button), your eSewa ID and the exact amount on their order page. eSewa is offered at checkout only when the switch is on and the eSewa ID is filled in (or online eSewa is set up). You confirm each payment yourself and mark the order paid.
         </p>
-
-        <fieldset className="space-y-3 rounded-xl border border-base/15 p-3">
-          <legend className="px-1 text-sm font-medium">Bank / Mobile banking QR</legend>
-          <p className="text-sm text-base/70">
-            Upload your bank&apos;s Fonepay / NepalPay merchant QR below and switch this on. Customers who choose bank transfer see these details and the QR on their order page, and can pay from any mobile banking app. The details show only when the switch is on AND the account number is filled in.
-          </p>
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-medium">Show bank details to customers</span>
-            <Switch checked={s.payments.bank.show} onChange={(v) => setPay("bank", { show: v })} label="Show bank details to customers" />
-          </div>
-          <Field label="Bank name" value={s.payments.bank.bankName} onChange={(v) => setPay("bank", { bankName: v })} />
-          <Field label="Account holder name" value={s.payments.bank.accountName} onChange={(v) => setPay("bank", { accountName: v })} />
-          <Field label="Account number" value={s.payments.bank.accountNumber} onChange={(v) => setPay("bank", { accountNumber: v })} inputMode="text" />
-          <Field label="Branch" value={s.payments.bank.branch} onChange={(v) => setPay("bank", { branch: v })} />
-          <QrField label="Bank / Fonepay QR" url={s.payments.bank.qrUrl} onChange={(v) => setPay("bank", { qrUrl: v })} slug="qr-bank" />
-        </fieldset>
 
         <fieldset className="space-y-3 rounded-xl border border-base/15 p-3">
           <legend className="px-1 text-sm font-medium">eSewa (pay to our eSewa ID)</legend>

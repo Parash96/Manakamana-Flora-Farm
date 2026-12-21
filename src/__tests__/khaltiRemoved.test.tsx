@@ -24,8 +24,9 @@ describe("legacy Khalti data", () => {
 
   it("an old Khalti order has no manual details, so its order page shows the generic fallback text", () => {
     expect(manualPayFor("Khalti", undefined)).toBeNull();
-    render(<OrderThanks lang="en" id="MFF-20261201-0001" payment={null} manual="fallback" subtotal={200} />);
+    render(<OrderThanks lang="en" id="MFF-20261201-0001" payment={null} manual="fallback" order={{ payment: "Khalti", items: legacyOrder.items, subtotal: 200 }} />);
     expect(screen.queryByText(/khalti/i)).toBeNull();
+    expect(screen.getByTestId("order-total")).toHaveTextContent("Rs. 200"); // no deliveryQuote: total = subtotal
   });
 
   it("an old settings row with payments.khalti parses and the block is dropped on save", () => {
@@ -47,15 +48,15 @@ describe("mobile banking wording", () => {
 
   const bank = (qrUrl?: string) => ({ method: "Bank Transfer" as const, rows: [{ key: "accountNumber" as const, value: "0123", copy: true }], ...(qrUrl ? { qrUrl } : {}) });
   it("the order page bank card shows the Fonepay / NepalPay hint above the QR, in both languages", () => {
-    const en = render(<ManualPayCard lang="en" id="MFF-1" subtotal={100} pay={bank("/uploads/qr-bank-1-960.webp")} />);
+    const en = render(<ManualPayCard lang="en" id="MFF-1" amount={100} pay={bank("/uploads/qr-bank-1-960.webp")} />);
     expect(screen.getByText("Scan with any mobile banking app (Fonepay / NepalPay)")).toBeInTheDocument();
     en.unmount();
-    render(<ManualPayCard lang="ne" id="MFF-1" subtotal={100} pay={bank("/uploads/qr-bank-1-960.webp")} />);
+    render(<ManualPayCard lang="ne" id="MFF-1" amount={100} pay={bank("/uploads/qr-bank-1-960.webp")} />);
     expect(screen.getByText(dict.ne["pay.manual.bankHint"])).toBeInTheDocument();
   });
 
   it("no QR means no hint", () => {
-    render(<ManualPayCard lang="en" id="MFF-1" subtotal={100} pay={bank()} />);
+    render(<ManualPayCard lang="en" id="MFF-1" amount={100} pay={bank()} />);
     expect(screen.queryByText(/Fonepay/)).toBeNull();
   });
 });

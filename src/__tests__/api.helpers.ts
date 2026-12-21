@@ -31,6 +31,12 @@ export async function setupStore() {
 /** A pin inside Pokhara (the nursery). Order tests get it automatically unless the body sets its own `pin`. */
 export const TEST_PIN = { lat: 28.2096, lng: 83.9856 };
 
+/** Our own eSewa ID + QR set up in settings (what the owner does in Admin -> Settings). */
+export async function enableManualEsewa(store: LocalStore) {
+  const s = await store.getSettings();
+  await store.saveSettings({ ...s, payments: { ...s.payments, esewa: { show: true, id: "9800000000", name: "Owner", qrUrl: "/uploads/qr-esewa-1-960.webp" } } });
+}
+
 export function post(url: string, body: unknown, ip = "1.2.3.4"): Request {
   if (url === "/api/orders" && body && typeof body === "object" && !("pin" in body)) body = { ...body, pin: TEST_PIN };
   return new Request(`http://localhost${url}`, {

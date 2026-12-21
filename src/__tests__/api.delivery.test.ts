@@ -141,6 +141,23 @@ describe("POST /api/orders delivery", () => {
     expect(j.notices).toBeUndefined();
     expect(await ctx.store.listOrders()).toHaveLength(0);
   });
+  it("the owner's alert (CallMeBot, mocked) carries phone, wa.me link, map pin, vehicle, delivery line and total", async () => {
+    vi.stubEnv("CALLMEBOT_PHONE", "+9779800000000");
+    vi.stubEnv("CALLMEBOT_APIKEY", "KEY");
+    const f = osrm(5000);
+    vi.stubGlobal("fetch", f);
+    const res = await place(orderBody({}, [{ productId: "p1", slug: "rose", optionKey: "pot-big", qty: 2, unitPrice: 100 }]));
+    expect(res.status).toBe(201);
+    await vi.waitFor(() => expect(f.mock.calls.some((c) => String(c[0]).includes("api.callmebot.com"))).toBe(true));
+    const text = new URL(String(f.mock.calls.find((c) => String(c[0]).includes("api.callmebot.com"))![0])).searchParams.get("text")!;
+    expect(text).toContain("+9779812345678");
+    expect(text).toContain("https://wa.me/9779812345678");
+    expect(text).toContain("google.com/maps?q=28.2096,83.9856");
+    expect(text).toContain("Car: 2 Big pot");
+    expect(text).toContain("Delivery: Rs. 450");
+    expect(text).toContain("Total: Rs. 650");
+    vi.unstubAllEnvs();
+  });
   it("no quotedFee is accepted (server number wins)", async () => {
     vi.stubGlobal("fetch", osrm(3000));
     expect((await place(orderBody())).status).toBe(201);

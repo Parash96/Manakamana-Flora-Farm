@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeProduct } from "./fixtures";
 import { toCatalog } from "@/shop/catalog";
 import { nepalTomorrow } from "@/data/schemas";
-import { waUrl } from "@/lib/whatsapp";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -12,15 +11,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
 }));
 
-const go = vi.fn();
-const close = vi.fn();
-const navigateTab = vi.fn();
-let mobile = false;
-vi.mock("@/lib/openUrl", () => ({
-  isMobileDevice: () => mobile,
-  reserveWindow: () => ({ go, close }),
-  openUrl: (u: string) => navigateTab(u),
-}));
+const open = vi.fn();
 
 vi.mock("@/components/checkout/DeliveryMap", async () => ({ default: (await import("./deliveryPin")).FakeMap }));
 import { dropPin } from "./deliveryPin";
@@ -65,10 +56,8 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   push.mockClear();
-  go.mockClear();
-  close.mockClear();
-  navigateTab.mockClear();
-  mobile = false;
+  open.mockClear();
+  vi.stubGlobal("open", open);
   vi.unstubAllGlobals();
 });
 
@@ -91,13 +80,13 @@ describe("checkout form", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("has no area choice (delivery is Pokhara only) and offers the three payment methods (no Khalti)", async () => {
+  it("has no area choice (delivery is Pokhara only); eSewa is hidden until it can take payment (no Bank Transfer, no Khalti)", async () => {
     seedCart();
     render(<Checkout />);
     await screen.findByLabelText(/payment method/i);
     expect(screen.queryByLabelText(/^area/i)).toBeNull();
     const pay = screen.getByLabelText(/payment method/i);
-    expect(within(pay).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual(["Cash on Delivery", "eSewa", "Bank Transfer"]);
+    expect(within(pay).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual(["Cash on Delivery"]);
   });
 
   it("sets the date minimum to tomorrow in Nepal time", async () => {
@@ -117,19 +106,17 @@ describe("checkout form", () => {
     expect(hp.closest("[aria-hidden='true']")).not.toBeNull();
   });
 
-  it("on 201 reserves the window, opens waUrl there, saves the hand-off, clears the cart and goes to /order/<id>", async () => {
+  it("on 201 clears the cart, goes to /order/<id>, and opens no window or WhatsApp", async () => {
     seedCart();
     const user = userEvent.setup();
-    const url = waUrl(WA, "hello");
-    const fetchMock = respond(201, { id: "MFF-20261213-0001", message: "hello", waUrl: url });
+    const fetchMock = respond(201, { id: "MFF-20261213-0001" });
     vi.stubGlobal("fetch", fetchMock);
     render(<Checkout />);
     await screen.findByLabelText(/full name/i);
     await fillValid(user);
     await user.click(screen.getByRole("button", { name: /place order/i }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/order/MFF-20261213-0001"));
-    expect(go).toHaveBeenCalledWith(url);
-    expect(close).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
     expect(cartStore.load()).toEqual([]);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.customer).toMatchObject({ name: "Sita Sharma", phone: "+9779812345678", area: "Pokhara", payment: "Cash on Delivery" });
@@ -137,37 +124,7 @@ describe("checkout form", () => {
     expect(body.hp).toBe("");
     expect(typeof body.elapsedMs).toBe("number");
     expect(body.startedAt).toBeUndefined();
-    expect(JSON.parse(sessionStorage.getItem("mff-order:MFF-20261213-0001")!)).toEqual({ waUrl: url, auto: false });
-  });
-
-  it("on 201 with no waUrl still goes to the thank-you page and closes the reserved window", async () => {
-    seedCart();
-    const user = userEvent.setup();
-    vi.stubGlobal("fetch", respond(201, { id: "MFF-20261213-0002", message: "m", waUrl: null }));
-    render(<Checkout />);
-    await screen.findByLabelText(/full name/i);
-    await fillValid(user);
-    await user.click(screen.getByRole("button", { name: /place order/i }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/order/MFF-20261213-0002"));
-    expect(go).not.toHaveBeenCalled();
-    expect(close).toHaveBeenCalled();
-    expect(cartStore.load()).toEqual([]);
-  });
-
-  it("on mobile does not open a popup; the thank-you page gets an auto-open hand-off", async () => {
-    mobile = true;
-    seedCart();
-    const user = userEvent.setup();
-    const url = waUrl(WA, "hello");
-    vi.stubGlobal("fetch", respond(201, { id: "MFF-20261213-0003", message: "hello", waUrl: url }));
-    render(<Checkout />);
-    await screen.findByLabelText(/full name/i);
-    await fillValid(user);
-    await user.click(screen.getByRole("button", { name: /place order/i }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/order/MFF-20261213-0003"));
-    expect(go).not.toHaveBeenCalled();
-    expect(navigateTab).not.toHaveBeenCalled();
-    expect(JSON.parse(sessionStorage.getItem("mff-order:MFF-20261213-0003")!)).toEqual({ waUrl: url, auto: true });
+    expect(sessionStorage.length).toBe(0); // no WhatsApp hand-off is stored
   });
 
   it("does not send twice on a double click", async () => {
@@ -183,7 +140,7 @@ describe("checkout form", () => {
     await user.dblClick(btn);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: /placing order/i })).toBeDisabled();
-    resolve(new Response(JSON.stringify({ id: "MFF-20261213-0004", message: "m", waUrl: null }), { status: 201 }));
+    resolve(new Response(JSON.stringify({ id: "MFF-20261213-0004" }), { status: 201 }));
     await waitFor(() => expect(push).toHaveBeenCalled());
   });
 
@@ -209,7 +166,6 @@ describe("checkout form", () => {
     expect(cartStore.load()).toEqual([{ productId: "p1", slug: "rose", optionKey: "bag-small", qty: 2, unitPrice: 150 }]);
     expect(screen.getByLabelText(/full name/i)).toHaveValue("Sita Sharma");
     expect(push).not.toHaveBeenCalled();
-    expect(close).toHaveBeenCalled();
     expect(screen.getAllByText("Rs. 300").length).toBeGreaterThan(0);
   });
 
@@ -239,7 +195,6 @@ describe("checkout form", () => {
     expect(alert).not.toHaveTextContent(/thank you/i);
     expect(cartStore.load()).toHaveLength(2);
     expect(push).not.toHaveBeenCalled();
-    expect(close).toHaveBeenCalled();
     const link = screen.getByRole("link", { name: /send order on whatsapp/i });
     const href = link.getAttribute("href")!;
     expect(href).toMatch(new RegExp(`^https://wa\\.me/${WA}\\?text=`));
@@ -370,30 +325,24 @@ describe("cart page", () => {
 describe("thank-you page", () => {
   it("shows the exact brief text and the order id for a server id", () => {
     render(<OrderThanks lang="en" id="MFF-20261213-0007" />);
-    expect(screen.getByText("Thank you! We've received your order and will contact you shortly to confirm.")).toBeInTheDocument();
+    expect(screen.getByText("Thank you! Your order is confirmed.")).toBeInTheDocument();
     expect(
-      screen.getByText("Thank you for choosing Plant House Manakamana Nursery. We will deliver your order shortly. Delivery charges apply based on the distance."),
+      screen.getByText("Thank you for choosing Plant House Manakamana Nursery. We will contact you shortly to arrange delivery."),
     ).toBeInTheDocument();
     expect(screen.getByText("MFF-20261213-0007")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /send on whatsapp/i })).toBeNull();
   });
 
-  it("shows a Send on WhatsApp button from the hand-off, and opens it once on mobile", async () => {
-    mobile = true;
-    const url = waUrl(WA, "hello");
-    sessionStorage.setItem("mff-order:MFF-20261213-0008", JSON.stringify({ waUrl: url, auto: true }));
-    const { unmount } = render(<OrderThanks lang="en" id="MFF-20261213-0008" />);
-    expect(await screen.findByRole("link", { name: /send on whatsapp/i })).toHaveAttribute("href", url);
-    await waitFor(() => expect(navigateTab).toHaveBeenCalledWith(url));
-    unmount();
+  it("ignores any stored WhatsApp hand-off: no WhatsApp button, no navigation", async () => {
+    sessionStorage.setItem("mff-order:MFF-20261213-0008", JSON.stringify({ waUrl: "https://wa.me/9779812345678?text=x", auto: true }));
     render(<OrderThanks lang="en" id="MFF-20261213-0008" />);
-    await screen.findByRole("link", { name: /send on whatsapp/i });
-    expect(navigateTab).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("link", { name: /whatsapp/i })).toBeNull();
+    expect(open).not.toHaveBeenCalled();
   });
 
   it("never claims receipt for a temporary T-id", () => {
     render(<OrderThanks lang="en" id="MFF-20261213-TAB12" />);
-    expect(screen.queryByText(/received your order/i)).toBeNull();
+    expect(screen.queryByText(/your order is confirmed/i)).toBeNull();
     expect(screen.getByRole("heading", { name: /can't confirm/i })).toBeInTheDocument();
   });
 });

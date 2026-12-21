@@ -26,7 +26,7 @@ export interface ManualPay {
 const clean = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const ownQr = (v: unknown) => (clean(v) && isOwnUploadUrl(clean(v)) ? clean(v) : undefined);
 
-/** The block to show for a method, or null (hidden, or the key field is empty) -> fall back to "we'll send details". */
+/** The block to show for a method, or null (hidden, or the key field is empty) -> fall back to "we'll send details". Bank Transfer is legacy: it only serves old orders. */
 export function manualPayFor(method: PaymentMethod, p: Partial<ManualPayments> | undefined): ManualPay | null {
   if (method === "Bank Transfer") {
     const b = p?.bank;
@@ -52,12 +52,14 @@ export function manualPayFor(method: PaymentMethod, p: Partial<ManualPayments> |
 
 export type PayMode = "cod" | "online" | "manual" | "whatsapp";
 
-/** What the checkout tells the customer about each method. Booleans only: no keys ever reach the browser. */
+/**
+ * What the checkout tells the customer about each method. Booleans only: no keys ever reach the browser.
+ * "whatsapp" = eSewa with neither the gateway nor our own ID/QR set up: the checkout does not offer it.
+ */
 export function checkoutModes(online: { esewa: boolean }, p: Partial<ManualPayments> | undefined): Record<CheckoutPaymentMethod, PayMode> {
   const wallet = (m: "eSewa", on: boolean): PayMode => (on ? "online" : manualPayFor(m, p) ? "manual" : "whatsapp");
   return {
     "Cash on Delivery": "cod",
     eSewa: wallet("eSewa", online.esewa),
-    "Bank Transfer": manualPayFor("Bank Transfer", p) ? "manual" : "whatsapp",
   };
 }

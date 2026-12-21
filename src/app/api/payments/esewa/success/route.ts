@@ -5,6 +5,7 @@ import { orderPageUrl, settleOrder, siteBase } from "@/lib/esewaFlow";
 import { clientIp } from "@/lib/clientIp";
 import { allow } from "@/lib/rateLimit";
 import { isPermanentOrderId } from "@/lib/orderSession";
+import { orderTotal } from "@/lib/orderTotal";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export async function GET(req: Request): Promise<Response> {
 
   if (order.paymentStatus === "paid") return go("success"); // repeat hit: idempotent
   if (!order.esewa?.uuids.includes(data.transaction_uuid)) return go("failed");
-  if (parseAmount(data.total_amount) !== order.subtotal) return go("failed");
+  if (parseAmount(data.total_amount) !== orderTotal(order)) return go("failed");
   if (data.status === "PENDING" || data.status === "AMBIGUOUS") return go("pending");
   if (data.status !== "COMPLETE") return go("failed");
 

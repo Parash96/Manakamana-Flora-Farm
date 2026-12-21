@@ -32,7 +32,6 @@ export function Hero({ lang }: { lang: Lang }) {
 
       <div className="mx-auto flex w-full max-w-[90rem] flex-col justify-center px-5 pb-8 md:px-8 md:pb-0">
         <div className="mff-hero-rise max-w-[40rem]">
-          <p className="tracking-ne-safe eyebrow relative z-10 mb-4 md:mb-5">{t("home.heroEyebrow", lang)}</p>
           <div className="flex items-center gap-3 xl:block">
             <h1
               id="hero-title"
@@ -64,6 +63,7 @@ export function Hero({ lang }: { lang: Lang }) {
               {t("common.visitNursery", lang)}
             </Link>
           </div>
+          <p className="relative z-10 mt-6 max-w-[34rem] text-base leading-relaxed text-cream/75 md:text-lg">{t("common.heroWelcome", lang)}</p>
         </div>
       </div>
     </section>

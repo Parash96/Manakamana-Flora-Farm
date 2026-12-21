@@ -153,6 +153,11 @@ describe("claim / profile / resend actions", () => {
   it("need a login; claim reports one neutral error for a wrong total", async () => {
     expect(await redirected(a.claimAction(undefined, form({ lang: "en", order: "MFF-20261222-0001", total: "1" })))).toBe("/account/login");
     await redirected(signup());
+    // still unverified: claiming is refused in both languages
+    expect((await a.claimAction(undefined, form({ lang: "en", order: "MFF-20261222-0001", total: "1" })))?.error).toBe("Verify your email first to add earlier orders.");
+    expect((await a.claimAction(undefined, form({ lang: "ne", order: "MFF-20261222-0001", total: "1" })))?.error).toMatch(/प्रमाणित/);
+    const c = (await ctx.store.getCustomerByEmail("sita@example.com"))!;
+    expect(await ctx.store.updateCustomer(c.rev ?? 0, { ...c, verified: true })).toBe(true);
     expect((await a.claimAction(undefined, form({ lang: "en", order: "MFF-20261222-0001", total: "1" })))?.error).toMatch(/could not match/);
     expect((await a.profileAction(undefined, form({ lang: "en", name: "Sita B", phone: "9801234567" })))?.message).toBe("Saved.");
     expect((await ctx.store.getCustomerByEmail("sita@example.com"))).toMatchObject({ name: "Sita B", phone: "+9779801234567" });

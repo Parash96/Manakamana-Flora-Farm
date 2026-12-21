@@ -63,6 +63,11 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
               {t("acct.claimTitle", lang)}
             </h2>
             <p className="mb-5 text-sm text-cream/70">{t("acct.claimLead", lang)}</p>
+            {me.verified ? null : (
+              <div className="mb-5">
+                <ResendVerify lang={lang} email={me.email} />
+              </div>
+            )}
             <ClaimForm lang={lang} />
           </section>
           <section aria-labelledby="profile-h">

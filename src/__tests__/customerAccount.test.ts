@@ -323,6 +323,14 @@ describe("linking past orders", () => {
   });
 });
 
+/** Sign up and click the verify link (the last mail sent). */
+async function registerVerified(email: string, ip = "1.1.1.1") {
+  const c = await register(email, "12345678", ip);
+  const r = await verifyEmail(tokenIn(sent[sent.length - 1]), at(1));
+  if (!r.ok) throw new Error(r.error);
+  return c;
+}
+
 describe("claim an order", () => {
   async function setup() {
     const store = getStore();
@@ -330,7 +338,7 @@ describe("claim an order", () => {
       orderOf({ email: undefined, subtotal: 500, deliveryQuote: { fee: 150, vehicle: "bike", reason: "Bike", distanceKm: 2, lat: 28.2, lng: 83.9, routed: true } }),
       NOW,
     );
-    const c = await register("claimer@x.co");
+    const c = await registerVerified("claimer@x.co");
     return { store, o, c };
   }
   it("links the order when number and exact total (incl. delivery) match", async () => {
@@ -338,6 +346,18 @@ describe("claim an order", () => {
     expect(await claimOrder(c.id, o.id, "650", "1.1.1.1", NOW)).toEqual({ ok: true, orderId: o.id });
     expect((await store.getOrder(o.id))!.customerId).toBe(c.id);
     expect((await store.listOrdersForCustomer(c.id)).map((x) => x.id)).toEqual([o.id]);
+  });
+  it("an unverified account cannot claim: refused with its own error and no store write (not even a rate-limit hit)", async () => {
+    const { store, o } = await setup();
+    const u = await register("throwaway@x.co", "12345678", "2.2.2.2");
+    expect(u.verified).toBe(false);
+    const writes = vi.spyOn(store, "linkOrder");
+    const hits = vi.spyOn(store, "hit");
+    expect(await claimOrder(u.id, o.id, "650", "2.2.2.2", NOW)).toEqual({ ok: false, error: "unverified" });
+    expect(writes).not.toHaveBeenCalled();
+    expect(hits).not.toHaveBeenCalled();
+    expect((await store.getOrder(o.id))!.customerId).toBeUndefined();
+    expect(await store.listOrdersForCustomer(u.id)).toEqual([]);
   });
   it("accepts a lower-case number and a comma/Rs prefix, rejects the subtotal alone and off-by-one totals", async () => {
     const { o, c } = await setup();
@@ -369,13 +389,13 @@ describe("claim an order", () => {
   });
   it("also limits per IP across accounts, and per order across accounts and IPs", async () => {
     const { o } = await setup();
-    const a = await register("a@x.co", "12345678", "1.1.1.1");
-    const b = await register("b@x.co", "12345678", "1.1.1.2");
+    const a = await registerVerified("a@x.co", "1.1.1.1");
+    const b = await registerVerified("b@x.co", "1.1.1.2");
     for (let i = 0; i < 10; i++) await claimOrder(i % 2 ? a.id : b.id, o.id, String(i), `7.7.7.${i}`, NOW);
     expect(await claimOrder(a.id, o.id, "650", "7.7.7.99", NOW)).toEqual({ ok: false, error: "tooMany" }); // per-order bucket
     // one IP, many accounts: 20 tries in the window, whatever the accounts
     const ids: string[] = [];
-    for (let k = 0; k < 5; k++) ids.push((await register(`ip${k}@x.co`, "12345678", `1.2.${k}.1`)).id);
+    for (let k = 0; k < 5; k++) ids.push((await registerVerified(`ip${k}@x.co`, `1.2.${k}.1`)).id);
     let n = 0;
     for (const id of ids.slice(0, 4)) for (let i = 0; i < 5; i++) expect(await claimOrder(id, `MFF-20260101-${String(1000 + n++)}`, "1", "8.8.8.8", NOW)).toEqual({ ok: false, error: "claimFailed" });
     expect(await claimOrder(ids[4], "MFF-20260101-2000", "1", "8.8.8.8", NOW)).toEqual({ ok: false, error: "tooMany" });

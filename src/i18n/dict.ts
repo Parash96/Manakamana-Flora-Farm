@@ -513,6 +513,7 @@ const en = {
   "acct.err.unavailable": "Accounts are not available right now. You can still order as a guest.",
   "acct.err.tokenBad": "This link is invalid or has expired.",
   "acct.err.claimFailed": "We could not match that order number and total.",
+  "acct.err.unverified": "Verify your email first to add earlier orders.",
   "acct.err.noMail": "We could not send the email right now. Please try again later.",
   "acct.checkoutHint": "Logged in as {email}. Your order will be saved to your account.",
 
@@ -1039,6 +1040,7 @@ const ne: Record<DictKey, string> = {
   "acct.err.unavailable": "खाता सेवा अहिले उपलब्ध छैन। तपाईं अतिथिका रूपमा अर्डर गर्न सक्नुहुन्छ।",
   "acct.err.tokenBad": "यो लिङ्क मान्य छैन वा म्याद सकिएको छ।",
   "acct.err.claimFailed": "त्यो अर्डर नम्बर र जम्मा रकम मिलेन।",
+  "acct.err.unverified": "अघिल्ला अर्डर थप्न पहिले आफ्नो इमेल प्रमाणित गर्नुहोस्।",
   "acct.err.noMail": "अहिले इमेल पठाउन सकिएन। कृपया पछि फेरि प्रयास गर्नुहोस्।",
   "acct.checkoutHint": "{email} बाट लगइन भएको छ। तपाईंको अर्डर खातामा सुरक्षित हुनेछ।",
 

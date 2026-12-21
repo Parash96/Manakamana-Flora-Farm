@@ -46,6 +46,7 @@ export type AccountError =
   | "unavailable"
   | "tokenBad"
   | "claimFailed"
+  | "unverified"
   | "noMail";
 
 export type Fail = { ok: false; error: AccountError };
@@ -369,11 +370,14 @@ export function parseTotal(raw: string): number | null {
 /**
  * Claim a past guest order: order number + its exact total. Counted before anything is checked: 5 tries per
  * 15 min per account, plus a per-IP and a per-order limit (one IP can create several accounts). Unknown order,
- * wrong total and an order that belongs to someone else all give the SAME error.
+ * wrong total and an order that belongs to someone else all give the SAME error. Unverified accounts cannot claim at all.
  */
 export async function claimOrder(customerId: string, orderNumber: string, totalRaw: string, ip: string, now = new Date()): Promise<Out<{ orderId: string }>> {
   try {
     const store = getStore();
+    // Order numbers are sequential: only an account that proved its inbox may guess-claim. Checked first, so a refusal writes nothing.
+    const me = await store.getCustomerById(customerId);
+    if (!me?.verified) return { ok: false, error: "unverified" };
     const orderId = (orderNumber ?? "").trim().toUpperCase();
     if (!(await store.hit(`claim:acct:${customerId}`, CLAIM_ACCOUNT_LIMIT, QUARTER_MS, now))) return { ok: false, error: "tooMany" };
     if (!(await store.hit(`claim:ip:${ip}`, CLAIM_IP_LIMIT, QUARTER_MS, now))) return { ok: false, error: "tooMany" };

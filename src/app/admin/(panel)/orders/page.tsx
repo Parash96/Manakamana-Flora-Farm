@@ -53,14 +53,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       {history ? (
         <section aria-label="Order history" className="space-y-3">
           <p className="text-sm text-base/70">Looks back up to 30 days. Newest first, grouped by the day the order came in (Nepal time).</p>
-          <OrdersList orders={filterByPayment(historyOrders(all, range, now), pay)} groupByDay empty={pay === "all" ? "No orders in this period." : "No orders match this payment filter in this period."} />
+          <OrdersList key={`history-${range}-${pay}`} orders={filterByPayment(historyOrders(all, range, now), pay)} groupByDay empty={pay === "all" ? "No orders in this period." : "No orders match this payment filter in this period."} />
         </section>
       ) : (
         <section aria-label="Recent orders" className="space-y-3">
           <p className="text-sm text-base/70" aria-live="polite">
             Last {RECENT_DAYS} days{unseen > 0 ? ` · ${unseen} not opened yet` : ""}
           </p>
-          <OrdersList orders={filterByPayment(recentOrders(all, now), pay)} empty={pay === "all" ? "No orders in the last 7 days." : "No orders match this payment filter in the last 7 days."} />
+          <OrdersList key={`recent-${pay}`} orders={filterByPayment(recentOrders(all, now), pay)} empty={pay === "all" ? "No orders in the last 7 days." : "No orders match this payment filter in the last 7 days."} />
         </section>
       )}
     </div>

@@ -74,7 +74,7 @@ describe("signup action", () => {
     expect(sent).toHaveLength(1);
   });
   it("mismatched passwords and a taken email come back as localised messages; the Nepali page answers in Nepali", async () => {
-    expect(await signup({ confirm: "different" })).toEqual({ error: "The two passwords do not match." });
+    expect(await signup({ confirm: "different" })).toMatchObject({ error: "The two passwords do not match.", values: { email: "sita@example.com", name: "Sita Rai" } });
     await redirected(signup());
     jar.clear();
     const dup = await signup();
@@ -103,8 +103,9 @@ describe("login / logout actions", () => {
   });
   it("wrong credentials: one generic message and no cookie", async () => {
     const r = await a.loginAction(undefined, form({ lang: "en", email: "sita@example.com", password: "nope nope" }));
-    expect(r).toEqual({ error: "Wrong email or password." });
-    expect((await a.loginAction(undefined, form({ lang: "en", email: "ghost@example.com", password: "nope nope" })))).toEqual(r);
+    expect(r).toEqual({ error: "Wrong email or password.", values: { email: "sita@example.com" } });
+    expect((await a.loginAction(undefined, form({ lang: "en", email: "ghost@example.com", password: "nope nope" })))?.error).toBe(r?.error);
+    expect(JSON.stringify(r)).not.toContain("nope nope"); // passwords are never echoed back
     expect(jar.has(CUSTOMER_COOKIE)).toBe(false);
   });
   it("right credentials: cookies set, redirect to next", async () => {
@@ -127,7 +128,7 @@ describe("forgot / reset actions", () => {
     sent.length = 0;
     const known = await a.forgotAction(undefined, form({ lang: "en", email: "sita@example.com" }));
     const unknown = await a.forgotAction(undefined, form({ lang: "en", email: "ghost@example.com" }));
-    expect(known).toEqual(unknown);
+    expect(known).toEqual(unknown); // same answer whether or not the account exists
     expect(known?.message).toMatch(/If an account exists/);
     expect(sent).toHaveLength(1);
     vi.mocked(mailConfigured).mockReturnValue(false);

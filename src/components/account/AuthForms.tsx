@@ -51,7 +51,7 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }) {
       <input type="hidden" name="lang" value={lang} />
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <AccField id="email" label={t("acct.email", lang)}>
-        <input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required className={accInput} />
+        <input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required defaultValue={state?.values?.email} className={accInput} />
       </AccField>
       <AccField id="password" label={t("acct.password", lang)}>
         <input id="password" name="password" type="password" autoComplete="current-password" required className={accInput} />
@@ -76,13 +76,13 @@ export function SignupForm({ lang, next }: { lang: Lang; next?: string }) {
       <input type="hidden" name="lang" value={lang} />
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <AccField id="name" label={t("acct.name", lang)}>
-        <input id="name" name="name" autoComplete="name" required minLength={2} maxLength={80} className={accInput} />
+        <input id="name" name="name" autoComplete="name" required minLength={2} maxLength={80} defaultValue={state?.values?.name} className={accInput} />
       </AccField>
       <AccField id="email" label={t("acct.email", lang)}>
-        <input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required className={accInput} />
+        <input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required defaultValue={state?.values?.email} className={accInput} />
       </AccField>
       <AccField id="phone" label={t("acct.phone", lang)}>
-        <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" className={accInput} />
+        <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={state?.values?.phone} className={accInput} />
       </AccField>
       <AccField id="password" label={t("acct.password", lang)} hint={t("acct.passwordHint", lang)}>
         <input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={128} className={accInput} />
@@ -104,7 +104,7 @@ export function ForgotForm({ lang }: { lang: Lang }) {
     <form action={action} className="space-y-5">
       <input type="hidden" name="lang" value={lang} />
       <AccField id="email" label={t("acct.email", lang)}>
-        <input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required className={accInput} />
+        <input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required defaultValue={state?.values?.email} className={accInput} />
       </AccField>
       <Status state={state} />
       <button type="submit" disabled={pending} className={accButton}>
@@ -140,10 +140,10 @@ export function ClaimForm({ lang }: { lang: Lang }) {
     <form action={action} className="space-y-4">
       <input type="hidden" name="lang" value={lang} />
       <AccField id="order" label={t("acct.claimNumber", lang)}>
-        <input id="order" name="order" placeholder="MFF-20260101-0001" autoCapitalize="characters" spellCheck={false} required className={accInput} />
+        <input id="order" name="order" placeholder="MFF-20260101-0001" autoCapitalize="characters" spellCheck={false} required defaultValue={state?.values?.order} className={accInput} />
       </AccField>
       <AccField id="total" label={t("acct.claimTotal", lang)}>
-        <input id="total" name="total" inputMode="numeric" autoComplete="off" required className={accInput} />
+        <input id="total" name="total" inputMode="numeric" autoComplete="off" required defaultValue={state?.values?.total} className={accInput} />
       </AccField>
       <Status state={state} />
       <button type="submit" disabled={pending} className={accButton}>
@@ -159,10 +159,10 @@ export function ProfileForm({ lang, name, phone }: { lang: Lang; name: string; p
     <form action={action} className="space-y-4">
       <input type="hidden" name="lang" value={lang} />
       <AccField id="p-name" label={t("acct.name", lang)}>
-        <input id="p-name" name="name" defaultValue={name} autoComplete="name" required minLength={2} maxLength={80} className={accInput} />
+        <input id="p-name" name="name" defaultValue={state?.values?.name ?? name} autoComplete="name" required minLength={2} maxLength={80} className={accInput} />
       </AccField>
       <AccField id="p-phone" label={t("acct.phone", lang)}>
-        <input id="p-phone" name="phone" type="tel" inputMode="tel" defaultValue={phone} autoComplete="tel" className={accInput} />
+        <input id="p-phone" name="phone" type="tel" inputMode="tel" defaultValue={state?.values?.phone ?? phone} autoComplete="tel" className={accInput} />
       </AccField>
       <Status state={state} />
       <button type="submit" disabled={pending} className={accButton}>

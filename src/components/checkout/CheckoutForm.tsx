@@ -7,7 +7,7 @@ import { useCart } from "@/cart/useCart";
 import type { CartLine } from "@/cart/cartStore";
 import type { RepriceNotice } from "@/cart/reprice";
 import { customerSchema, nepalTomorrow } from "@/data/schemas";
-import { CHECKOUT_AREAS, CHECKOUT_PAYMENT_METHODS, ORDER_AREAS, type CheckoutPaymentMethod, type OrderItem } from "@/data/types";
+import { CHECKOUT_PAYMENT_METHODS, ORDER_AREAS, type CheckoutPaymentMethod, type OrderItem } from "@/data/types";
 import { t, type DictKey, type Lang } from "@/i18n/t";
 import { localePath } from "@/i18n/paths";
 import { isMobileDevice, reserveWindow, type ReservedWindow } from "@/lib/openUrl";
@@ -19,6 +19,8 @@ import { waNumber } from "@/lib/waNumber";
 import type { PayMode } from "@/lib/paymentMode";
 import { WhatsAppGlyph, LeafPlaceholder } from "../icons";
 import { OrderSummary } from "./OrderSummary";
+import { DeliveryPicker } from "./DeliveryPicker";
+import { useDeliveryQuote } from "./useDeliveryQuote";
 
 const FIELDS = ["name", "phone", "email", "address", "area", "deliveryDate", "payment", "notes"] as const;
 type Field = (typeof FIELDS)[number];
@@ -70,7 +72,8 @@ function validate(values: Values, lang: Lang) {
 type Problem =
   | { kind: "failed"; waHref: string | null }
   | { kind: "too-many"; waHref: string | null }
-  | { kind: "changed" };
+  | { kind: "changed" }
+  | { kind: "delivery" }; // the pin / delivery charge needs attention; the delivery section says what
 
 const inputClass =
   "h-12 w-full rounded-xl border bg-cream/[0.06] px-4 text-base text-cream outline-none transition-colors placeholder:text-cream/40 hover:border-cream/50 focus-visible:border-leaf aria-[invalid=true]:border-terracotta";
@@ -99,6 +102,7 @@ function FieldBox({ id, label, hint, error, children }: { id: string; label: str
 export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: { lang: Lang; whatsapp: string; phone: string; modes?: PayModes }) {
   const router = useRouter();
   const { lines, ready, catalog, subtotal, replaceLines, clear } = useCart();
+  const dq = useDeliveryQuote(lines);
   const [values, setValues] = useState<Values>(initial);
   const [errors, setErrors] = useState<Errors>({});
   const [hp, setHp] = useState("");
@@ -187,6 +191,11 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
       focusFirst(v.errors);
       return;
     }
+    if (!dq.quote) {
+      dq.require();
+      document.getElementById("co-delivery")?.scrollIntoView?.({ block: "center" });
+      return;
+    }
     busy.current = true;
     setSending(true);
     setErrors({});
@@ -217,6 +226,8 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
           lang,
           hp,
           elapsedMs: Math.max(0, Date.now() - shownAt.current),
+          pin: dq.pin,
+          quotedFee: dq.quote.fee,
         }),
       });
     } catch {
@@ -261,6 +272,15 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
       return; // stay "sending" while we leave the page
     }
     if (res.status === 429) return fail({ kind: "too-many", waHref: v.ok ? offlineLink(v.data) : null });
+    if (res.status === 422 && (body.errors as Record<string, unknown> | undefined)?.pin) {
+      if ((body.errors as Record<string, unknown>).pin === "outside") dq.serverOutside();
+      else dq.require();
+      return fail({ kind: "delivery" });
+    }
+    if (res.status === 409 && body.deliveryQuote && typeof body.deliveryQuote === "object") {
+      dq.adopt(body.deliveryQuote as Parameters<typeof dq.adopt>[0]);
+      return fail({ kind: "delivery" });
+    }
     if (res.status === 422 && body.errors && typeof body.errors === "object") {
       const errs: Errors = {};
       for (const k of Object.keys(body.errors)) {
@@ -351,16 +371,9 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
         <FieldBox id="co-address" label={t("checkout.address", lang)} error={errors.address}>
           <textarea {...bind("address")} rows={3} autoComplete="street-address" required className={`${bind("address").className} h-auto py-3`} />
         </FieldBox>
+        {/* Delivery is Pokhara only: the area is always "Pokhara" (initial value) and the map decides the rest. */}
+        <DeliveryPicker lang={lang} dq={dq} />
         <div className="grid gap-5 sm:grid-cols-2">
-          <FieldBox id="co-area" label={t("checkout.area", lang)} error={errors.area}>
-            <select {...bind("area")}>
-              {CHECKOUT_AREAS.map((a) => (
-                <option key={a} value={a} className="bg-base text-cream">
-                  {t(`area.${a}`, lang)}
-                </option>
-              ))}
-            </select>
-          </FieldBox>
           <FieldBox id="co-deliveryDate" label={t("checkout.date", lang)} hint={t("checkout.dateHelp", lang)} error={errors.deliveryDate}>
             <input {...bind("deliveryDate")} type="date" min={minDate || undefined} required aria-describedby={errors.deliveryDate ? "co-deliveryDate-error" : "co-deliveryDate-hint"} />
           </FieldBox>
@@ -386,7 +399,7 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
           </label>
         </div>
 
-        {problem && problem.kind !== "changed" ? (
+        {problem && problem.kind !== "changed" && problem.kind !== "delivery" ? (
           <div role="alert" className="rounded-xl border border-terracotta/60 bg-terracotta/10 p-4">
             <p className="font-heading text-xl">{t("checkout.notConfirmedTitle", lang)}</p>
             <p className="mt-1.5 text-cream/90">{problemText}</p>
@@ -419,7 +432,7 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
       </form>
 
       <div className="lg:sticky lg:top-28">
-        <OrderSummary lines={redirecting ? redirecting.lines : lines} removed={removed} notices={notices} catalog={catalog} subtotal={redirecting ? redirecting.subtotal : subtotal} lang={lang} />
+        <OrderSummary lines={redirecting ? redirecting.lines : lines} removed={removed} notices={notices} catalog={catalog} subtotal={redirecting ? redirecting.subtotal : subtotal} lang={lang} delivery={dq.quote} />
       </div>
     </div>
   );

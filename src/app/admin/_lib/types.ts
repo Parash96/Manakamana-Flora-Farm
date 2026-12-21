@@ -1,4 +1,4 @@
-import type { Category, ManualPayments, ProductImage, Subcategory } from "@/data/types";
+import type { DeliveryLoad, DeliveryRates, Category, ManualPayments, ProductImage, Subcategory } from "@/data/types";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -15,7 +15,7 @@ export interface ProductInput {
   care: { sunlight: string; water: string; season: string; height: string };
   images: ProductImage[];
   /** `key` only for a size that already exists on the saved product; the server makes keys for new rows. */
-  options: { key?: string; label: { en: string; ne: string }; price: number; inStock: boolean }[];
+  options: { key?: string; label: { en: string; ne: string }; price: number; inStock: boolean; load?: DeliveryLoad }[];
   inStock: boolean;
   /** Units on hand for the plant; null/undefined = not counted. */
   stockQty?: number | null;
@@ -38,4 +38,5 @@ export interface SettingsInput {
   offer: { enabled: boolean; text: { en: string; ne: string } };
   testimonials: TestimonialInput[];
   payments: ManualPayments;
+  delivery?: DeliveryRates;
 }

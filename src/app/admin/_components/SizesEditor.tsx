@@ -1,7 +1,7 @@
 "use client";
 
 import { MAX_OPTIONS, MAX_OPTION_LABEL } from "@/data/schemas";
-import type { ProductOption } from "@/data/types";
+import { DELIVERY_LOADS, type DeliveryLoad, type ProductOption } from "@/data/types";
 import { Switch } from "./Switch";
 import { btnGhost, input, label as labelCls } from "./ui";
 
@@ -13,7 +13,16 @@ export interface SizeRow {
   ne: string;
   price: string;
   inStock: boolean;
+  /** Delivery load tag; "" = not set (the shop uses the default for the size). */
+  load: DeliveryLoad | "";
 }
+
+const LOAD_LABEL: Record<DeliveryLoad, string> = {
+  heavy: "Heavy (needs a car), e.g. 25 kg soil, large pots",
+  pot: "Pot (more than 4 pots in an order needs a car)",
+  small: "Small item (more than 10 in an order needs a car)",
+  none: "Does not count (tools, seeds)",
+};
 
 // Row ids end up in DOM ids, so the first render (server and browser) must agree: loaded rows get an id
 // from their position, and only rows the owner adds in the browser use the counter.
@@ -27,11 +36,12 @@ export function rowsFromOptions(options: ProductOption[], existing: boolean, gen
     ne: o.label.ne,
     price: !existing && o.price === 0 ? "" : String(o.price), // a new plant has no price yet
     inStock: o.inStock,
+    load: o.load ?? "",
   }));
 }
 
 export function blankRow(): SizeRow {
-  return { rowId: `size-new-${++counter}`, en: "", ne: "", price: "", inStock: true };
+  return { rowId: `size-new-${++counter}`, en: "", ne: "", price: "", inStock: true, load: "" };
 }
 
 /** Editor for a plant's size options: names (EN and NE), price, in-stock, add / remove / reorder. */
@@ -74,6 +84,20 @@ export function SizesEditor({ rows, onChange }: { rows: SizeRow[]; onChange: (ro
                   />
                 </div>
                 <Switch checked={r.inStock} onChange={(v) => patch(r.rowId, { inStock: v })} label={`Size ${n} in stock`} />
+              </div>
+              <div>
+                <label htmlFor={`${r.rowId}-load`} className={labelCls}>Size {n} delivery load</label>
+                <select
+                  id={`${r.rowId}-load`}
+                  value={r.load}
+                  onChange={(e) => patch(r.rowId, { load: e.target.value as SizeRow["load"] })}
+                  className={input}
+                >
+                  <option value="">Default for this size</option>
+                  {DELIVERY_LOADS.map((l) => (
+                    <option key={l} value={l}>{LOAD_LABEL[l]}</option>
+                  ))}
+                </select>
               </div>
               <div className="flex flex-wrap justify-end gap-2">
                 <button type="button" className={btnGhost} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move size ${n} up`}>Up</button>

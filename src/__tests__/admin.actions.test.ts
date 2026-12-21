@@ -118,6 +118,18 @@ describe("saveProduct", () => {
       inStock: p.inStock, featured: p.featured, plantOfTheMonth: p.plantOfTheMonth, ...over,
     };
   };
+  it("keeps the delivery load tag on save, ignores junk, and clears it when unset", async () => {
+    await signIn();
+    const i = await input();
+    i.options = i.options.map((o) => (o.key === "bag-small" ? { ...o, load: "none" as const } : o.key === "pot-small" ? { ...o, load: "bogus" as never } : o));
+    expect(await actions.saveProduct(i)).toMatchObject({ ok: true });
+    const saved = (await ctx.store.getProductById("p1"))!;
+    expect(saved.options.find((o) => o.key === "bag-small")!.load).toBe("none");
+    expect(saved.options.find((o) => o.key === "pot-small")!.load).toBeUndefined();
+    const i2 = await input();
+    expect(await actions.saveProduct({ ...i2, options: i2.options.map((o) => ({ ...o, load: undefined })) })).toMatchObject({ ok: true });
+    expect((await ctx.store.getProductById("p1"))!.options.every((o) => o.load === undefined)).toBe(true);
+  });
   it("rejects an in-stock option with price 0 (blank price input), saves nothing", async () => {
     await signIn();
     const i = await input();
@@ -275,6 +287,13 @@ describe("saveSettings", () => {
       hours: s.hours, social: s.social, faq: [], offer: s.offer, testimonials: [], payments: s.payments,
     };
   };
+  it("saves the delivery rates and rejects negatives", async () => {
+    await signIn();
+    const rates = { bike: { base: 60, perKm: 30 }, car: { base: 200, perKm: 70 } };
+    expect(await actions.saveSettings({ ...(await base()), delivery: rates })).toEqual({ ok: true });
+    expect((await ctx.store.getSettings()).delivery).toEqual(rates);
+    expect(await actions.saveSettings({ ...(await base()), delivery: { ...rates, bike: { base: -1, perKm: 30 } } })).toMatchObject({ ok: false });
+  });
   it("normalises the WhatsApp number", async () => {
     await signIn();
     expect(await actions.saveSettings({ ...(await base()), whatsapp: "98-0106-9699" })).toEqual({ ok: true });

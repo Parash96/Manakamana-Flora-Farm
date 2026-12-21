@@ -36,7 +36,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const outOfStock = products.filter((p) => !p.inStock).length;
   const optionsOut = products.reduce((n, p) => n + p.options.filter((o) => !o.inStock).length, 0);
   const telegramConfigured = !!process.env.TELEGRAM_BOT_TOKEN && !!process.env.TELEGRAM_CHAT_ID;
-  const items = launchChecklist({ settings, telegramConfigured, referenceCount });
+  const untaggedSupplyCount = products.filter((p) => p.category === "supplies").reduce((n, p) => n + p.options.filter((o) => !o.load).length, 0);
+  const items = launchChecklist({ settings, telegramConfigured, referenceCount, untaggedSupplyCount });
   const { best, lowest } = rankSales(orders, products, { now: new Date(), period });
 
   const stats = [

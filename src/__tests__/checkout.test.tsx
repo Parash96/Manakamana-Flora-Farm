@@ -22,6 +22,8 @@ vi.mock("@/lib/openUrl", () => ({
   openUrl: (u: string) => navigateTab(u),
 }));
 
+vi.mock("@/components/checkout/DeliveryMap", async () => ({ default: (await import("./deliveryPin")).FakeMap }));
+import { dropPin } from "./deliveryPin";
 import { ShopProviders } from "@/components/ShopProviders";
 import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 import { CartView } from "@/components/checkout/CartView";
@@ -53,6 +55,7 @@ async function fillValid(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/phone/i), "9812345678");
   await user.type(screen.getByLabelText(/delivery address/i), "Chauthe 5");
   fireEvent.change(screen.getByLabelText(/preferred delivery date/i), { target: { value: nepalTomorrow(new Date()) } });
+  await dropPin(user);
 }
 
 const respond = (status: number, body: unknown) =>
@@ -88,11 +91,11 @@ describe("checkout form", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("offers exactly the three areas and the three payment methods (no Khalti) (localised labels, enum values)", async () => {
+  it("has no area choice (delivery is Pokhara only) and offers the three payment methods (no Khalti)", async () => {
     seedCart();
     render(<Checkout />);
-    const area = await screen.findByLabelText(/area/i);
-    expect(within(area).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual(["Pokhara", "Kaski", "Other"]);
+    await screen.findByLabelText(/payment method/i);
+    expect(screen.queryByLabelText(/^area/i)).toBeNull();
     const pay = screen.getByLabelText(/payment method/i);
     expect(within(pay).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual(["Cash on Delivery", "eSewa", "Bank Transfer"]);
   });

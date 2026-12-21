@@ -7,6 +7,8 @@ import { saveSettings, sendTestAlert } from "../actions";
 import type { SettingsInput } from "../_lib/types";
 import { explainFailure } from "../_lib/failure";
 import { withPaymentDefaults } from "@/lib/paymentMode";
+import { withDeliveryDefaults } from "@/lib/deliveryRates";
+import { DeliveryRates } from "./DeliveryRates";
 import { Field } from "./Field";
 import { QrField } from "./QrField";
 import { Switch } from "./Switch";
@@ -28,6 +30,7 @@ export function SettingsForm({ settings, telegramConfigured }: { settings: Setti
     offer: settings.offer,
     testimonials: settings.testimonials.map(({ name, text }) => ({ name, text })),
     payments: withPaymentDefaults(settings.payments),
+    delivery: withDeliveryDefaults(settings.delivery),
   });
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: ReactNode } | null>(null);
@@ -116,6 +119,8 @@ export function SettingsForm({ settings, telegramConfigured }: { settings: Setti
         <Field label="Hours (English)" value={s.hours.en} onChange={(v) => set("hours", { ...s.hours, en: v })} />
         <Field label="Hours (Nepali)" value={s.hours.ne} onChange={(v) => set("hours", { ...s.hours, ne: v })} />
       </section>
+
+      <DeliveryRates value={withDeliveryDefaults(s.delivery)} onChange={(v) => set("delivery", v)} />
 
       <section className={`${card} space-y-4`}>
         <h2 className="text-xl font-semibold">Social links</h2>

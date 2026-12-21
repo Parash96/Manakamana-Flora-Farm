@@ -12,6 +12,7 @@ import { clientIp } from "@/lib/clientIp";
 import { allow, looksLikeBot } from "@/lib/rateLimit";
 import { getEsewaConfig, type EsewaForm } from "@/lib/esewa";
 import { siteBase, startAttempt } from "@/lib/esewaFlow";
+import { quoteForOrder } from "@/lib/deliveryQuote";
 
 export const dynamic = "force-dynamic";
 
@@ -38,13 +39,18 @@ export async function POST(req: Request): Promise<Response> {
   }
   // Only well-formed attempts count: a 422 must not burn quota (shared carrier-grade-NAT IPs).
   if (!(await allow(`orders:${clientIp(req)}`, 5, now))) return json({ error: "too-many" }, 429);
-  const { lines, customer, lang } = parsed.data;
+  const { lines, customer, lang, pin, quotedFee } = parsed.data;
 
   const products = (
     await Promise.all([...new Set(lines.map((l) => l.productId))].map((id) => store.getProductById(id)))
   ).filter((p): p is NonNullable<typeof p> => !!p);
   const priced = reprice(lines, products);
   if (priced.notices.length > 0) return json({ notices: priced.notices, lines: priced.lines }, 409);
+
+  // Delivery charge: recomputed here from the pin + stored options; never the client's number.
+  const dq = await quoteForOrder(pin, priced.lines, products, await store.getSettings());
+  if (!dq.ok) return json({ errors: { pin: dq.error } }, 422);
+  if (quotedFee !== undefined && quotedFee !== dq.quote.fee) return json({ deliveryQuote: dq.quote }, 409);
 
   const byId = new Map(products.map((p) => [p.id, p]));
   const items: OrderItem[] = priced.lines.map((l) => {
@@ -79,6 +85,7 @@ export async function POST(req: Request): Promise<Response> {
       items,
       subtotal: priced.subtotal,
       delivery: "by-distance",
+      deliveryQuote: dq.quote,
       status: "new",
       telegramSent: false,
       lang,

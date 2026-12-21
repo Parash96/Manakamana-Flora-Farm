@@ -2,7 +2,7 @@ import { z } from "zod";
 import { nepalDateKey } from "@/lib/orderId";
 import { normalizeNepalPhone } from "@/lib/phone";
 import { isOwnUploadUrl } from "@/lib/uploadUrl";
-import { CATEGORIES, CHECKOUT_AREAS, CHECKOUT_PAYMENT_METHODS, ORDER_AREAS, PAYMENT_METHODS } from "./types";
+import { CATEGORIES, CHECKOUT_AREAS, DELIVERY_LOADS, CHECKOUT_PAYMENT_METHODS, ORDER_AREAS, PAYMENT_METHODS } from "./types";
 
 const bilingual = z.object({ en: z.string(), ne: z.string() });
 
@@ -18,6 +18,7 @@ export const productOptionSchema = z.object({
   }),
   price: z.number().int().min(0),
   inStock: z.boolean(),
+  load: z.enum(DELIVERY_LOADS).optional(),
 });
 
 export const productSchema = z
@@ -158,6 +159,12 @@ export const settingsSchema = z.object({
   offer: z.object({ enabled: z.boolean(), text: bilingual }),
   testimonials: z.array(z.object({ id: z.string(), name: z.string(), text: bilingual })),
   payments: manualPaymentsSchema,
+  delivery: z
+    .object({
+      bike: z.object({ base: z.number().int().min(0), perKm: z.number().int().min(0) }),
+      car: z.object({ base: z.number().int().min(0), perKm: z.number().int().min(0) }),
+    })
+    .optional(),
 });
 
 // ---- Public API request bodies (server-validated; keys match client form fields) ----
@@ -210,11 +217,20 @@ export function customerSchema(now: Date) {
   });
 }
 
+export const deliveryPinSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+});
+
 export const orderRequestSchema = (now: Date) =>
   z.object({
     lines: z.array(cartLineSchema).min(1, "Your cart is empty").max(50, "Too many items"),
     customer: customerSchema(now),
     lang: z.enum(["en", "ne"]).catch("en"),
+    /** Where to deliver (top level, not in `customer`). Checked against the Pokhara outline on the server. */
+    pin: deliveryPinSchema,
+    /** The delivery fee the customer saw. If the server's number differs, it answers 409 so they re-confirm. */
+    quotedFee: z.number().int().min(0).max(100_000).optional(),
   });
 
 export const leadRequestSchema = z.object({

@@ -10,8 +10,10 @@ export function launchChecklist(args: {
   settings: Settings;
   telegramConfigured: boolean;
   referenceCount: number;
+  /** Supply sizes (any option of a supplies product) with no delivery load tag. */
+  untaggedSupplyCount?: number;
 }): ChecklistItem[] {
-  const { settings: s, telegramConfigured, referenceCount } = args;
+  const { settings: s, telegramConfigured, referenceCount, untaggedSupplyCount = 0 } = args;
   const blank = (v: string) => !v.trim();
   const items: ChecklistItem[] = [];
   const setting = (key: string, label: string, empty: boolean) =>
@@ -30,6 +32,13 @@ export function launchChecklist(args: {
       key: "prices",
       label: `${referenceCount} reference price${referenceCount === 1 ? "" : "s"} left to confirm`,
       href: "/admin/products?ref=1",
+    });
+  }
+  if (untaggedSupplyCount > 0) {
+    items.push({
+      key: "delivery-tags",
+      label: `${untaggedSupplyCount} supply size${untaggedSupplyCount === 1 ? " has" : "s have"} no delivery tag`,
+      href: "/admin/products",
     });
   }
   return items;

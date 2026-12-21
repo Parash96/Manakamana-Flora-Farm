@@ -6,6 +6,7 @@ import { getStore } from "@/data/store";
 import { BULK_MAX_AMOUNT } from "@/data/bulkPrice";
 import { MAX_OPTIONS, MAX_OPTION_LABEL, productSchema, settingsSchema } from "@/data/schemas";
 import {
+  DELIVERY_LOADS,
   type Lead,
   type LeadStatus,
   type Order,
@@ -125,7 +126,8 @@ function buildOptions(
       for (let n = 2; taken.has(key); n++) key = `${root}-${n}`;
       taken.add(key);
     }
-    options.push({ key, label: { en, ne }, price: Math.round(Number(r.price)), inStock: !!r.inStock });
+    const load = DELIVERY_LOADS.find((x) => x === r.load);
+    options.push({ key, label: { en, ne }, price: Math.round(Number(r.price)), inStock: !!r.inStock, ...(load ? { load } : {}) });
   }
   return { ok: true, options };
 }
@@ -257,6 +259,7 @@ export async function saveSettings(input: SettingsInput): Promise<ActionResult> 
       .filter((x) => x.name.trim() || !bothEmpty(x.text))
       .map((x) => ({ id: crypto.randomUUID(), name: x.name.trim(), text: x.text })),
     payments: input.payments,
+    ...(input.delivery ? { delivery: input.delivery } : {}),
   });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   await getStore().saveSettings(parsed.data);

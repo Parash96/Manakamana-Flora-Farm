@@ -62,6 +62,7 @@ export function ProductForm({ product, isNew }: { product: Product; isNew: boole
         label: { en: r.en, ne: r.ne },
         price: Number(r.price || 0),
         inStock: r.inStock,
+        ...(r.load ? { load: r.load } : {}),
       })),
       inStock: p.inStock,
       stockQty: stockText.trim() === "" ? null : Number(stockText),

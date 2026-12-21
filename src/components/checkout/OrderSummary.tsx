@@ -19,17 +19,24 @@ export function lineInfo(l: Pick<CartLine, "productId" | "slug" | "optionKey">, 
 }
 
 /** Totals block shared by the cart page and checkout. Delivery is never a number (D7). */
-export function Totals({ subtotal, lang }: { subtotal: number; lang: Lang }) {
+export function Totals({ subtotal, lang, delivery }: { subtotal: number; lang: Lang; delivery?: { fee: number } | null }) {
   return (
     <div>
       <div className="flex items-baseline justify-between text-cream/80">
         <span>{t("cart.subtotal", lang)}</span>
         <Price amount={subtotal} lang={lang} />
       </div>
-      <p className="mt-2 text-sm text-cream/70">{t("cart.delivery", lang)}</p>
+      {delivery ? (
+        <div className="mt-2 flex items-baseline justify-between text-cream/80">
+          <span>{t("delivery.charge", lang)}</span>
+          <Price amount={delivery.fee} lang={lang} />
+        </div>
+      ) : (
+        <p className="mt-2 text-sm text-cream/70">{t("cart.delivery", lang)}</p>
+      )}
       <div className="mt-4 flex items-baseline justify-between border-t border-cream/15 pt-4">
-        <span className="font-semibold">{t("cart.totalPlants", lang)}</span>
-        <Price amount={subtotal} lang={lang} className="font-heading text-3xl" />
+        <span className="font-semibold">{delivery ? t("cart.total", lang) : t("cart.totalPlants", lang)}</span>
+        <Price amount={subtotal + (delivery?.fee ?? 0)} lang={lang} className="font-heading text-3xl" />
       </div>
     </div>
   );
@@ -43,6 +50,7 @@ export function OrderSummary({
   catalog,
   subtotal,
   lang,
+  delivery,
 }: {
   lines: CartLine[];
   removed?: CartLine[];
@@ -50,6 +58,7 @@ export function OrderSummary({
   catalog: Map<string, CatalogEntry>;
   subtotal: number;
   lang: Lang;
+  delivery?: { fee: number } | null;
 }) {
   const noteFor = (l: CartLine) => notices.find((n) => n.productId === l.productId && n.optionKey === l.optionKey);
   return (
@@ -95,7 +104,7 @@ export function OrderSummary({
         })}
       </ul>
       <div className="mt-4">
-        <Totals subtotal={subtotal} lang={lang} />
+        <Totals subtotal={subtotal} lang={lang} delivery={delivery} />
       </div>
     </section>
   );

@@ -14,6 +14,8 @@ vi.mock("next/navigation", () => ({
 const reserve = vi.fn(() => ({ go: vi.fn(), close: vi.fn() }));
 vi.mock("@/lib/openUrl", () => ({ isMobileDevice: () => false, reserveWindow: () => reserve(), openUrl: vi.fn() }));
 
+vi.mock("@/components/checkout/DeliveryMap", async () => ({ default: (await import("./deliveryPin")).FakeMap }));
+import { dropPin } from "./deliveryPin";
 import { ShopProviders } from "@/components/ShopProviders";
 import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 import { OrderThanks } from "@/components/checkout/OrderThanks";
@@ -57,6 +59,7 @@ async function placeEsewaOrder(response: ReturnType<typeof respond>) {
   await user.type(screen.getByLabelText(/delivery address/i), "Chauthe 5");
   fireEvent.change(screen.getByLabelText(/preferred delivery date/i), { target: { value: nepalTomorrow(new Date()) } });
   await user.selectOptions(screen.getByLabelText(/payment method/i), "eSewa");
+  await dropPin(user);
   await user.click(screen.getByRole("button", { name: /place order/i }));
 }
 

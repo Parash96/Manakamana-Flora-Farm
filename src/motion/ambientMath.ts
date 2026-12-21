@@ -23,9 +23,9 @@ export type Device = {
 
 /** Particles per million CSS pixels, and the floor/ceiling per level. */
 const DENSITY: Record<AmbientLevel, { perMpx: number; min: number; max: number }> = {
-  quiet: { perMpx: 6, min: 3, max: 10 },
-  page: { perMpx: 13, min: 6, max: 22 },
-  home: { perMpx: 24, min: 10, max: 38 },
+  quiet: { perMpx: 10, min: 4, max: 14 },
+  page: { perMpx: 19, min: 8, max: 30 },
+  home: { perMpx: 28, min: 12, max: 42 },
   rich: { perMpx: 44, min: 16, max: 64 },
 };
 
@@ -77,6 +77,8 @@ export type Particle = {
   /** Flutter (3D flip) frequency, Hz. */
   flip: number;
   alpha: number;
+  /** 0.35..1: eased factor that fades the particle while it drifts behind a block of text. */
+  dim: number;
   /** Pointer push, decays each frame. */
   px: number;
   py: number;
@@ -88,7 +90,7 @@ export const TONES: Record<Kind, number> = { petal: 4, leaf: 3, pollen: 2 };
 export const LIGHT_TONES: Record<Kind, number[]> = { petal: [2], leaf: [], pollen: [1] };
 
 /** Most opaque a particle may be on text-led pages. */
-export const ALPHA_CAP: Partial<Record<AmbientLevel, number>> = { page: 0.4, quiet: 0.3 };
+export const ALPHA_CAP: Partial<Record<AmbientLevel, number>> = { page: 0.55, quiet: 0.42 };
 
 /** Re-fit a particle to a level: swap a near-cream tone for a darker one and cap its alpha. */
 export function fitToLevel(p: Particle, level: AmbientLevel, rand: () => number): Particle {
@@ -109,9 +111,9 @@ export function fitToLevel(p: Particle, level: AmbientLevel, rand: () => number)
  */
 export function spawnParticle(rand: () => number, w: number, h: number, initial: boolean, level: AmbientLevel = "home"): Particle {
   const r = rand();
-  const kind: Kind = r < 0.45 ? "petal" : r < 0.7 ? "leaf" : "pollen";
+  const kind: Kind = r < 0.4 ? "petal" : r < 0.8 ? "leaf" : "pollen";
   const depth = 0.35 + rand() * 0.65;
-  const base = kind === "pollen" ? 2.5 + rand() * 3 : kind === "leaf" ? 15 + rand() * 11 : 12 + rand() * 10;
+  const base = kind === "pollen" ? 2.5 + rand() * 3 : kind === "leaf" ? 32 + rand() * 16 : 25 + rand() * 14;
   const size = base * (0.6 + depth * 0.5);
   const fall = kind === "pollen" ? 6 + rand() * 10 : 14 + rand() * 22;
   const p: Particle = {
@@ -129,7 +131,8 @@ export function spawnParticle(rand: () => number, w: number, h: number, initial:
     rot: rand() * Math.PI * 2,
     spin: (rand() - 0.5) * 1.2,
     flip: 0.2 + rand() * 0.5,
-    alpha: (kind === "pollen" ? 0.35 + rand() * 0.35 : 0.3 + rand() * 0.35) * (0.55 + depth * 0.45),
+    alpha: (kind === "pollen" ? 0.35 + rand() * 0.35 : 0.55 + rand() * 0.4) * (0.65 + depth * 0.35),
+    dim: 1,
     px: 0,
     py: 0,
   };
@@ -147,6 +150,33 @@ export function repel(x: number, y: number, mx: number, my: number, radius = 130
   if (dist >= radius || dist === 0) return { dx: 0, dy: 0 };
   const f = (1 - dist / radius) ** 2 * strength;
   return { dx: (dx / dist) * f, dy: (dy / dist) * f };
+}
+
+/** Lowest factor a particle is dimmed to while it drifts behind text. */
+export const TEXT_DIM = 0.35;
+/** Distance (CSS px) outside a text block over which the dimming eases back to nothing. */
+export const TEXT_DIM_FEATHER = 28;
+
+/** A text block in document coordinates: [left, top, right, bottom]. */
+export type Box = readonly [number, number, number, number];
+
+/**
+ * Target alpha factor for a particle at viewport (x, y) given text blocks in document coordinates
+ * and the current scroll offset: TEXT_DIM inside a block, easing to 1 across TEXT_DIM_FEATHER outside it.
+ */
+export function textDim(x: number, y: number, boxes: readonly Box[], scrollY: number): number {
+  const dy = y + scrollY;
+  let f = 1;
+  for (const [l, t, r, b] of boxes) {
+    if (dy < t - TEXT_DIM_FEATHER || dy > b + TEXT_DIM_FEATHER) continue;
+    const ox = Math.max(l - x, 0, x - r);
+    const oy = Math.max(t - dy, 0, dy - b);
+    const d = Math.hypot(ox, oy);
+    if (d >= TEXT_DIM_FEATHER) continue;
+    const k = d / TEXT_DIM_FEATHER;
+    f = Math.min(f, TEXT_DIM + (1 - TEXT_DIM) * k * k * (3 - 2 * k));
+  }
+  return f;
 }
 
 /** Small deterministic PRNG (mulberry32) so tests and first frames are reproducible. */

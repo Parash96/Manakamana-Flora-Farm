@@ -14,7 +14,6 @@ export function Hero({ lang }: { lang: Lang }) {
   return (
     <section
       aria-labelledby="hero-title"
-      data-ambient-cover
       className="relative isolate flex h-[calc(100svh-4rem)] min-h-[36rem] overflow-hidden md:h-[calc(100svh-4.75rem)] md:max-h-[68rem]"
     >
       {/* Wide screens (xl+): the orchid stands to the right of the copy, a soft-edged 4:5 box. The mask lives on this wrapper, never on the <video> (Safari composites masked video badly). */}

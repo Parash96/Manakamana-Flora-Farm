@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canvasDpr, fitToLevel, LIGHT_TONES, lowPower, particleCount, repel, seeded, spawnParticle, TONES } from "@/motion/ambientMath";
+import { canvasDpr, fitToLevel, LIGHT_TONES, lowPower, particleCount, repel, seeded, spawnParticle, textDim, TEXT_DIM, TEXT_DIM_FEATHER, TONES } from "@/motion/ambientMath";
 
 const desktop = { width: 1440, height: 900, cores: 10, memory: 8 };
 const phone = { width: 390, height: 844, cores: 6, memory: 4, coarse: true };
@@ -11,8 +11,8 @@ describe("ambient particle counts", () => {
     const rich = particleCount("rich", desktop);
     expect(page).toBeLessThan(home);
     expect(home).toBeLessThan(rich);
-    expect(page).toBeGreaterThanOrEqual(6);
-    expect(page).toBeLessThanOrEqual(22);
+    expect(page).toBeGreaterThanOrEqual(8);
+    expect(page).toBeLessThanOrEqual(30);
     expect(rich).toBeLessThanOrEqual(64);
   });
 
@@ -29,7 +29,7 @@ describe("ambient particle counts", () => {
     expect(p).toBeGreaterThanOrEqual(4);
     expect(p).toBeLessThan(particleCount("page", desktop));
     expect(particleCount("rich", phone)).toBeLessThan(particleCount("rich", desktop));
-    expect(particleCount("page", { width: 0, height: 0 })).toBe(6);
+    expect(particleCount("page", { width: 0, height: 0 })).toBe(8);
   });
 
   it("caps the canvas pixel ratio", () => {
@@ -52,7 +52,7 @@ describe("ambient particle spawning", () => {
       expect(p.y).toBeLessThanOrEqual(800);
       expect(p.vy).toBeGreaterThan(0);
       expect(p.alpha).toBeGreaterThan(0);
-      expect(p.alpha).toBeLessThanOrEqual(0.7);
+      expect(p.alpha).toBeLessThanOrEqual(0.95);
       expect(p.tone).toBeLessThan(TONES[p.kind]);
     }
     expect(kinds).toEqual(new Set(["petal", "leaf", "pollen"]));
@@ -84,7 +84,7 @@ describe("readability on content pages", () => {
       for (let i = 0; i < 400; i++) {
         const p = spawnParticle(rand, 1000, 800, true, level);
         expect(LIGHT_TONES[p.kind]).not.toContain(p.tone);
-        expect(p.alpha).toBeLessThanOrEqual(level === "quiet" ? 0.3 : 0.4);
+        expect(p.alpha).toBeLessThanOrEqual(level === "quiet" ? 0.42 : 0.55);
       }
     }
   });
@@ -104,10 +104,27 @@ describe("readability on content pages", () => {
     const p = { ...spawnParticle(rand, 100, 100, true, "home"), kind: "petal" as const, tone: LIGHT_TONES.petal[0], alpha: 0.65 };
     fitToLevel(p, "page", rand);
     expect(LIGHT_TONES.petal).not.toContain(p.tone);
-    expect(p.alpha).toBeLessThanOrEqual(0.4);
+    expect(p.alpha).toBeLessThanOrEqual(0.55);
   });
 
   it("is sparsest on form pages (checkout, contact)", () => {
     expect(particleCount("quiet", desktop)).toBeLessThan(particleCount("page", desktop));
+  });
+});
+
+describe("ambient text dimming", () => {
+  const boxes = [[100, 200, 500, 260]] as const;
+  it("dims inside a text block, eases out over the feather, and is clear beyond it", () => {
+    expect(textDim(300, 230, boxes, 0)).toBeCloseTo(TEXT_DIM);
+    const mid = textDim(300, 260 + TEXT_DIM_FEATHER / 2, boxes, 0);
+    expect(mid).toBeGreaterThan(TEXT_DIM);
+    expect(mid).toBeLessThan(1);
+    expect(textDim(300, 260 + TEXT_DIM_FEATHER, boxes, 0)).toBe(1);
+    expect(textDim(900, 230, boxes, 0)).toBe(1);
+  });
+  it("uses document coordinates: scrolling moves the particle relative to the box", () => {
+    expect(textDim(300, 30, boxes, 200)).toBeCloseTo(TEXT_DIM);
+    expect(textDim(300, 30, boxes, 0)).toBe(1);
+    expect(textDim(300, 30, [], 0)).toBe(1);
   });
 });

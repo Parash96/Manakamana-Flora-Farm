@@ -25,7 +25,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!parsed.success) return json({ error: "invalid" }, 422);
   const { lat, lng, items } = parsed.data;
 
-  if (!(await allow(`quote:${clientIp(req)}`, 60, new Date()))) return json({ error: "too-many" }, 429);
+  if (!(await allow(`quote:${clientIp(req)}`, 600, new Date()))) return json({ error: "too-many" }, 429);
 
   const store = getStore();
   const products = (

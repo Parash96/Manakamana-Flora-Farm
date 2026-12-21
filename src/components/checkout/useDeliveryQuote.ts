@@ -10,7 +10,7 @@ export interface ShownQuote { fee: number; vehicle: Vehicle; reason: string; dis
 
 export type QuoteStatus = "idle" | "loading" | "ok" | "outside" | "failed" | "too-many";
 
-const DEBOUNCE_MS = 450;
+const DEBOUNCE_MS = 400;
 
 /**
  * Pin + live delivery quote for the checkout. The pin changes only when the map stops moving (moveend), and
@@ -23,6 +23,8 @@ export function useDeliveryQuote(lines: CartLine[]) {
   const [quote, setQuote] = useState<ShownQuote | null>(null);
   const [needPin, setNeedPin] = useState(false);
   const [changed, setChanged] = useState(false);
+  const [limited, setLimited] = useState(false);
+  const last = useRef<ShownQuote | null>(null);
   const adopted = useRef<{ lat: number; lng: number } | null>(null);
 
   const itemsKey = useMemo(() => lines.map((l) => `${l.productId}:${l.optionKey}:${l.qty}`).join("|"), [lines]);
@@ -50,11 +52,19 @@ export function useDeliveryQuote(lines: CartLine[]) {
         });
         if (res.status === 200) {
           const j = (await res.json()) as ShownQuote;
-          setQuote({ fee: j.fee, vehicle: j.vehicle, reason: j.reason, distanceKm: j.distanceKm });
+          const q = { fee: j.fee, vehicle: j.vehicle, reason: j.reason, distanceKm: j.distanceKm };
+          last.current = q;
+          setQuote(q);
+          setLimited(false);
           setStatus("ok");
         } else if (res.status === 422) {
           const j = (await res.json().catch(() => ({}))) as { error?: string };
           setStatus(j.error === "outside" ? "outside" : "failed");
+        } else if (res.status === 429 && last.current) {
+          // Keep the last quote on screen (the server re-checks the fee on order); never a blank charge.
+          setQuote(last.current);
+          setLimited(true);
+          setStatus("ok");
         } else setStatus(res.status === 429 ? "too-many" : "failed");
       } catch (e) {
         if ((e as { name?: string }).name !== "AbortError") setStatus("failed");
@@ -77,6 +87,7 @@ export function useDeliveryQuote(lines: CartLine[]) {
     status,
     quote: status === "ok" ? quote : null,
     needPin,
+    limited,
     changed,
     choose,
     /** Submit was tried before there was a usable quote. */

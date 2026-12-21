@@ -156,3 +156,22 @@ describe("admin delivery controls", () => {
     expect(onChange.mock.calls[0][0][0].load).toBe("none");
   });
 });
+
+describe("quote rate limit", () => {
+  it("a 429 keeps the last quote and shows the try-again message", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const user = await setup();
+    await dropPin(user);
+    const inner = globalThis.fetch;
+    vi.stubGlobal("fetch", (u: RequestInfo | URL, i?: RequestInit) => (String(u).includes("/delivery/quote") ? Promise.resolve(json(429, { error: "too-many" })) : inner(u, i)));
+    // dropPin picks the same pin; change it via a second pick at another spot by remounting the pick button handler is fixed, so use the location button
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: { getCurrentPosition: (ok: (p: unknown) => void) => ok({ coords: { latitude: 28.22, longitude: 83.99 } }) },
+    });
+    await user.click(screen.getByRole("button", { name: /use my location/i }));
+    expect(await screen.findByRole("alert", undefined, { timeout: 3000 })).toHaveTextContent(/try again in a moment/i);
+    expect(screen.getByText(/^By Bike/)).toBeInTheDocument();
+    expect(screen.getAllByText("Rs. 155").length).toBeGreaterThan(0);
+  });
+});

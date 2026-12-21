@@ -38,7 +38,7 @@ export function DeliveryPicker({ lang, dq }: { lang: Lang; dq: DeliveryQuoteStat
   const problem =
     dq.status === "outside" ? t("delivery.outside", lang)
     : dq.status === "failed" ? t("delivery.failed", lang)
-    : dq.status === "too-many" ? t("delivery.tooMany", lang)
+    : dq.status === "too-many" || dq.limited ? t("delivery.tooMany", lang)
     : dq.needPin && !dq.pin ? t("delivery.needPin", lang)
     : geo === "denied" ? t("delivery.geoDenied", lang)
     : geo === "fail" ? t("delivery.geoFail", lang)

@@ -86,10 +86,12 @@ describe("POST /api/delivery/quote", () => {
     expect((await q({ ...TEST_PIN, items: [] })).status).toBe(422);
     expect((await q({ ...TEST_PIN, items: Array.from({ length: 51 }, () => item("p1", "bag-small", 1)) })).status).toBe(422);
   });
-  it("rate limits per IP (60/hour)", async () => {
+  it("rate limits per IP (600/hour, its own bucket: orders are not affected)", async () => {
     vi.stubGlobal("fetch", osrm(1000));
-    for (let i = 0; i < 60; i++) expect((await q({ ...TEST_PIN, items: [item("p1", "bag-small", 1)] }, "7.7.7.7")).status).toBe(200);
+    for (let i = 0; i < 600; i++) expect((await q({ ...TEST_PIN, items: [item("p1", "bag-small", 1)] }, "7.7.7.7")).status).toBe(200);
     expect((await q({ ...TEST_PIN, items: [item("p1", "bag-small", 1)] }, "7.7.7.7")).status).toBe(429);
+    // The same IP can still place an order.
+    expect((await place(orderBody(), "7.7.7.7")).status).toBe(201);
   });
 });
 

@@ -231,7 +231,7 @@ describe("OrdersList", () => {
     const first = screen.getAllByRole("article")[0];
     await userEvent.click(within(first).getByRole("button", { name: /MFF-20261213-0001/ }));
     expect(within(first).getByText(/Rose \(Big pot\) × 2/)).toBeInTheDocument();
-    expect(within(first).getByText(/Total \(plants\): Rs\. 200/)).toBeInTheDocument();
+    expect(within(first).getByText("Total").parentElement).toHaveTextContent(/Rs\. 200/);
     expect(within(first).getByRole("link", { name: /message on whatsapp/i }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/9779801234567\?text=/);
     expect(within(first).getByRole("link", { name: /call/i })).toHaveAttribute("href", "tel:+9779801234567");
   });

@@ -7,6 +7,8 @@ import { parsePeriod, rankSales } from "../_lib/salesRanking";
 import { Checklist } from "../_components/Checklist";
 import { RecentOrders } from "../_components/RecentOrders";
 import { SalesCard } from "../_components/SalesCard";
+import { SalesSummary } from "../_components/SalesSummary";
+import { statsFor } from "../_lib/salesStats";
 import { recentOrders, isUnseen, pendingPaymentCount } from "../_lib/orderView";
 import { card } from "../_components/ui";
 
@@ -37,7 +39,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const optionsOut = products.reduce((n, p) => n + p.options.filter((o) => !o.inStock).length, 0);
   const telegramConfigured = !!process.env.TELEGRAM_BOT_TOKEN && !!process.env.TELEGRAM_CHAT_ID;
   const items = launchChecklist({ settings, telegramConfigured, referenceCount });
-  const { best, lowest } = rankSales(orders, products, { now: new Date(), period });
+  const now = new Date();
+  const { best, lowest } = rankSales(orders, products, { now, period });
 
   const stats = [
     { label: "New orders", value: orders.filter((o) => o.status === "new").length, href: "/admin/orders", sub: `${orders.filter(isUnseen).length} not opened yet` },
@@ -61,7 +64,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         ))}
       </ul>
 
-      <RecentOrders orders={recentOrders(orders, new Date())} />
+      <SalesSummary
+        stats={{ day: statsFor(orders, "day", now), week: statsFor(orders, "week", now), month: statsFor(orders, "month", now), year: statsFor(orders, "year", now) }}
+      />
+
+      <RecentOrders orders={recentOrders(orders, now)} />
 
       <div className="space-y-3">
         <nav aria-label="Sales period" className="inline-flex rounded-xl border border-base/15 bg-white p-1">

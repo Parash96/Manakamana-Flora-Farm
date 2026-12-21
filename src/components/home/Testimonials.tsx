@@ -1,3 +1,4 @@
+import { AccentLast } from "@/components/Accent";
 import type { Testimonial } from "@/data/types";
 import { t, type Lang } from "@/i18n/t";
 import { Reveal } from "@/motion/Reveal";
@@ -9,14 +10,14 @@ export function Testimonials({ items, lang }: { items: Testimonial[]; lang: Lang
   return (
     <section aria-labelledby="testimonials-title" className="mx-auto max-w-[90rem] px-5 py-24 md:px-8 md:py-32">
       <Reveal stagger>
-        <h2 id="testimonials-title" className="font-heading text-[clamp(2.4rem,5vw,4.25rem)] leading-[1.02] tracking-[-0.015em] text-cream">
-          {t("home.testimonials", lang)}
+        <h2 id="testimonials-title" className="display text-display-2 text-cream">
+          <AccentLast text={t("home.testimonials", lang)} lang={lang} />
         </h2>
         <ul className="mt-12 grid gap-5 md:mt-16 md:grid-cols-2 xl:grid-cols-3">
           {list.map((x) => (
             <li key={x.id} data-reveal-item>
               <figure className="flex h-full flex-col justify-between gap-8 rounded-[1.25rem] border border-cream/10 bg-[#152219] p-7 md:p-9">
-                <blockquote className="font-heading text-[1.35rem] leading-snug text-cream md:text-[1.5rem]">
+                <blockquote className="display italic text-[1.35rem] leading-snug text-cream md:text-[1.5rem]">
                   <p>
                     <span aria-hidden="true">“</span>
                     <span>{x.text[lang] || x.text.en}</span>

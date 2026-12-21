@@ -80,7 +80,7 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
   return (
     <div className="mx-auto max-w-[90rem] px-5 pt-10 pb-24 md:px-8 md:pt-16">
       <Reveal className="mb-10 max-w-3xl md:mb-14">
-        <h1 className="font-heading text-[clamp(2.6rem,6vw,4.75rem)] leading-[1.02] tracking-[-0.015em] text-cream">{t("contact.title", lang)}</h1>
+        <h1 className="display text-display-1 text-cream">{t("contact.title", lang)}</h1>
         <p className="mt-4 text-lg text-cream/75">{t("contact.lead", lang)}</p>
       </Reveal>
 

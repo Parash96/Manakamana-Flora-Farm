@@ -1,3 +1,4 @@
+import { AccentLast } from "@/components/Accent";
 import { MAP_QUERY_FALLBACK, siteFallback } from "@/config/site";
 import type { Settings } from "@/data/types";
 import { t, type Lang } from "@/i18n/t";
@@ -56,8 +57,8 @@ export function VisitUs({ settings, lang }: { settings: Settings; lang: Lang }) 
     <section aria-labelledby="visit-title" className="mx-auto max-w-[90rem] px-5 py-24 md:px-8 md:py-32">
       <div className="grid gap-10 md:grid-cols-12 md:gap-14">
         <Reveal className="md:col-span-5">
-          <h2 id="visit-title" className="font-heading text-[clamp(2.4rem,5vw,4.25rem)] leading-[1.02] tracking-[-0.015em] text-cream">
-            {t("home.visit", lang)}
+          <h2 id="visit-title" className="display text-display-2 text-cream">
+            <AccentLast text={t("home.visit", lang)} lang={lang} />
           </h2>
           <p className="mt-6 max-w-md text-lg leading-relaxed text-cream/80">{t("home.visitLead", lang)}</p>
           <dl className="mt-10 flex flex-col gap-6">

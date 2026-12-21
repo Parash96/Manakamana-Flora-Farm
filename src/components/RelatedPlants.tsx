@@ -10,7 +10,7 @@ export function RelatedPlants({ products, current, lang }: { products: Product[]
   if (list.length === 0) return null;
   return (
     <section aria-labelledby="related-title" className="mx-auto max-w-[90rem] px-5 pb-24 md:px-8">
-      <h2 id="related-title" className="mb-8 font-heading text-[clamp(2rem,4vw,3rem)] leading-tight text-cream">
+      <h2 id="related-title" className="mb-8 display text-display-3 text-cream">
         {t("product.related", lang)}
       </h2>
       <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">

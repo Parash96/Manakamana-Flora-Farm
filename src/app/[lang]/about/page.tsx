@@ -32,7 +32,7 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
     <div className="mx-auto max-w-[90rem] px-5 pt-10 pb-24 md:px-8 md:pt-16">
       <div className="grid gap-10 md:grid-cols-12 md:gap-14">
         <Reveal className="md:col-span-7">
-          <h1 className="font-heading text-[clamp(2.6rem,6vw,4.75rem)] leading-[1.02] tracking-[-0.015em] text-cream">{t("about.title", lang)}</h1>
+          <h1 className="display text-display-1 text-cream">{t("about.title", lang)}</h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-cream/80 md:text-xl">{t("about.lead", lang)}</p>
           <p className="mt-6 max-w-2xl text-cream/65">
             {t("about.photoNote", lang)}{" "}
@@ -62,7 +62,7 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
       <section aria-labelledby="grow-title" className="mt-24 md:mt-32">
         <div className="grid gap-6 md:grid-cols-12 md:gap-14">
           <div className="md:col-span-5">
-            <h2 id="grow-title" className="font-heading text-[clamp(2.2rem,4.5vw,3.75rem)] leading-[1.04] tracking-[-0.015em] text-cream">
+            <h2 id="grow-title" className="display text-display-2 text-cream">
               {t("about.growTitle", lang)}
             </h2>
             <p className="mt-5 max-w-md text-lg text-cream/75">{t("about.growLead", lang)}</p>
@@ -106,7 +106,7 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
           ))}
         </div>
         <div className="flex flex-col justify-center md:col-span-6">
-          <h2 id="visit-title" className="font-heading text-[clamp(2.2rem,4.5vw,3.75rem)] leading-[1.04] tracking-[-0.015em] text-cream">
+          <h2 id="visit-title" className="display text-display-2 text-cream">
             {t("about.visitTitle", lang)}
           </h2>
           <p className="mt-5 max-w-lg text-lg leading-relaxed text-cream/80">{t("about.visitBody", lang)}</p>

@@ -54,7 +54,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
         ])}
       />
       <Reveal className="mb-8 max-w-3xl md:mb-10">
-        <h1 className="font-heading text-[clamp(2.6rem,6vw,4.75rem)] leading-[1.02] tracking-[-0.015em] text-cream">
+        <h1 className="display text-display-1 text-cream">
           {t(`cat.${category}` as DictKey, lang)}
         </h1>
         <p className="mt-4 text-lg text-cream/75">{t(`cat.intro.${category}` as DictKey, lang)}</p>

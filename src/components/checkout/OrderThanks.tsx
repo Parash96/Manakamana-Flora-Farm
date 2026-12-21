@@ -51,7 +51,7 @@ export function OrderThanks({
   if (!known) {
     return (
       <div className="max-w-2xl">
-        <h1 className="font-heading text-[clamp(2.2rem,5vw,3.5rem)] leading-[1.05]">{t("order.unknownTitle", lang)}</h1>
+        <h1 className="display text-display-2">{t("order.unknownTitle", lang)}</h1>
         <p className="mt-4 text-lg text-cream/80">{t("order.unknownBody", lang)}</p>
         <div className="mt-8 flex flex-wrap gap-4">
           <Link href={localePath(lang, "/cart")} className="inline-flex min-h-12 items-center rounded-full bg-terracotta px-7 font-semibold text-base hover:bg-[#d6825a]">
@@ -70,7 +70,7 @@ export function OrderThanks({
   return (
     <div className="max-w-2xl">
       <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-leaf/15 px-4 py-1.5 text-sm font-medium text-leaf">{t("order.title", lang)}</p>
-      <h1 className="font-heading text-[clamp(2.2rem,5vw,3.5rem)] leading-[1.08]">{t("checkout.thanks", lang)}</h1>
+      <h1 className="display text-display-2">{t("checkout.thanks", lang)}</h1>
       <p className="mt-4 max-w-xl text-lg text-cream/85">{t("order.thankYou", lang)}</p>
       <div className="mt-8 rounded-[1.5rem] border border-cream/15 bg-cream/[0.04] p-5 md:p-6">
         <p className="text-sm text-cream/70">{t("checkout.orderId", lang)}</p>

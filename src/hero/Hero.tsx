@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { localePath } from "@/i18n/paths";
 import { t, type Lang } from "@/i18n/t";
+import { AccentLast } from "@/components/Accent";
 import { Magnetic } from "@/motion/Magnetic";
 import { HeroOrchid } from "./HeroOrchid";
 
@@ -32,13 +33,13 @@ export function Hero({ lang }: { lang: Lang }) {
 
       <div className="mx-auto flex w-full max-w-[90rem] flex-col justify-center px-5 pb-8 md:px-8 md:pb-0">
         <div className="mff-hero-rise max-w-[40rem]">
-          <p className="tracking-ne-safe relative z-10 mb-4 text-xs font-medium tracking-[0.12em] text-leaf uppercase sm:text-sm md:mb-5 md:tracking-[0.14em]">{t("home.heroEyebrow", lang)}</p>
+          <p className="tracking-ne-safe eyebrow relative z-10 mb-4 md:mb-5">{t("home.heroEyebrow", lang)}</p>
           <div className="flex items-center gap-3 xl:block">
             <h1
               id="hero-title"
-              className="relative z-10 min-w-0 flex-1 font-heading text-[clamp(2rem,9.5vw,2.75rem)] leading-[0.98] font-medium tracking-[-0.02em] text-cream md:text-[clamp(3rem,7.4vw,7rem)]"
+              className="display relative z-10 min-w-0 flex-1 text-[clamp(2rem,9.5vw,2.75rem)] leading-[0.98] font-medium tracking-[-0.02em] text-cream md:text-[clamp(3rem,7.4vw,7rem)]"
             >
-              {t("common.heroTitle", lang)}
+              <AccentLast text={t("common.heroTitle", lang)} lang={lang} />
             </h1>
             {/* Phones and tablets: the plant sits beside the headline in a soft-edged 4:5 box. */}
             <div className="relative aspect-[4/5] shrink-0 origin-right scale-[1.32] basis-[42%] md:basis-[40%] xl:hidden">

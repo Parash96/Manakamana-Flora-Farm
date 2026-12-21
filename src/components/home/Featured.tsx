@@ -1,3 +1,4 @@
+import { AccentLast } from "@/components/Accent";
 import Link from "next/link";
 import type { Product } from "@/data/types";
 import { localePath } from "@/i18n/paths";
@@ -14,8 +15,8 @@ export function Featured({ products, lang }: { products: Product[]; lang: Lang }
     <section aria-labelledby="featured-title" className="mx-auto max-w-[90rem] px-5 py-24 md:px-8 md:py-32">
       <Reveal stagger>
         <div className="mb-10 flex flex-col gap-5 md:mb-14 md:flex-row md:items-end md:justify-between">
-          <h2 id="featured-title" className="font-heading text-[clamp(2.4rem,5vw,4.25rem)] leading-[1.02] tracking-[-0.015em] text-cream">
-            {t("home.featured", lang)}
+          <h2 id="featured-title" className="display text-display-2 text-cream">
+            <AccentLast text={t("home.featured", lang)} lang={lang} />
           </h2>
           <Link
             href={localePath(lang, "/shop")}

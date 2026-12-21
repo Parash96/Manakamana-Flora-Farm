@@ -62,7 +62,7 @@ export function PlantOfDay({ product, lang, until }: { product: Product; lang: L
             <span aria-hidden="true" className="mff-potd-spark" />
             {t("home.potd", lang)}
           </h2>
-          <h3 data-reveal-heading className="mt-5 font-heading text-[clamp(2.6rem,5.4vw,4.75rem)] leading-[1] tracking-[-0.015em] text-cream">
+          <h3 data-reveal-heading className="mt-5 display text-display-1 text-cream">
             <span lang={lang === "ne" ? "ne" : "en"}>{primary}</span>
           </h3>
           <p lang={lang === "ne" ? "en" : "ne"} className="mt-3 text-xl text-cream/80">

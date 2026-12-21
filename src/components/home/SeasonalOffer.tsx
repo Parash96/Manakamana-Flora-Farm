@@ -17,10 +17,10 @@ export function SeasonalOffer({ offer, lang }: { offer: Settings["offer"]; lang:
           <path fill="none" stroke="#c9734a" strokeWidth="3" d="M100 30v160" />
         </svg>
         <div className="relative max-w-3xl">
-          <h2 id="offer-title" className="tracking-ne-safe text-sm font-semibold tracking-[0.14em] uppercase">
+          <h2 id="offer-title" className="tracking-ne-safe eyebrow [--eyebrow-colour:var(--color-base)]">
             {t("home.offer", lang)}
           </h2>
-          <p data-reveal-heading className="mt-5 font-heading text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.08] tracking-[-0.01em]">
+          <p data-reveal-heading className="mt-5 display text-display-3">
             {text}
           </p>
           <Link

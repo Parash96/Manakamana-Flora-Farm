@@ -49,14 +49,14 @@ export function WhyUs({ lang }: { lang: Lang }) {
   return (
     <section aria-labelledby="why-title" className="mx-auto max-w-[90rem] px-5 py-24 md:px-8 md:py-32">
       <Reveal stagger>
-        <h2 id="why-title" className="max-w-5xl text-balance font-heading text-[clamp(2.4rem,5vw,4.25rem)] leading-[1.02] tracking-[-0.015em] text-cream">
+        <h2 id="why-title" className="max-w-5xl text-balance display text-display-2 text-cream">
           {t("home.why", lang)}
         </h2>
         <ul className="mt-14 grid gap-10 md:mt-20 md:grid-cols-3 md:gap-8">
           {POINTS.map(({ icon: Icon, title, body }) => (
             <li key={title} data-reveal-item className="border-t border-cream/15 pt-8">
               <Icon className="h-12 w-12 text-leaf" />
-              <h3 className="mt-6 font-heading text-[1.6rem] leading-tight text-cream md:text-[1.85rem]">{t(title, lang)}</h3>
+              <h3 className="mt-6 display text-title text-cream">{t(title, lang)}</h3>
               <p className="mt-3 max-w-sm text-[1.05rem] leading-relaxed text-cream/80">{t(body, lang)}</p>
             </li>
           ))}

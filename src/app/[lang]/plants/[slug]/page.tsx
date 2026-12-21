@@ -88,7 +88,7 @@ export default async function PlantPage({ params }: PageProps<"/[lang]/plants/[s
 
           <div className="flex flex-col gap-8">
             <header>
-              <h1 className="font-heading text-[clamp(2.4rem,5vw,4rem)] leading-[1.04] tracking-[-0.015em] text-cream">
+              <h1 className="display text-display-2 text-cream">
                 <span lang={ne ? "ne" : "en"}>{primary}</span>
               </h1>
               <p lang={ne ? "en" : "ne"} className="mt-2 text-xl text-cream/80">

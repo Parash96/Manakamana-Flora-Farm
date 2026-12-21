@@ -273,7 +273,7 @@ export function CategoryRing({ cards, heading, lead, listLabel, id = "categories
               <div>
                 <h2
                   id={`${id}-title`}
-                  className="mff-ring-heading font-heading text-[clamp(2.4rem,5vw,4.25rem)] leading-[1.02] tracking-[-0.015em] text-cream"
+                  className="mff-ring-heading display text-display-2 text-cream"
                 >
                   {heading}
                 </h2>
@@ -346,7 +346,7 @@ export function CategoryRing({ cards, heading, lead, listLabel, id = "categories
                       <div data-veil aria-hidden="true" className="mff-ring-veil absolute inset-0 bg-[#0a120d] opacity-0" />
                       <div data-text className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-6 md:p-7">
                         <div className="min-w-0">
-                          <h3 className="font-heading text-[1.35rem] leading-tight text-cream sm:text-[1.7rem] md:text-[2rem]">{c.label}</h3>
+                          <h3 className="display text-title text-cream sm:text-[1.7rem] md:text-[2rem]">{c.label}</h3>
                           <p className="mff-ring-line mt-1.5 hidden max-w-[28rem] text-[0.95rem] leading-snug text-cream/85 sm:block">{c.line}</p>
                           <span className="mff-ring-cta mt-4 hidden items-center gap-2 rounded-full bg-terracotta px-4 py-2.5 text-[0.85rem] leading-tight sm:px-5 sm:text-[0.95rem] font-semibold text-base transition-colors duration-200 group-hover:bg-[#d6825a]">
                             {c.cta}

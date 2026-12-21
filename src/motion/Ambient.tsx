@@ -3,14 +3,14 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { stripLang } from "@/i18n/paths";
-import { canvasDpr, fitToLevel, particleCount, repel, spawnParticle, type AmbientLevel, type Kind, type Particle } from "./ambientMath";
+import { canvasDpr, fitToLevel, particleCount, repel, spawnParticle, textDim, type AmbientLevel, type Box, type Kind, type Particle } from "./ambientMath";
 import { getAmbientLevel, onAmbientLevel } from "./ambientBus";
 import { ambientAllowed } from "./prefs";
 
 /** Brand palette: blossom pinks and coral, leaf greens, warm pollen. */
 const COLOURS: Record<Kind, string[]> = {
   petal: ["#f2a7b8", "#f08c74", "#f7d9c4", "#d98a62"],
-  leaf: ["#7bc67b", "#5fae68", "#a6dc9b"],
+  leaf: ["#9be39a", "#74cf80", "#c2eeb2"],
   pollen: ["#f4d27a", "#f4f1e8"],
 };
 const SPRITE = 64; // sprite edge in CSS px, drawn scaled to each particle's size
@@ -47,8 +47,11 @@ function makeSprites(dpr: number): Record<Kind, HTMLCanvasElement[]> {
     g.bezierCurveTo(18, -16, 16, 16, 0, 30);
     g.bezierCurveTo(-16, 16, -18, -16, 0, -30);
     g.fill();
-    g.strokeStyle = "rgba(15,26,20,0.35)";
-    g.lineWidth = 1.6;
+    // A pale rim and vein keep the leaf readable on the dark green background.
+    g.strokeStyle = "rgba(240,255,232,0.4)";
+    g.lineWidth = 1.4;
+    g.stroke();
+    g.lineWidth = 1.8;
     g.beginPath();
     g.moveTo(0, -24);
     g.lineTo(0, 30);
@@ -89,8 +92,11 @@ function levelForPath(pathname: string): AmbientLevel {
  *   and the page: sparsest and faintest on form pages (checkout, contact, cart), sparse on other
  *   content pages (no near-cream tones, alpha capped so text stays clean), richer on home,
  *   richest while the category ring is on screen (ambientBus).
- * - Paused while the tab is hidden and while an opaque cover (the 3D hero, [data-ambient-cover])
- *   fills the screen, so it never doubles up on the hero's own falling leaves.
+ * - Paused while the tab is hidden, and while an opaque full-screen cover ([data-ambient-cover])
+ *   fills the screen (no page uses one today; the hook is kept for a future opaque hero).
+ * - Particles ease down to about a third of their alpha while they pass behind a heading,
+ *   paragraph or list item, using text boxes cached in document coordinates (never measured per
+ *   frame), so copy stays clean. Opaque cards and image boxes already sit above the layer.
  * - Petals drift away from the pointer and shift slightly with scroll (parallax by depth).
  * - Reduced motion: nothing is drawn at all.
  */
@@ -101,7 +107,7 @@ export function Ambient() {
   const levelRef = useRef<AmbientLevel>(pageLevel);
   const pageLevelRef = useRef<AmbientLevel>(pageLevel);
   /** Hooks into the running layer, so a route change can re-fit it without a fake resize. */
-  const api = useRef<{ setLevel(l: AmbientLevel): void; observeCover(): void } | null>(null);
+  const api = useRef<{ setLevel(l: AmbientLevel): void; observeCover(): void; measure(): void } | null>(null);
   const [on, setOn] = useState(false);
 
   useEffect(() => {
@@ -166,7 +172,7 @@ export function Ambient() {
       mx = my = -9999;
     };
 
-    // The hero (opaque, with its own leaves) hides this layer: no drawing while it fills the screen.
+    // An opaque full-screen cover ([data-ambient-cover], none today) hides this layer: no drawing while it fills the screen.
     let covered = 0;
     const io = new IntersectionObserver(
       (entries) => {
@@ -180,6 +186,31 @@ export function Ambient() {
       document.querySelectorAll("[data-ambient-cover]").forEach((el) => io.observe(el));
     };
     observeCover();
+
+    // Text blocks in document coordinates, re-measured on resize, route change and main resizing.
+    let boxes: Box[] = [];
+    const measure = () => {
+      const sx = window.scrollX, sy0 = window.scrollY;
+      const next: Box[] = [];
+      document.querySelectorAll("main :is(h1,h2,h3,p,li)").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) next.push([r.left + sx, r.top + sy0, r.right + sx, r.bottom + sy0]);
+      });
+      boxes = next;
+    };
+    let measureTimer = 0;
+    const measureSoon = () => {
+      clearTimeout(measureTimer);
+      measureTimer = window.setTimeout(measure, 120);
+    };
+    const ro = new ResizeObserver(measureSoon);
+    const watchMain = () => {
+      ro.disconnect();
+      const main = document.querySelector("main");
+      if (main) ro.observe(main);
+      measureSoon();
+    };
+    watchMain();
 
     let raf = 0;
     let last = performance.now();
@@ -222,19 +253,21 @@ export function Ambient() {
             parts.splice(i, 1);
             continue;
           }
-          Object.assign(p, spawnParticle(rand, w, h, false, levelRef.current));
+          Object.assign(p, spawnParticle(rand, w, h, false, levelRef.current), { dim: p.dim });
           if (ds < 0) p.y = h + m * 0.5 - Math.random() * 20; // scrolling up: refill from below
           continue;
         }
+        p.dim += (textDim(p.x, p.y, boxes, sy) - p.dim) * Math.min(1, dt * 6);
         const s = p.size / SPRITE;
         const flip = p.kind === "pollen" ? 1 : 0.35 + 0.65 * Math.abs(Math.cos(t * p.flip * Math.PI * 2 + p.phase));
         const cos = Math.cos(p.rot), sin = Math.sin(p.rot);
         const sx = s * flip * dpr, syy = s * dpr;
         ctx.setTransform(cos * sx, sin * sx, -sin * syy, cos * syy, p.x * dpr, p.y * dpr);
-        ctx.globalAlpha = p.alpha;
+        ctx.globalAlpha = p.alpha * p.dim;
         ctx.drawImage(sprites[p.kind][p.tone], -SPRITE / 2, -SPRITE / 2, SPRITE, SPRITE);
       }
       ctx.globalAlpha = 1;
+      if (canvas.dataset.n !== String(parts.length)) canvas.dataset.n = String(parts.length);
     };
 
     const visibility = () => {
@@ -247,12 +280,15 @@ export function Ambient() {
     let resizeTimer = 0;
     const onResize = () => {
       clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(resize, 150);
+      resizeTimer = window.setTimeout(() => {
+        resize();
+        measure();
+      }, 150);
     };
 
     resize();
     const offLevel = onAmbientLevel((l) => setLevel(l ?? pageLevelRef.current));
-    api.current = { setLevel, observeCover };
+    api.current = { setLevel, observeCover: () => { observeCover(); watchMain(); }, measure };
 
     raf = requestAnimationFrame(frame);
     canvas.dataset.on = "1";
@@ -264,6 +300,8 @@ export function Ambient() {
       cancelAnimationFrame(raf);
       clearTimeout(resizeTimer);
       io.disconnect();
+      ro.disconnect();
+      clearTimeout(measureTimer);
       api.current = null;
       offLevel();
       delete canvas.dataset.on;

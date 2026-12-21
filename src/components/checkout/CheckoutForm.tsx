@@ -10,8 +10,6 @@ import { customerSchema, nepalTomorrow } from "@/data/schemas";
 import { CHECKOUT_AREAS, CHECKOUT_PAYMENT_METHODS, ORDER_AREAS, type CheckoutPaymentMethod, type OrderItem } from "@/data/types";
 import { t, type DictKey, type Lang } from "@/i18n/t";
 import { localePath } from "@/i18n/paths";
-import { isMobileDevice, reserveWindow, type ReservedWindow } from "@/lib/openUrl";
-import { saveHandoff } from "@/lib/orderSession";
 import { ESEWA_ACTIONS, submitToEsewa } from "@/lib/esewaClient";
 import { orderMessage, tempOrderId, type DraftOrder } from "@/lib/orderMessage";
 import { waUrl } from "@/lib/whatsapp";
@@ -28,17 +26,15 @@ type Errors = Partial<Record<Field, string>>;
 const PAY_KEY: Record<CheckoutPaymentMethod, DictKey> = {
   "Cash on Delivery": "pay.cod",
   eSewa: "pay.esewa",
-  "Bank Transfer": "pay.bank",
 };
 
-/** Server-derived (booleans only, never keys): how each method works today. Defaults keep eSewa online. */
+/** Server-derived (booleans only, never keys): how each method works today. eSewa in "whatsapp" mode (no gateway, no QR/ID) is hidden. */
 export type PayModes = Record<CheckoutPaymentMethod, PayMode>;
-const DEFAULT_MODES: PayModes = { "Cash on Delivery": "cod", eSewa: "online", "Bank Transfer": "whatsapp" };
+const DEFAULT_MODES: PayModes = { "Cash on Delivery": "cod", eSewa: "whatsapp" }; // eSewa is offered only once the server says it can take payment
 
 function optionLabel(m: CheckoutPaymentMethod, mode: PayMode, lang: Lang): string {
   if (m === "eSewa" && mode === "online") return t("pay.opt.esewaOnline", lang);
   if (m === "eSewa" && mode === "manual") return t("pay.opt.esewaManual", lang);
-  if (m === "Bank Transfer" && mode === "manual") return t("pay.opt.bankManual", lang);
   return t(PAY_KEY[m], lang);
 }
 
@@ -194,13 +190,8 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
     setNotices([]);
     setRemoved([]);
 
-    // Desktop: reserve the WhatsApp tab now, while we are still inside the click (popup blockers).
-    const mobile = isMobileDevice();
-    // Online eSewa orders leave this tab for eSewa, so no WhatsApp window is opened for them.
-    const win: ReservedWindow | null = mobile || (v.data.payment === "eSewa" && modes.eSewa === "online") ? null : reserveWindow();
     const snapshot = lines;
     const fail = (p: Problem) => {
-      win?.close();
       setProblem(p);
       busy.current = false;
       setSending(false);
@@ -231,10 +222,8 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
     }
 
     if (res.status === 201 && typeof body.id === "string" && body.id) {
-      const wa = typeof body.waUrl === "string" && body.waUrl.startsWith("https://wa.me/") ? body.waUrl : null;
       // eSewa without a gateway (manual) is a normal order below: the order page shows our eSewa ID / QR.
       if (v.data.payment === "eSewa" && (body.esewa || body.esewaUnavailable)) {
-        saveHandoff(body.id, { waUrl: wa, auto: false });
         if (body.esewa) {
           const action = (body.esewa as { action?: unknown }).action;
           if (typeof action === "string" && ESEWA_ACTIONS.includes(action)) {
@@ -250,11 +239,6 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
         router.push(localePath(lang, `/order/${body.id}?payment=unavailable`));
         return;
       }
-      saveHandoff(body.id, { waUrl: wa, auto: mobile && !!wa });
-      if (win) {
-        if (wa) win.go(wa);
-        else win.close();
-      }
       setPlaced(true); // keeps the empty-cart state from flashing while we leave
       clear();
       router.push(localePath(lang, `/order/${body.id}`));
@@ -268,7 +252,6 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
         errs[k] = t(`checkout.err.${k}`, lang);
       }
       if (Object.keys(errs).length > 0) {
-        win?.close();
         setErrors(errs);
         focusFirst(errs);
         busy.current = false;
@@ -367,7 +350,7 @@ export function CheckoutForm({ lang, whatsapp, phone, modes = DEFAULT_MODES }: {
         </div>
         <FieldBox id="co-payment" label={t("checkout.payment", lang)} error={errors.payment}>
           <select {...bind("payment")}>
-            {CHECKOUT_PAYMENT_METHODS.map((m) => (
+            {CHECKOUT_PAYMENT_METHODS.filter((m) => !(m === "eSewa" && modes.eSewa === "whatsapp")).map((m) => (
               <option key={m} value={m} className="bg-base text-cream">
                 {optionLabel(m, modes[m], lang)}
               </option>

@@ -11,8 +11,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/checkout",
   useRouter: () => ({ push, replace, refresh: vi.fn(), prefetch: vi.fn() }),
 }));
-const reserve = vi.fn(() => ({ go: vi.fn(), close: vi.fn() }));
-vi.mock("@/lib/openUrl", () => ({ isMobileDevice: () => false, reserveWindow: () => reserve(), openUrl: vi.fn() }));
+const open = vi.fn();
 
 import { ShopProviders } from "@/components/ShopProviders";
 import { CheckoutForm } from "@/components/checkout/CheckoutForm";
@@ -34,8 +33,9 @@ beforeEach(() => {
   sessionStorage.clear();
   push.mockClear();
   replace.mockClear();
-  reserve.mockClear();
+  open.mockClear();
   vi.unstubAllGlobals();
+  vi.stubGlobal("open", open);
   submitted = [];
   submit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(function (this: HTMLFormElement) {
     submitted.push({ action: this.action, method: this.method, data: Object.fromEntries(new FormData(this) as unknown as Iterable<[string, string]>) });
@@ -49,7 +49,7 @@ async function placeEsewaOrder(response: ReturnType<typeof respond>) {
   vi.stubGlobal("fetch", response);
   render(
     <ShopProviders lang="en" catalog={catalog}>
-      <CheckoutForm lang="en" whatsapp="9779812345678" phone="01-5551234" />
+      <CheckoutForm lang="en" whatsapp="9779812345678" phone="01-5551234" modes={{ "Cash on Delivery": "cod", eSewa: "online" }} />
     </ShopProviders>,
   );
   await user.type(await screen.findByLabelText(/full name/i), "Sita Sharma");
@@ -61,24 +61,24 @@ async function placeEsewaOrder(response: ReturnType<typeof respond>) {
 }
 
 describe("checkout with eSewa", () => {
-  it("posts the signed fields to eSewa instead of opening WhatsApp, and clears the cart", async () => {
-    await placeEsewaOrder(respond(201, { id: "MFF-20261218-0001", message: "m", waUrl: null, esewa: { action: ACTION, fields: FIELDS } }));
+  it("posts the signed fields to eSewa and opens no window, and clears the cart", async () => {
+    await placeEsewaOrder(respond(201, { id: "MFF-20261218-0001", esewa: { action: ACTION, fields: FIELDS } }));
     await waitFor(() => expect(submitted).toHaveLength(1));
     expect(submitted[0]).toMatchObject({ action: ACTION, method: "post", data: FIELDS });
-    expect(reserve).not.toHaveBeenCalled(); // no stray blank WhatsApp tab
+    expect(open).not.toHaveBeenCalled(); // no stray blank tab
     expect(push).not.toHaveBeenCalled();
     expect(cartStore.load()).toEqual([]);
     expect(screen.getByRole("button", { name: /redirecting to esewa/i })).toBeDisabled();
   });
 
   it("refuses to post to any URL that is not eSewa's", async () => {
-    await placeEsewaOrder(respond(201, { id: "MFF-20261218-0002", message: "m", waUrl: null, esewa: { action: "https://evil.example/form", fields: FIELDS } }));
+    await placeEsewaOrder(respond(201, { id: "MFF-20261218-0002", esewa: { action: "https://evil.example/form", fields: FIELDS } }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/order/MFF-20261218-0002?payment=unavailable"));
     expect(submitted).toHaveLength(0);
   });
 
   it("goes to the order page with an unavailable notice when the server could not start eSewa", async () => {
-    await placeEsewaOrder(respond(201, { id: "MFF-20261218-0003", message: "m", waUrl: null, esewaUnavailable: true }));
+    await placeEsewaOrder(respond(201, { id: "MFF-20261218-0003", esewaUnavailable: true }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/order/MFF-20261218-0003?payment=unavailable"));
     expect(submitted).toHaveLength(0);
   });

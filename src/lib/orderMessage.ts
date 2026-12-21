@@ -3,6 +3,7 @@ import type { Lang } from "@/i18n/t";
 import { formatNpr } from "./money";
 import { nepalDateKey } from "./orderId";
 import { toWhatsAppNumber } from "./phone";
+import { orderTotal } from "./orderTotal";
 
 export type DraftOrder = Omit<Order, "id" | "createdAt" | "status" | "telegramSent"> & { id: string };
 
@@ -25,11 +26,10 @@ export function orderMessage(order: Order | DraftOrder, lang: Lang, opts?: { tem
     lines.push(`${i + 1}. ${it.name} (${it.optionLabel}) × ${it.qty} – ${money(it.lineTotal)}`),
   );
   if (shown < order.items.length) lines.push(`…+${order.items.length - shown} more items (see admin)`);
-  lines.push(
-    `Subtotal: ${money(order.subtotal)}`,
-    "Delivery: by distance (to be confirmed)",
-    `*Total (plants): ${money(order.subtotal)}*`,
-  );
+  const q = order.deliveryQuote;
+  lines.push(`Subtotal: ${money(order.subtotal)}`);
+  if (q) lines.push(`Delivery: ${money(q.fee)} (${q.vehicle}, ${q.distanceKm} km)`, `*Total: ${money(orderTotal(order))}*`);
+  else lines.push("Delivery: by distance (to be confirmed)", `*Total (plants): ${money(order.subtotal)}*`);
   if (order.notes?.trim()) lines.push(`📝 Notes: ${order.notes.trim()}`);
   if (lang === "ne") lines.push("Language: नेपाली");
   return lines.join("\n");

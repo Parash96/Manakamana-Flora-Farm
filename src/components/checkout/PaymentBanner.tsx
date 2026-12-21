@@ -5,7 +5,6 @@ import { useState } from "react";
 import { t, type Lang } from "@/i18n/t";
 import { localePath } from "@/i18n/paths";
 import { submitToEsewa } from "@/lib/esewaClient";
-import { WhatsAppGlyph } from "../icons";
 
 export type PaymentQuery = "success" | "failed" | "pending" | "unavailable";
 
@@ -25,14 +24,12 @@ export function PaymentBanner({
   id,
   query,
   info,
-  wa,
   phone,
 }: {
   lang: Lang;
   id: string;
   query: PaymentQuery | null;
   info: PaymentInfo;
-  wa: string | null;
   phone?: string;
 }) {
   const router = useRouter();
@@ -76,17 +73,6 @@ export function PaymentBanner({
 
   const contact = (
     <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-      {wa ? (
-        <a
-          href={wa}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#25D366] px-6 font-semibold text-[#08210f] transition-transform active:scale-[0.98]"
-        >
-          <WhatsAppGlyph width={22} height={22} />
-          {t("order.sendWa", lang)}
-        </a>
-      ) : null}
       {phone ? (
         <a href={`tel:${phone}`} className="inline-flex min-h-12 items-center text-leaf hover:underline">
           {t("pay.callUs", lang, { phone })}

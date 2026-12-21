@@ -21,6 +21,7 @@ Telegram stay as in [DEPLOY.md](DEPLOY.md) steps 1 to 4.
    ```bash
    for s in SUPABASE_URL SUPABASE_SERVICE_KEY ADMIN_USERNAME ADMIN_PASSWORD_HASH ADMIN_EMAIL SESSION_SECRET TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID RESEND_API_KEY RESEND_FROM; do npx wrangler secret put $s; done
    ```
+   Optional, for a free WhatsApp message to the owner on every new order (CallMeBot): save the CallMeBot number in your phone, send it "I allow callmebot to send me messages", and it replies with an apikey. Then `npx wrangler secret put CALLMEBOT_PHONE` (your number with country code, e.g. +9779800000000) and `npx wrangler secret put CALLMEBOT_APIKEY`. Without them nothing is sent; orders and Telegram alerts are unaffected.
 5. The build reads products from Supabase and bakes the public address into the pages, so create
    `.env.production.local` (git-ignored) with:
    ```

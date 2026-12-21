@@ -9,7 +9,7 @@ import { isOnlineOrder } from "@/lib/paymentState";
 import { isOwnUploadUrl } from "@/lib/uploadUrl";
 import { orderMessage } from "@/lib/orderMessage";
 import { sendTelegram } from "@/lib/telegram";
-import { post, setupStore, tomorrowNepal } from "./api.helpers";
+import { enableManualEsewa, post, setupStore, tomorrowNepal } from "./api.helpers";
 
 vi.mock("@/lib/telegram", () => ({ sendTelegram: vi.fn() }));
 
@@ -92,10 +92,9 @@ describe("checkoutModes", () => {
     expect(checkoutModes({ esewa: true }, filled())).toEqual({
       "Cash on Delivery": "cod",
       eSewa: "online",
-      "Bank Transfer": "manual",
     });
     expect(checkoutModes({ esewa: false }, filled()).eSewa).toBe("manual");
-    expect(checkoutModes({ esewa: false }, defaultManualPayments())).toMatchObject({ eSewa: "whatsapp", "Bank Transfer": "whatsapp" });
+    expect(checkoutModes({ esewa: false }, defaultManualPayments())).toEqual({ "Cash on Delivery": "cod", eSewa: "whatsapp" });
   });
 });
 
@@ -129,7 +128,9 @@ describe("orders route: unconfigured eSewa is a manual orders", () => {
     await ctx.cleanup();
   });
 
-  it.each(["eSewa", "Bank Transfer"])("%s: saved with no payment state and no unavailable flag", async (method) => {
+  it("eSewa (with our QR/ID set up): saved with no payment state and no unavailable flag", async () => {
+    await enableManualEsewa(ctx.store);
+    const method = "eSewa";
     const res = await placeOrder(post("/api/orders", body(method), `1.1.1.${method.length}`));
     expect(res.status).toBe(201);
     const j = await res.json();
@@ -140,13 +141,25 @@ describe("orders route: unconfigured eSewa is a manual orders", () => {
     expect(isOnlineOrder(saved)).toBe(false);
   });
 
-  it("the WhatsApp message never contains our payment details", async () => {
+  it("Bank Transfer is no longer accepted for a new order (422), but a legacy one still reads back", async () => {
+    const res = await placeOrder(post("/api/orders", body("Bank Transfer"), "2.2.2.2"));
+    expect(res.status).toBe(422);
+    expect(await ctx.store.listOrders()).toHaveLength(0);
+    const legacy = await ctx.store.createOrder(
+      { name: "A", phone: "+9779812345678", address: "x", area: "Pokhara", deliveryDate: "2026-12-20", payment: "Bank Transfer", items: [], subtotal: 100, delivery: "by-distance", status: "new", telegramSent: false, lang: "en" },
+      new Date(),
+    );
+    expect((await ctx.store.getOrder(legacy.id))!.payment).toBe("Bank Transfer");
+  });
+
+  it("the Telegram/admin order message never contains our payment details", async () => {
+    await enableManualEsewa(ctx.store);
     const s = await ctx.store.getSettings();
-    await ctx.store.saveSettings({ ...s, whatsapp: "9779812345678", payments: filled() });
-    const j = await (await placeOrder(post("/api/orders", body("Bank Transfer"), "2.2.2.2"))).json();
-    expect(j.message).toContain("Payment: Bank Transfer — details shown on the order page");
-    for (const secret of ["0123456789", "Nabil Bank", "9800000000", "Plant House\n"]) expect(j.message).not.toContain(secret);
-    expect(decodeURIComponent(j.waUrl)).not.toContain("0123456789");
+    await ctx.store.saveSettings({ ...s, payments: filled() });
+    const j = await (await placeOrder(post("/api/orders", body("eSewa"), "2.2.2.3"))).json();
+    const sent = vi.mocked(sendTelegram).mock.calls.at(-1)![0];
+    expect(sent).toContain(j.id);
+    for (const secret of ["0123456789", "Nabil Bank", "9800000000", "Plant House\n"]) expect(sent).not.toContain(secret);
   });
 
   it("a manual eSewa order can never be pushed online later, even once keys appear", async () => {

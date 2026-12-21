@@ -4,8 +4,10 @@ import type { OrderItem } from "@/data/types";
 import { reprice } from "@/cart/reprice";
 import { reserveStock } from "@/lib/stock";
 import { revalidateProduct } from "@/app/admin/_lib/revalidate";
-import { orderAlert, orderMessage } from "@/lib/orderMessage";
-import { waUrl } from "@/lib/whatsapp";
+import { after } from "next/server";
+import { orderAlert } from "@/lib/orderMessage";
+import { sendOwnerAlert } from "@/lib/ownerAlert";
+import { manualPayFor } from "@/lib/paymentMode";
 import { sendTelegram } from "@/lib/telegram";
 import { readJsonBody } from "@/lib/readBody";
 import { clientIp } from "@/lib/clientIp";
@@ -65,6 +67,10 @@ export async function POST(req: Request): Promise<Response> {
   // manual-payment order (no gateway data, no payment status): the customer pays to the owner's own ID / QR and
   // the owner marks it paid (see lib/paymentMode.ts).
   const esewaCfg = customer.payment === "eSewa" ? getEsewaConfig() : null;
+  // eSewa with neither the gateway nor our own ID/QR set up is not offered at checkout: refuse a forged request too.
+  if (customer.payment === "eSewa" && !esewaCfg && !manualPayFor("eSewa", (await store.getSettings()).payments)) {
+    return json({ errors: { payment: "eSewa is not available right now" } }, 422);
+  }
 
   const order = await store.createOrder(
     {
@@ -105,13 +111,20 @@ export async function POST(req: Request): Promise<Response> {
     /* telegramSent stays false */
   }
 
-  const message = orderMessage(order, lang);
-  let wa: string | null = null;
+  // Owner's own WhatsApp (CallMeBot), best effort, after the response: after() maps to ctx.waitUntil on Workers.
+  // sendOwnerAlert never rejects; the try/catch covers after() itself being unavailable (no request scope).
   try {
-    const { whatsapp } = await store.getSettings();
-    wa = whatsapp ? waUrl(whatsapp, message) : null;
+    const task = sendOwnerAlert(order, {
+      CALLMEBOT_PHONE: process.env.CALLMEBOT_PHONE,
+      CALLMEBOT_APIKEY: process.env.CALLMEBOT_APIKEY,
+    });
+    try {
+      after(task);
+    } catch {
+      /* outside a request scope the promise simply runs on its own */
+    }
   } catch {
-    /* no WhatsApp link */
+    /* never turns a saved order into a failure */
   }
 
   let esewa: EsewaForm | undefined;
@@ -125,8 +138,6 @@ export async function POST(req: Request): Promise<Response> {
   return json(
     {
       id: order.id,
-      message,
-      waUrl: wa,
       ...(esewa ? { esewa } : {}),
       // Configured but could not be started (not the same as unconfigured, which is a manual order).
       ...(esewaCfg && !esewa ? { esewaUnavailable: true } : {}),

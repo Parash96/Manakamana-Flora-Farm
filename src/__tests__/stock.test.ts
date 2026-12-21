@@ -8,7 +8,7 @@ import { toCardProduct } from "@/shop/cardProduct";
 import { toCatalogEntry } from "@/shop/catalog";
 import { filterSort } from "@/shop/query";
 import { sendTelegram } from "@/lib/telegram";
-import { post, setupStore, tomorrowNepal } from "./api.helpers";
+import { enableManualEsewa, post, setupStore, tomorrowNepal } from "./api.helpers";
 import { makeProduct } from "./fixtures";
 
 vi.mock("@/lib/telegram", () => ({ sendTelegram: vi.fn(async () => ({ ok: true })) }));
@@ -107,8 +107,9 @@ describe("orders and stock", () => {
     expect((await res.json()).notices[0].kind).toBe("out-of-stock");
   });
   it("decrements for online payment methods too", async () => {
+    await enableManualEsewa(ctx.store);
     await ctx.store.upsertProduct(makeProduct({ stockQty: 4 }));
-    await POST(post("/api/orders", order([line("p1", "pot-big", 1)], "Bank Transfer")));
+    await POST(post("/api/orders", order([line("p1", "pot-big", 1)], "eSewa")));
     expect((await ctx.store.getProductById("p1"))?.stockQty).toBe(3);
   });
   it("cancel restores only what was taken: nothing for a plant that was untracked at order time", async () => {

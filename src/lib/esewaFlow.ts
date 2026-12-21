@@ -4,6 +4,7 @@ import type { Order } from "@/data/types";
 import { localePath } from "@/i18n/paths";
 import { formatNpr } from "@/lib/money";
 import { isPermanentOrderId } from "@/lib/orderSession";
+import { orderTotal } from "@/lib/orderTotal";
 import { sendTelegram } from "@/lib/telegram";
 import { buildEsewaForm, checkStatus, newTransactionUuid, type EsewaConfig, type EsewaForm } from "@/lib/esewa";
 
@@ -31,7 +32,7 @@ export async function startAttempt(order: Order, cfg: EsewaConfig, base: string)
   return buildEsewaForm({
     cfg,
     uuid,
-    amount: order.subtotal,
+    amount: orderTotal(order),
     successUrl: `${base}/api/payments/esewa/success`,
     failureUrl: `${base}/api/payments/esewa/failure?oid=${order.id}`,
   });
@@ -48,7 +49,7 @@ export async function settleOrder(order: Order, cfg: EsewaConfig, uuids: string[
   let pending = false;
   let unavailable = false;
   for (const uuid of uuids.filter((u) => known.has(u))) {
-    const r = await checkStatus(cfg, uuid, order.subtotal);
+    const r = await checkStatus(cfg, uuid, orderTotal(order));
     if (r.kind === "complete") {
       await getStore().setPayment(order.id, {
         paymentStatus: "paid",
@@ -69,7 +70,7 @@ async function alertPaid(order: Order, refId: string, cfg: EsewaConfig): Promise
     const text = [
       `💰 eSewa payment received${cfg.env === "test" ? " (TEST, not real money)" : ""}`,
       `Order: ${order.id}`,
-      `Amount: ${formatNpr(order.subtotal, "en")} (plants; delivery separate)`,
+      `Amount: ${formatNpr(orderTotal(order), "en")}`,
       refId ? `eSewa ref: ${refId}` : "",
       site ? `${site}/admin/orders` : "",
     ]

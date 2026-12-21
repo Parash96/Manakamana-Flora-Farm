@@ -20,7 +20,7 @@ export const CARD_SIZES = "(min-width: 1280px) 22vw, (min-width: 768px) 31vw, 48
  * Plant card: photo on cream, names (local name first on /ne), short description, the price of
  * the chosen option, an option picker, Add to cart and a wishlist heart.
  */
-export function ProductCard({ product, lang, priority = false }: { product: CardProduct; lang: Lang; priority?: boolean }) {
+export function ProductCard({ product, lang, priority = false, sizes = CARD_SIZES }: { product: CardProduct; lang: Lang; priority?: boolean; sizes?: string }) {
   const { add } = useCart();
   const [optionKey, setOptionKey] = useState(() => defaultOptionKey(product) ?? "");
   const addBtn = useRef<HTMLButtonElement>(null);
@@ -46,7 +46,7 @@ export function ProductCard({ product, lang, priority = false }: { product: Card
             src={image.url}
             alt={image.alt}
             fill
-            sizes={CARD_SIZES}
+            sizes={sizes}
             priority={priority}
             placeholder={product.blur ? "blur" : "empty"}
             blurDataURL={product.blur}

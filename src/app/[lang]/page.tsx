@@ -10,6 +10,8 @@ import { categoryCards } from "@/components/home/categoryCards";
 import { PlantOfDay } from "@/components/home/PlantOfDay";
 import { pickPlantOfDay } from "@/shop/plantOfDay";
 import { nextNepalMidnight } from "@/lib/orderId";
+import { featuredOrder } from "@/shop/featuredOrder";
+import { ForYou } from "@/components/home/ForYou";
 import { Featured } from "@/components/home/Featured";
 import { SeasonalOffer } from "@/components/home/SeasonalOffer";
 import { WhyUs } from "@/components/home/WhyUs";
@@ -42,7 +44,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const store = getStore();
   const [products, settings] = await Promise.all([store.listProducts(), store.getSettings()]);
   // Featured plants lead; the rest of the shop follows behind "See more".
-  const featured = [...products.filter((p) => p.featured), ...products.filter((p) => !p.featured)];
+  const featured = featuredOrder(products);
   const now = new Date();
   const plantOfDay = pickPlantOfDay(products, now);
 
@@ -55,6 +57,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         lead={t("home.categoriesLead", lang)}
         listLabel={t("home.ringList", lang)}
       />
+      <ForYou lang={lang} />
       <Featured products={featured} lang={lang} />
       {plantOfDay ? <PlantOfDay product={plantOfDay} lang={lang} until={plantOfDay.plantOfTheMonth ? null : nextNepalMidnight(now).toISOString()} /> : null}
       <SeasonalOffer offer={settings.offer} lang={lang} />

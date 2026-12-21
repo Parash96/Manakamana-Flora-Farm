@@ -22,7 +22,13 @@ export interface ProductOption {
   label: Bilingual;
   price: number;
   inStock: boolean;
+  /** How this option counts toward the bike/car decision (orders v2). Unset = default for the option key, else "none". */
+  load?: DeliveryLoad;
 }
+
+/** Delivery load tag: "heavy" forces a car; "pot" counts toward the >4 pots rule; "small" toward the >10 small items rule. */
+export type DeliveryLoad = "heavy" | "pot" | "small" | "none";
+export const DELIVERY_LOADS = ["heavy", "pot", "small", "none"] as const;
 
 export interface ProductImage {
   url: string;
@@ -122,6 +128,8 @@ export interface Order {
   items: OrderItem[];
   subtotal: number;
   delivery: "by-distance";
+  /** Server-computed delivery charge (orders v2). Absent on older orders. */
+  deliveryQuote?: DeliveryQuote;
   status: OrderStatus;
   telegramSent: boolean;
   createdAt: string;
@@ -190,7 +198,24 @@ export interface Settings {
   testimonials: Testimonial[];
   /** Owner-entered details for paying in by hand (bank / mobile banking QR / personal eSewa). Public: customers see them. */
   payments: ManualPayments;
+  /** Delivery rates per vehicle (orders v2). Read through withDeliveryDefaults(). */
+  delivery?: DeliveryRates;
 }
+
+export type Vehicle = "bike" | "car";
+export interface DeliveryQuote {
+  fee: number;
+  vehicle: Vehicle;
+  /** Human-readable reason, e.g. "Car: 2 big pots" or "Bike". */
+  reason: string;
+  distanceKm: number;
+  lat: number;
+  lng: number;
+  /** true = road distance from the routing service; false = straight-line fallback. */
+  routed: boolean;
+}
+export interface DeliveryRate { base: number; perKm: number }
+export interface DeliveryRates { bike: DeliveryRate; car: DeliveryRate }
 
 /** Hidden unless `show` is on AND the key field (account number / wallet id) is filled. */
 export interface BankDetails {

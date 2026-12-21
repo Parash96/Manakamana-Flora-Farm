@@ -72,6 +72,17 @@ export const orderInputSchema = z.object({
   items: z.array(orderItemSchema).min(1),
   subtotal: z.number().int().min(0),
   delivery: z.literal("by-distance"),
+  deliveryQuote: z
+    .object({
+      fee: z.number().int().min(0),
+      vehicle: z.enum(["bike", "car"]),
+      reason: z.string(),
+      distanceKm: z.number().min(0),
+      lat: z.number(),
+      lng: z.number(),
+      routed: z.boolean(),
+    })
+    .optional(),
   status: z.enum(["new", "confirmed", "delivered", "cancelled"]),
   telegramSent: z.boolean(),
   lang: z.enum(["en", "ne"]),

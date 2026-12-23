@@ -82,3 +82,19 @@ export function sendOwnerAlert(order: Order, env: OwnerAlertEnv, doFetch: typeof
 }
 
 export const newOrderSubject = (order: Order): string => `New order ${order.id} — ${formatNpr(orderTotal(order), "en")}`;
+
+/** "Customer says they paid": the code is normalised by the caller (letters and digits only). */
+export function buildPaymentReportAlert(order: Order, code: string): string {
+  const wa = toWhatsAppNumber(order.phone);
+  return [
+    `💳 ${order.id}: customer says paid`,
+    `Code: ${code}`,
+    `Amount: ${formatNpr(orderTotal(order), "en")}`,
+    `👤 ${cut(oneLine(order.name), 60)}`,
+    `📞 ${phoneText(order.phone)}`,
+    ...(wa ? [`💬 https://wa.me/${wa}`] : []),
+    "Check eSewa, then press Mark paid in admin.",
+  ].join("\n");
+}
+
+export const paymentReportSubject = (order: Order): string => `Payment reported ${order.id} — ${formatNpr(orderTotal(order), "en")}`;

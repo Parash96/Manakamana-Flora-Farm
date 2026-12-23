@@ -96,6 +96,22 @@ describe("POST /api/orders", () => {
     vi.unstubAllEnvs();
   });
 
+  it("remembers the placed order in a signed HttpOnly cookie, only on success", async () => {
+    vi.stubEnv("SESSION_SECRET", "x".repeat(40));
+    const res = await POST(post("/api/orders", body()));
+    const id = (await res.json()).id;
+    const c = res.headers.get("set-cookie")!;
+    expect(c).toMatch(/^mff_orders=/);
+    expect(c).toMatch(/HttpOnly/);
+    expect(c).toMatch(/SameSite=Lax/);
+    const { readPlacedOrders } = await import("@/lib/placedOrders");
+    expect(await readPlacedOrders(c.split(";")[0].split("=")[1])).toEqual([id]);
+    const bad = await POST(post("/api/orders", body({ hp: "bot" })));
+    expect(bad.status).toBe(202);
+    expect(bad.headers.get("set-cookie")).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
   it("does nothing (and does not fetch) when CallMeBot is not configured", async () => {
     const f = vi.fn();
     vi.stubGlobal("fetch", f);

@@ -16,6 +16,8 @@ import { allow, looksLikeBot } from "@/lib/rateLimit";
 import { getEsewaConfig, type EsewaForm } from "@/lib/esewa";
 import { siteBase, startAttempt } from "@/lib/esewaFlow";
 import { quoteForOrder } from "@/lib/deliveryQuote";
+import { cookieFromHeader } from "@/lib/auth";
+import { PLACED_COOKIE, placedCookieHeader, withPlacedOrder } from "@/lib/placedOrders";
 import { customerFromRequest } from "@/lib/customerSession";
 
 export const dynamic = "force-dynamic";
@@ -149,13 +151,15 @@ export async function POST(req: Request): Promise<Response> {
       /* order is saved; the order page offers "Pay with eSewa again" */
     }
   }
-  return json(
+  // Remember in this browser that it placed the order (lets the customer report an eSewa payment later). Only on success.
+  const placed = await withPlacedOrder(cookieFromHeader(req.headers.get("cookie"), PLACED_COOKIE), order.id).catch(() => "");
+  return Response.json(
     {
       id: order.id,
       ...(esewa ? { esewa } : {}),
       // Configured but could not be started (not the same as unconfigured, which is a manual order).
       ...(esewaCfg && !esewa ? { esewaUnavailable: true } : {}),
     },
-    201,
+    { status: 201, ...(placed ? { headers: { "set-cookie": placedCookieHeader(placed) } } : {}) },
   );
 }

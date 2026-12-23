@@ -44,6 +44,40 @@ describe("PaymentReportBox", () => {
   });
 });
 
+describe("PaymentReportBox resend and 409", () => {
+  it("lets the customer send a corrected code from the done state", async () => {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, code: "AAAAAA" }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, code: "BBBBBB" }), { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    render(<PaymentReportBox lang="en" orderId={ID} />);
+    await userEvent.type(screen.getByLabelText(/transaction code/i), "aaaaaa");
+    await userEvent.click(screen.getByRole("button", { name: "I've paid" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Wrong code? Send again" }));
+    expect(screen.getByLabelText(/transaction code/i)).toHaveValue("");
+    await userEvent.type(screen.getByLabelText(/transaction code/i), "bbbbbb");
+    await userEvent.click(screen.getByRole("button", { name: "I've paid" }));
+    expect(await screen.findByText(/Code: BBBBBB/)).toBeInTheDocument();
+  });
+  it("offers the link in Nepali too, and hides it once the limit is hit", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 429 })));
+    render(<PaymentReportBox lang="ne" orderId={ID} reported="ABC12345" />);
+    await userEvent.click(screen.getByRole("button", { name: "कोड गलत भयो? फेरि पठाउनुहोस्" }));
+    await userEvent.type(screen.getByRole("textbox"), "zzzzzz");
+    await userEvent.click(screen.getByRole("button", { name: "मैले तिरेँ" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("धेरै पटक प्रयास भयो");
+    expect(screen.queryByRole("button", { name: /फेरि पठाउनुहोस्/ })).toBeNull();
+  });
+  it("shows a distinct message for 409 not-eligible", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 409 })));
+    render(<PaymentReportBox lang="en" orderId={ID} />);
+    await userEvent.type(screen.getByLabelText(/transaction code/i), "abcdef");
+    await userEvent.click(screen.getByRole("button", { name: "I've paid" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("This order can't take a payment report any more — please call us.");
+  });
+});
+
 describe("OrderThanks report box", () => {
   const view = toOrderView(order());
   it("hidden unless the page passes report; hidden for COD", () => {

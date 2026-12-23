@@ -1,4 +1,5 @@
 import "server-only";
+import type { ApplyReportResult } from "@/lib/paymentReport";
 import type {
   AdminCredentials,
   Customer,
@@ -41,6 +42,11 @@ export interface DataStore {
    * are never touched. Resolves to the order as stored afterwards, or null when it does not exist.
    */
   setManualPayment(id: string, paid: boolean, at: Date): Promise<Order | null>;
+  /**
+   * The customer's "I've paid" report, applied atomically (eligibility, 3-report limit and storage in one compare-and-set).
+   * `alert` is true only when THIS call stored a new code. Never changes manualPayment or paymentStatus.
+   */
+  applyPaymentReport(id: string, code: string, now: Date): Promise<ApplyReportResult>;
   // ---- admin panel: stock, bulk rates, seen orders
   /**
    * Adds `delta` to a tracked stockQty, never below 0; `applied` is the change that really happened (0 when not tracked or already at the floor).

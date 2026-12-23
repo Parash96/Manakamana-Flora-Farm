@@ -2,6 +2,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import type { DataStore } from "./store";
+import { applyPaymentReport, type ApplyReportResult } from "@/lib/paymentReport";
 import { AdminStorageMissing, CustomerStorageMissing, revOf, sameEmail, applyManualPayment, applyPayment, applyStock, applyOptionPrices, applyStockDelta, defaultSettings, matchesFilter, sortProducts, tokenMatches } from "./helpers";
 import { nepalDateKey, orderIdFor } from "@/lib/orderId";
 import type { AdminCredentials, Customer, CustomerTokenPurpose, Lead, Order, OrderRange, Product, Settings } from "./types";
@@ -86,6 +87,8 @@ export class SupabaseStore implements DataStore {
       q = cur.paymentStatus ? q.eq("data->>paymentStatus", cur.paymentStatus) : q.is("data->>paymentStatus", null);
       // The owner's paid mark: a stale write can neither clear nor resurrect it.
       q = cur.manualPayment ? q.eq("data->manualPayment->>paidAt", cur.manualPayment.paidAt) : q.is("data->manualPayment->>paidAt", null);
+      // The customer's payment report: two concurrent reports cannot both pass the 3-report limit.
+      q = cur.paymentReport ? q.eq("data->paymentReport->>count", String(cur.paymentReport.count)).eq("data->paymentReport->>code", cur.paymentReport.code) : q.is("data->paymentReport->>count", null);
       // Also guard the admin-owned markers, so a write computed from a stale copy can never clear
       // seenAt / stockReturned / stockTaken (that would allow a second stock restore).
       q = cur.seenAt ? q.eq("data->>seenAt", cur.seenAt) : q.is("data->>seenAt", null);
@@ -183,6 +186,17 @@ export class SupabaseStore implements DataStore {
     let result: Order | null = null;
     // compute runs again on every CAS retry; the value left by the last (successful) run is the truth.
     await this.updateOrder(id, (cur) => (result = applyManualPayment(cur, paid, at)));
+    return result;
+  }
+
+  async applyPaymentReport(id: string, code: string, now: Date): Promise<ApplyReportResult> {
+    let result: ApplyReportResult = { error: "not-found" };
+    // Eligibility, the limit and the new report are computed from the row each CAS attempt sees; the last run is the truth.
+    await this.updateOrder(id, (cur) => {
+      const r = applyPaymentReport(cur, code, now);
+      result = r.result;
+      return r.next;
+    });
     return result;
   }
 

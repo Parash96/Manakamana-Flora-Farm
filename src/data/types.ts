@@ -78,6 +78,8 @@ export type CheckoutPaymentMethod = (typeof CHECKOUT_PAYMENT_METHODS)[number];
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export type OrderStatus = "new" | "confirmed" | "delivered" | "cancelled";
 
+export type PaymentReport = { code: string; reportedAt: string; count: number };
+
 export interface OrderItem {
   productId: string;
   name: string;
@@ -146,6 +148,8 @@ export interface Order {
    * paymentStatus, which only gateways move and which is final; this one can be undone. Unset = not marked.
    */
   manualPayment?: ManualPayment;
+  /** What the customer typed after paying to the owner's own eSewa ID/QR. A claim only: never changes paid state. */
+  paymentReport?: PaymentReport;
   /** When the owner first opened this order in admin (ISO). Unset = never opened. */
   seenAt?: string;
   /** Set once the order's units went back into tracked stock (cancel), so it never happens twice. */

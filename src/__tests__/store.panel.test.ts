@@ -95,6 +95,41 @@ function suite(name: string, make: () => Promise<{ store: DataStore; cleanup?: (
       expect(await store.getOrder(o.id)).toMatchObject({ seenAt: "2026-12-14T01:00:00.000Z", manualPayment: { by: "owner" } });
     });
 
+    it("applyPaymentReport stores, repeats quietly, caps at 3 codes, and never touches paid state", async () => {
+      const o = await store.createOrder({ ...orderInput, payment: "eSewa" }, new Date());
+      const at = new Date("2026-12-23T01:00:00Z");
+      const first = await store.applyPaymentReport(o.id, "AAAAAA", at);
+      expect(first).toMatchObject({ alert: true, order: { paymentReport: { code: "AAAAAA", count: 1 } } });
+      expect(await store.applyPaymentReport(o.id, "AAAAAA", at)).toMatchObject({ alert: false });
+      expect(await store.applyPaymentReport(o.id, "BBBBBB", at)).toMatchObject({ alert: true });
+      expect(await store.applyPaymentReport(o.id, "CCCCCC", at)).toMatchObject({ alert: true });
+      expect(await store.applyPaymentReport(o.id, "DDDDDD", at)).toEqual({ error: "limit" });
+      const got = (await store.getOrder(o.id))!;
+      expect(got.paymentReport).toMatchObject({ code: "CCCCCC", count: 3 });
+      expect(got.manualPayment).toBeUndefined();
+      expect(got.paymentStatus).toBeUndefined();
+      expect(await store.applyPaymentReport("missing", "AAAAAA", at)).toEqual({ error: "not-found" });
+    });
+
+    it("applyPaymentReport refuses COD, marked-paid, cancelled and gateway orders", async () => {
+      const at = new Date();
+      const cod = await store.createOrder(orderInput, at);
+      const cancelled = await store.createOrder({ ...orderInput, payment: "eSewa", status: "cancelled" }, at);
+      const gateway = await store.createOrder({ ...orderInput, payment: "eSewa", paymentStatus: "pending", esewa: { env: "test", uuids: ["u"], attempts: 1 } }, at);
+      const marked = await store.createOrder({ ...orderInput, payment: "eSewa" }, at);
+      await store.setManualPayment(marked.id, true, at);
+      for (const o of [cod, cancelled, gateway, marked]) expect(await store.applyPaymentReport(o.id, "AAAAAA", at)).toEqual({ error: "not-eligible" });
+    });
+
+    it("concurrent reports cannot pass the limit", async () => {
+      const o = await store.createOrder({ ...orderInput, payment: "eSewa" }, new Date());
+      const codes = ["AAAAAA", "BBBBBB", "CCCCCC", "DDDDDD", "EEEEEE"];
+      const results = await Promise.all(codes.map((c) => store.applyPaymentReport(o.id, c, new Date()).catch(() => ({ error: "retry" }))));
+      const alerts = results.filter((r) => "alert" in r && r.alert).length;
+      expect(alerts).toBeLessThanOrEqual(3);
+      expect((await store.getOrder(o.id))!.paymentReport!.count).toBe(alerts);
+    });
+
     it("markOrderSeen sets seenAt once; the first open wins", async () => {
       const o = await store.createOrder(orderInput, new Date("2026-12-13T06:00:00Z"));
       expect((await store.getOrder(o.id))?.seenAt).toBeUndefined();

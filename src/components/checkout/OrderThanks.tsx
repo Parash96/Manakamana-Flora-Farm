@@ -8,6 +8,7 @@ import { formatNpr } from "@/lib/money";
 import type { ManualPay } from "@/lib/paymentMode";
 import type { OrderView } from "@/lib/orderView";
 import { ManualPayCard } from "./ManualPayCard";
+import { PaymentReportBox } from "./PaymentReportBox";
 import { PaymentBanner, type PaymentInfo, type PaymentQuery } from "./PaymentBanner";
 
 const row = "flex items-baseline justify-between gap-4";
@@ -73,6 +74,7 @@ export function OrderThanks({
   phone,
   manual,
   order,
+  report,
 }: {
   lang: Lang;
   id: string;
@@ -86,6 +88,8 @@ export function OrderThanks({
   manual?: ManualPay | "fallback";
   /** Public view of the stored order (no customer contact details). */
   order?: OrderView;
+  /** Set only when this browser may report an eSewa payment for this order; `reported` is the code already sent. */
+  report?: { reported?: string };
 }) {
   const known = isPermanentOrderId(id);
 
@@ -122,6 +126,7 @@ export function OrderThanks({
       </div>
       {order ? <Breakdown lang={lang} order={order} /> : null}
       {manual && manual !== "fallback" ? <ManualPayCard lang={lang} id={id} amount={total} pay={manual} /> : null}
+      {manual && manual !== "fallback" && report ? <PaymentReportBox lang={lang} orderId={id} reported={report.reported} /> : null}
       {manual === "fallback" ? (
         <p role="status" className="mt-6 rounded-[1.5rem] border border-cream/25 bg-cream/[0.05] p-5 text-cream/90 md:p-6" data-testid="manual-pay-fallback">
           {t("pay.manual.fallback", lang)}

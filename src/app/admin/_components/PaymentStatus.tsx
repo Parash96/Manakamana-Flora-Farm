@@ -16,7 +16,7 @@ const MARK: Record<PaymentKind, string> = { paid: "✓", pending: "●", awaitin
  * The payment status bar of an order, for every payment method. The one place the display is decided:
  * it reads derivePayment() and nothing else. Keeps the eSewa test id (esewa-badge) for online orders.
  */
-export function PaymentStatus({ order }: { order: Pick<Order, "payment" | "paymentStatus" | "esewa" | "khalti" | "manualPayment" | "status"> }) {
+export function PaymentStatus({ order }: { order: Pick<Order, "payment" | "paymentStatus" | "esewa" | "khalti" | "manualPayment" | "status"> & { paymentReport?: Order["paymentReport"] } }) {
   const s = derivePayment(order);
   const gateTest = s.online && s.method === "eSewa" ? "esewa-badge" : undefined;
   return (
@@ -30,6 +30,14 @@ export function PaymentStatus({ order }: { order: Pick<Order, "payment" | "payme
       >
         {paymentLabel(s)}
       </span>
+      {order.paymentReport && s.state !== "paid" ? (
+        <span
+          data-testid="payment-report-badge"
+          className="inline-flex min-h-8 items-center rounded-lg border border-amber-400/70 bg-amber-100 px-2.5 py-1 text-sm font-semibold text-amber-950"
+        >
+          Payment reported · code {order.paymentReport.code}
+        </span>
+      ) : null}
     </span>
   );
 }

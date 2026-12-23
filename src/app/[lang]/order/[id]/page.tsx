@@ -8,6 +8,10 @@ import type { PaymentInfo, PaymentQuery } from "@/components/checkout/PaymentBan
 import { manualPayFor, type ManualPay } from "@/lib/paymentMode";
 import { isOnlineOrder } from "@/lib/paymentState";
 import { toOrderView, type OrderView } from "@/lib/orderView";
+import { cookies } from "next/headers";
+import { getCustomer } from "@/lib/customerSession";
+import { PLACED_COOKIE, canReportFor, readPlacedOrders } from "@/lib/placedOrders";
+import { canShowReportBox } from "@/lib/paymentReport";
 import { OrderThanks } from "@/components/checkout/OrderThanks";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/order/[id]">): Promise<Metadata> {
@@ -33,6 +37,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
   let phone: string | undefined;
   let manual: ManualPay | "fallback" | undefined;
   let view: OrderView | undefined;
+  let report: { reported?: string } | undefined;
   if (isPermanentOrderId(orderId)) {
     try {
       const store = getStore();
@@ -44,6 +49,13 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
       if (order && order.payment !== "Cash on Delivery" && !isOnlineOrder(order)) {
         // Bank transfer, or eSewa saved without a gateway (a legacy Khalti order lands here too: generic fallback text): pay by hand to the owner's own details.
         manual = manualPayFor(order.payment, (await store.getSettings()).payments) ?? "fallback";
+        // The "I've paid" box: only for the browser/customer that placed the order (reads cookies, so this page stays dynamic).
+        // The stored report is never part of the public OrderView; only its own code goes back to its own owner.
+        if (canShowReportBox(order)) {
+          const placed = await readPlacedOrders((await cookies()).get(PLACED_COOKIE)?.value);
+          const me = await getCustomer();
+          if (canReportFor(order, { placed, customerId: me?.id })) report = { reported: order.paymentReport?.code };
+        }
       } else if (order?.payment === "eSewa") {
         pay = {
           ...(order.paymentStatus ? { status: order.paymentStatus } : {}),
@@ -57,7 +69,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
   }
   return (
     <div className="mx-auto max-w-[90rem] px-5 pt-10 pb-24 md:px-8 md:pt-16">
-      <OrderThanks lang={lang} id={orderId} payment={payment} pay={pay} phone={phone} manual={manual} order={view} />
+      <OrderThanks lang={lang} id={orderId} payment={payment} pay={pay} phone={phone} manual={manual} order={view} report={report} />
     </div>
   );
 }

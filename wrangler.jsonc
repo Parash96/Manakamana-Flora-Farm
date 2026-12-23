@@ -3,7 +3,7 @@
 //   npm run deploy       build and deploy
 // Secrets (set once each with `npx wrangler secret put <NAME>`): SUPABASE_URL, SUPABASE_SERVICE_KEY,
 // ADMIN_USERNAME, ADMIN_PASSWORD_HASH, ADMIN_EMAIL, SESSION_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, RESEND_API_KEY,
-// RESEND_FROM (optional), CALLMEBOT_PHONE + CALLMEBOT_APIKEY (optional: free WhatsApp alert to the owner for each new order), and for live eSewa ESEWA_PRODUCT_CODE, ESEWA_SECRET_KEY
+// RESEND_FROM (optional), OWNER_ALERT_EMAIL (optional; default: Settings email), CALLMEBOT_PHONE + CALLMEBOT_APIKEY (optional: free WhatsApp alert to the owner for each new order), and for live eSewa ESEWA_PRODUCT_CODE, ESEWA_SECRET_KEY
 // Customer accounts: BREVO_API_KEY + BREVO_SENDER_EMAIL (+ BREVO_SENDER_NAME) for verify/reset emails, GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET for
 // "Continue with Google" (hidden when unset), optional CUSTOMER_SESSION_SECRET (default: derived from SESSION_SECRET). Links use SITE_URL below.
 // (ESEWA_ENV=live goes in vars below once the keys are set; unset = sandbox test mode). For cf:preview put them in .dev.vars.

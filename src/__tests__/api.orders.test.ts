@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/orders/route";
 import { sendTelegram } from "@/lib/telegram";
+import { sendMail } from "@/lib/mail";
 import { post, setupStore, tomorrowNepal } from "./api.helpers";
 
 vi.mock("@/lib/telegram", () => ({ sendTelegram: vi.fn() }));
 vi.mock("@/lib/roadDistance", async (orig) => ({ ...(await orig<typeof import("@/lib/roadDistance")>()), roadDistanceKm: async () => ({ km: 5, routed: true }) }));
+vi.mock("@/lib/mail", () => ({ sendMail: vi.fn().mockResolvedValue({ ok: true }) }));
 const tg = vi.mocked(sendTelegram);
 
 function body(over: Record<string, unknown> = {}, customer: Record<string, unknown> = {}, lines?: unknown[]) {
@@ -80,6 +82,18 @@ describe("POST /api/orders", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("emails the owner a new-order alert with the order id and total in the subject", async () => {
+    vi.stubEnv("OWNER_ALERT_EMAIL", "owner@example.com");
+    const mail = vi.mocked(sendMail);
+    mail.mockClear();
+    const res = await POST(post("/api/orders", body()));
+    const id = (await res.json()).id;
+    await vi.waitFor(() => expect(mail).toHaveBeenCalledTimes(1));
+    expect(mail.mock.calls[0][0]).toMatchObject({ to: "owner@example.com" });
+    expect(mail.mock.calls[0][0].subject).toMatch(new RegExp(`^New order ${id} — `));
+    vi.unstubAllEnvs();
   });
 
   it("does nothing (and does not fetch) when CallMeBot is not configured", async () => {

@@ -57,14 +57,14 @@ export interface OwnerAlertEnv {
  * Best-effort WhatsApp to the owner via CallMeBot. Resolves in every case (missing config, network
  * failure, timeout, an error answer): it must never affect the order. The URL holds the apikey, so it is never logged.
  */
-export async function sendOwnerAlert(order: Order, env: OwnerAlertEnv, doFetch: typeof fetch = fetch): Promise<void> {
+export async function sendOwnerWhatsApp(text: string, env: OwnerAlertEnv, doFetch: typeof fetch = fetch): Promise<void> {
   const phone = env.CALLMEBOT_PHONE?.trim();
   const apikey = env.CALLMEBOT_APIKEY?.trim();
   if (!phone || !apikey) return;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    const qs = new URLSearchParams({ phone, text: buildOwnerAlert(order), apikey });
+    const qs = new URLSearchParams({ phone, text, apikey });
     const res = await doFetch(`https://api.callmebot.com/whatsapp.php?${qs.toString()}`, { signal: ctrl.signal });
     // CallMeBot reports most failures as HTTP 200 with a text/HTML body.
     const body = (await res.text()).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -76,3 +76,9 @@ export async function sendOwnerAlert(order: Order, env: OwnerAlertEnv, doFetch: 
     clearTimeout(timer);
   }
 }
+
+export function sendOwnerAlert(order: Order, env: OwnerAlertEnv, doFetch: typeof fetch = fetch): Promise<void> {
+  return sendOwnerWhatsApp(buildOwnerAlert(order), env, doFetch);
+}
+
+export const newOrderSubject = (order: Order): string => `New order ${order.id} — ${formatNpr(orderTotal(order), "en")}`;

@@ -6,7 +6,8 @@ import { reserveStock } from "@/lib/stock";
 import { revalidateProduct } from "@/app/admin/_lib/revalidate";
 import { after } from "next/server";
 import { orderAlert } from "@/lib/orderMessage";
-import { sendOwnerAlert } from "@/lib/ownerAlert";
+import { buildOwnerAlert, newOrderSubject } from "@/lib/ownerAlert";
+import { notifyOwner } from "@/lib/ownerNotify";
 import { manualPayFor } from "@/lib/paymentMode";
 import { sendTelegram } from "@/lib/telegram";
 import { readJsonBody } from "@/lib/readBody";
@@ -124,13 +125,13 @@ export async function POST(req: Request): Promise<Response> {
     /* telegramSent stays false */
   }
 
-  // Owner's own WhatsApp (CallMeBot), best effort, after the response: after() maps to ctx.waitUntil on Workers.
-  // sendOwnerAlert never rejects; the try/catch covers after() itself being unavailable (no request scope).
+  // Owner alert (WhatsApp when CallMeBot is set, plus email), best effort, after the response: after() maps to
+  // ctx.waitUntil on Workers. notifyOwner never rejects; the try/catch covers settings or after() being unavailable.
   try {
-    const task = sendOwnerAlert(order, {
-      CALLMEBOT_PHONE: process.env.CALLMEBOT_PHONE,
-      CALLMEBOT_APIKEY: process.env.CALLMEBOT_APIKEY,
-    });
+    const task = notifyOwner(
+      { subject: newOrderSubject(order), text: buildOwnerAlert(order) },
+      { settingsEmail: (await store.getSettings()).email },
+    );
     try {
       after(task);
     } catch {

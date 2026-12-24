@@ -5,6 +5,9 @@ import { localePath } from "@/i18n/paths";
 import { formatNpr } from "@/lib/money";
 import { isPermanentOrderId } from "@/lib/orderSession";
 import { orderTotal } from "@/lib/orderTotal";
+import { after } from "next/server";
+import { buildPaidOnlineAlert, paidOnlineSubject } from "@/lib/ownerAlert";
+import { notifyOwner } from "@/lib/ownerNotify";
 import { sendTelegram } from "@/lib/telegram";
 import { buildEsewaForm, checkStatus, newTransactionUuid, type EsewaConfig, type EsewaForm } from "@/lib/esewa";
 
@@ -51,17 +54,42 @@ export async function settleOrder(order: Order, cfg: EsewaConfig, uuids: string[
   for (const uuid of uuids.filter((u) => known.has(u))) {
     const r = await checkStatus(cfg, uuid, orderTotal(order));
     if (r.kind === "complete") {
-      await getStore().setPayment(order.id, {
+      // setPayment says whether THIS call flipped the order to paid; only then is anyone alerted (concurrent settles
+      // from the return, failure and start routes must not alert twice).
+      const moved = await getStore().setPayment(order.id, {
         paymentStatus: "paid",
         esewa: { env: cfg.env, uuids: [], attempts: 0, ...(r.refId ? { refId: r.refId } : {}), paidAt: new Date().toISOString() },
       });
-      await alertPaid(order, r.refId, cfg);
+      if (moved) {
+        await alertPaid(order, r.refId, cfg);
+        alertOwnerPaid(order, r.refId, cfg);
+      }
       return "paid";
     }
     if (r.kind === "pending") pending = true;
     if (r.kind === "unavailable") unavailable = true;
   }
   return pending ? "pending" : unavailable ? "unavailable" : "not-paid";
+}
+
+/** WhatsApp + email to the owner, best effort and never awaited: after() maps to ctx.waitUntil on Workers. */
+function alertOwnerPaid(order: Order, refId: string, cfg: EsewaConfig): void {
+  try {
+    const task = (async () => {
+      const settingsEmail = (await getStore().getSettings()).email;
+      await notifyOwner(
+        { subject: paidOnlineSubject(order), text: buildPaidOnlineAlert(order, { refId, test: cfg.env === "test" }) },
+        { settingsEmail },
+      );
+    })().catch(() => {});
+    try {
+      after(task);
+    } catch {
+      /* outside a request scope the promise simply runs on its own */
+    }
+  } catch {
+    /* an alert failure must never break the payment flow */
+  }
 }
 
 async function alertPaid(order: Order, refId: string, cfg: EsewaConfig): Promise<void> {

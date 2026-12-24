@@ -98,3 +98,19 @@ export function buildPaymentReportAlert(order: Order, code: string): string {
 }
 
 export const paymentReportSubject = (order: Order): string => `Payment reported ${order.id} — ${formatNpr(orderTotal(order), "en")}`;
+
+/** "✅ Paid online": the eSewa gateway confirmed the payment. `refId` may be empty; `test` marks sandbox money. */
+export function buildPaidOnlineAlert(order: Order, opts: { refId?: string; test?: boolean } = {}): string {
+  const wa = toWhatsAppNumber(order.phone);
+  return [
+    `✅ Paid online${opts.test ? " (TEST, not real money)" : ""}`,
+    `Order: ${order.id}`,
+    `Amount: ${formatNpr(orderTotal(order), "en")}`,
+    ...(opts.refId ? [`eSewa ref: ${opts.refId}`] : []),
+    `👤 ${cut(oneLine(order.name), 60)}`,
+    `📞 ${phoneText(order.phone)}`,
+    ...(wa ? [`💬 https://wa.me/${wa}`] : []),
+  ].join("\n");
+}
+
+export const paidOnlineSubject = (order: Order): string => `Paid online ${order.id} — ${formatNpr(orderTotal(order), "en")}`;

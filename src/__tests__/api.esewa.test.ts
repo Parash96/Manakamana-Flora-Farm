@@ -10,6 +10,7 @@ import type { Order } from "@/data/types";
 import { enableManualEsewa, post, setupStore, tomorrowNepal } from "./api.helpers";
 
 vi.mock("@/lib/telegram", () => ({ sendTelegram: vi.fn() }));
+vi.mock("@/lib/mail", () => ({ sendMail: vi.fn().mockResolvedValue({ ok: true }) }));
 // Routing is fixed (no network, no fetch calls to count). Most tests here are about eSewa amounts, so delivery is free
 // in them; the last test sets real rates.
 vi.mock("@/lib/roadDistance", async (orig) => ({ ...(await orig<typeof import("@/lib/roadDistance")>()), roadDistanceKm: async () => ({ km: 5, routed: true }) }));

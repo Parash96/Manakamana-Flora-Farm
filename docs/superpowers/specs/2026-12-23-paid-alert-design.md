@@ -45,3 +45,18 @@ payer but not which order, so the customer reports their eSewa transaction code 
 ## Left to the builder
 Exact component placement under the QR card, admin badge styling (match existing PaymentStatus),
 dictionary key names, store method name for saving the report (both stores: memory/json and supabase JSONB).
+
+## Addendum (2026-12-24): WhatsApp via Green-API + "Paid online" alert
+Captain: "go with Green-API, use another number along with the nursery number" (CallMeBot sign-up is full).
+- New WhatsApp channel in `notifyOwner`: Green-API free Developer plan. A spare WhatsApp number is linked to a
+  Green-API instance by QR and SENDS the alerts; recipients are a list (nursery number + owner's number;
+  ≤3 chats on the free plan).
+  - Env (server-only secrets): `GREENAPI_API_URL` (per-instance host, e.g. https://7103.api.greenapi.com),
+    `GREENAPI_ID_INSTANCE`, `GREENAPI_API_TOKEN`, `OWNER_WHATSAPP_TO` (comma-separated numbers, any of
+    `+977…`, `977…`, `98…` normalised to `<digits>@c.us`).
+  - Call: `POST {API_URL}/waInstance{ID}/sendMessage/{TOKEN}` JSON `{ chatId, message }`, one per recipient,
+    5 s timeout each, never rejects, token never logged (mask like CallMeBot's apikey).
+  - Green-API and CallMeBot both run if both are configured; email always runs when a recipient exists.
+- "✅ Paid online" alert: when the eSewa ePay gateway verifies a payment (pending → paid, first time only), the
+  owner gets `✅ <id>: paid online by eSewa, Rs <total>, ref <refId>` + name + phone via `notifyOwner`. Dormant
+  until merchant keys exist; must not alert twice for repeat success callbacks.

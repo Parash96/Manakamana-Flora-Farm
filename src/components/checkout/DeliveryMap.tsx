@@ -68,8 +68,9 @@ export default function DeliveryMap({ pin, onPick, label }: { pin: Pin | null; o
     if (round5(c.lat) !== pin.lat || round5(c.lng) !== pin.lng) map.setView([pin.lat, pin.lng], Math.max(map.getZoom(), 16));
   }, [pin]);
 
+  // isolate: Leaflet panes use z-index 400–1000; keep them inside the map so the site cursor (z-110) stays visible above it.
   return (
-    <div className="relative overflow-hidden rounded-xl border border-cream/25">
+    <div className="relative isolate overflow-hidden rounded-xl border border-cream/25">
       <div ref={box} role="application" aria-label={label} className="h-[280px] w-full bg-cream/10 md:h-[340px]" />
       {/* Fixed centre pin: its tip is the map centre. */}
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-[500] -translate-x-1/2 -translate-y-full">

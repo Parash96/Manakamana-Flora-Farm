@@ -1,7 +1,7 @@
 import "server-only";
 import { toWhatsAppNumber } from "./phone";
 
-const TIMEOUT_MS = 5000;
+const TIMEOUT_MS = 10000; // Green-API can take >5 s to answer even when the message goes out
 const MAX_CHATS = 3; // the free Green-API Developer plan allows only a few chats
 
 export interface GreenApiEnv {

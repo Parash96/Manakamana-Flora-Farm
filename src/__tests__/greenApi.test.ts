@@ -54,7 +54,7 @@ describe("sendGreenApi", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const f = vi.fn((_u: string, init: RequestInit) => new Promise((_r, rej) => init.signal!.addEventListener("abort", () => rej(new Error("aborted")))));
     const p = sendGreenApi("t", env, f as never);
-    await vi.advanceTimersByTimeAsync(5100);
+    await vi.advanceTimersByTimeAsync(10100);
     await expect(p).resolves.toBeUndefined();
     vi.useRealTimers();
   });

@@ -454,5 +454,37 @@
     "licenseUrl": "",
     "source": "https://commons.wikimedia.org/wiki/File:HandsInSoil.jpg",
     "blur": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAABQAgCdASoQAAwAA4BaJYwCdAYuvwTag1xlYeAA/unueaxE2q+d2vyuXvGjbAi62Nr3P/8lHdAtjuVVLuNcckhPvHPQ+xGxPJZZjJVCNe1xK+x8M2xzKBpPajfrbvJwAAA="
+  },
+  "verbena": {
+    "title": "File:Verbena a un jardí de Xàbia, Marina Alta.jpg",
+    "author": "Joanbanjo",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Verbena_a_un_jard%C3%AD_de_X%C3%A0bia,_Marina_Alta.jpg",
+    "blur": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAwAgCdASoQAAwAA4BaJbACdDBNiIpD0h0CAADMnFnrzhARB75ORl1qkeJwaMlD6ONqvLBPNQ8X5W6vicg6tTYGd9JLos3AWx2+be9DAi3BHlHrqWvy9FDdQISUTb1L8kQxSt14KHzmqPMAAAA="
+  },
+  "gazania": {
+    "title": "File:Gazania rigens (pink), Auckland.jpg",
+    "author": "Bjankuloski06",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Gazania_rigens_(pink),_Auckland.jpg",
+    "blur": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAABwAgCdASoQAAsAA4BaJbACdAYulvQypAsBbSAAAP3GlfU8L2OD/yk20/NCNU8e6ZCCzzp26H2srFyh9ZeSQ9xPNW0/t0P4pEhop2kci5mZ5vC8QPs+4zFYKfL/DM+kGcA0N1t9fvp4X0rmYbVHafWAAAA="
+  },
+  "godetia": {
+    "title": "File:Clarkia amoena03ra.jpg",
+    "author": "Satin66Flower",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Clarkia_amoena03ra.jpg",
+    "blur": "data:image/webp;base64,UklGRr4AAABXRUJQVlA4ILIAAADwAwCdASoQABUAPu1iqU2ppaOiMAgBMB2JbACsABdAzUynC7YnysGwAP7fxT5GEEqBG5v4uDUhQcFn/cXseajZBPZcz6lUYcW/H+1uhtiJ7TbQAawHF7/yL6L7ZnXtIKDDFluXzbvy70TfolvcbhSR1SQ7Alt4jYXzCjWSvLrTnv66G2UETDQyC5NAE3WNV57Z8EAnHFgi1Xx05Nl2ZOXO0iWHWz452IPsQDn1dRqkAAAA"
+  },
+  "aster": {
+    "title": "File:Callistephus - bud and flower.jpg",
+    "author": "Harshitha Kay",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Callistephus_-_bud_and_flower.jpg",
+    "blur": "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAAAQAgCdASoQAAwAA4BaJbACdAYv1aCm84mIAPvyCIlUA1ruid/ZiBtHclCTW1aGR2WwynnGDBeDY84HNYkSenvEv+7n6rYZHcKtkPm1jEO3wpyULxZgC9yMJjnGDPCmlijmXX3pIAA="
   }
 }

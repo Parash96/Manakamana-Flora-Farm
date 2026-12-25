@@ -173,6 +173,38 @@ export const PLANTS: SeedPlant[] = [
     care: { sunlight: sun, water: "Deep watering, avoid wet leaves", season: "Late summer to early winter", height: "40-150 cm" },
     basePrice: 150, imageQuery: "Dahlia pinnata flower", imageAlt: "Purple and white dahlia flower with a yellow centre",
   },
+  {
+    name: "Verbena", localName: "भर्बिना", scientificName: "Glandularia × hybrida",
+    category: "seasonal", subcategory: "winter",
+    shortDescription: "Rounded clusters of small, bright flowers on spreading stems.",
+    description: "Verbena is a low, spreading plant covered in rounded clusters of small flowers in purple, pink, red and white, often with a white eye. It flowers for months in a sunny spot and trails nicely over pots, hanging baskets and the edges of beds.",
+    care: { sunlight: sun, water: "Water when the top soil is dry", season: "Late winter to early summer", height: "20-30 cm" },
+    basePrice: 30, imageQuery: "Glandularia hybrida", imageFile: "File:Verbena a un jardí de Xàbia, Marina Alta.jpg", imageAlt: "Purple verbena flowers with white centres",
+  },
+  {
+    name: "Gazania", localName: "गजानिया", scientificName: "Gazania rigens",
+    category: "seasonal", subcategory: "winter",
+    shortDescription: "Large daisy flowers that open wide in the sun.",
+    description: "Gazania is a low, tough plant with large daisy-like flowers in yellow, orange, pink, red and white, often striped or ringed with a dark centre. The flowers open in sunshine and close at night or on cloudy days. It handles heat and dry soil well.",
+    care: { sunlight: sun, water: "Water lightly, let the soil dry out", season: "Late winter to early summer", height: "15-30 cm" },
+    basePrice: 30, imageQuery: "Gazania rigens", imageFile: "File:Gazania rigens (pink), Auckland.jpg", imageAlt: "Two pink gazania flowers with golden centres",
+  },
+  {
+    name: "Godetia", localName: "गोडेसिया", scientificName: "Clarkia amoena",
+    category: "seasonal", subcategory: "winter",
+    shortDescription: "Satiny cup-shaped flowers in pink, red, lilac and white.",
+    description: "Godetia, also called farewell-to-spring, is an easy annual with satiny, cup-shaped flowers in pink, red, salmon, lilac and white, often with a darker blotch. It flowers heavily in cool weather and lasts well as a cut flower.",
+    care: { sunlight: "Full sun to light shade", water: "Moderate, let the top soil dry between waterings", season: "Late winter to spring", height: "30-60 cm" },
+    basePrice: 30, imageQuery: "Clarkia amoena", imageFile: "File:Clarkia amoena03ra.jpg", imageAlt: "Mass of red, pink and white godetia flowers",
+  },
+  {
+    name: "Aster", localName: "एस्टर", scientificName: "Callistephus chinensis",
+    category: "seasonal", subcategory: "winter",
+    shortDescription: "Full, many-petalled flowers in purple, pink, red and white.",
+    description: "Aster, or China aster, is an upright annual with full, many-petalled flowers in purple, blue, pink, red and white. It suits beds and pots, and the long-stemmed flowers are popular for bouquets and garlands.",
+    care: { sunlight: "Full sun to light shade", water: "Keep soil lightly moist, water at the base", season: "Cool season", height: "30-60 cm" },
+    basePrice: 30, imageQuery: "Callistephus chinensis", imageFile: "File:Callistephus - bud and flower.jpg", imageAlt: "Pink aster flower with purple and white asters behind",
+  },
 
   // B) Seasonal flowers - summer
   {

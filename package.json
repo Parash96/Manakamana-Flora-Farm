@@ -13,8 +13,8 @@
     "logo": "node scripts/logo.mjs",
     "hash-password": "node scripts/hash-password.mjs",
     "seed:supabase": "node --env-file-if-exists=.env.local scripts/seed-supabase.mjs",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "rm -rf .next/cache/fetch-cache && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf:preview": "rm -rf .next/cache/fetch-cache && opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "og-crops": "node scripts/og-crops.mjs"
   },
   "dependencies": {

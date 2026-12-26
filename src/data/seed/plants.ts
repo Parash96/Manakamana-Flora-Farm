@@ -115,7 +115,7 @@ export const PLANTS: SeedPlant[] = [
     shortDescription: "Bright orange and yellow pom-pom blooms.",
     description: "Marigold is a quick-growing annual with dense, ruffled orange and yellow flowers. It is widely used for garlands and offerings, and is easy to grow in a sunny bed or pot.",
     care: { sunlight: sun, water: "Water when top soil is dry", season: "Cool season, autumn to winter", height: "30-90 cm" },
-    basePrice: 70, imageQuery: "Tagetes erecta marigold flower", imageAlt: "Deep red marigold flower", featured: true,
+    basePrice: 70, imageQuery: "Tagetes erecta marigold flower", imageFile: "File:Atlas roslin pl Aksamitka wzniesiona 4322 8048.jpg", imageAlt: "Orange and yellow marigold flowers", featured: true,
   },
   {
     name: "Petunia", localName: "पेटुनिया", scientificName: "Petunia hybrida",

@@ -486,5 +486,21 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Callistephus_-_bud_and_flower.jpg",
     "blur": "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAAAQAgCdASoQAAwAA4BaJbACdAYv1aCm84mIAPvyCIlUA1ruid/ZiBtHclCTW1aGR2WwynnGDBeDY84HNYkSenvEv+7n6rYZHcKtkPm1jEO3wpyULxZgC9yMJjnGDPCmlijmXX3pIAA="
+  },
+  "cineraria": {
+    "title": "File:Cineraria-2.JPG",
+    "author": "Rameshng",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cineraria-2.JPG",
+    "blur": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAAAwAgCdASoQAAwAA4BaJbACdAYqhMDVyQnbwAD5cxiOKDwVpL84CrLsbxTH58NqGizw9AwzmVf9zAIUjq71OQ9VUyp3vGMXl9PfszfD21BdA8uvjDXfg1O5oGx9IdNCtWJtm7N0wAYvhC6Ic9WWoh4AAAA="
+  },
+  "bonanza-marigold": {
+    "title": "File:French marigold garden 2009 G1.jpg",
+    "author": "George Chernilevsky",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:French_marigold_garden_2009_G1.jpg",
+    "blur": "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAAAQAgCdASoQAA4AA4BaJbACdADRp00viKxgAP7axE/HNQrBrBdxNn5gFaGFtcKioYMAtET1vEnzFR/McPpv383nBotXj4XbrEzs1Trdr52YcTwxGR0N/1umCIjmgAAA"
   }
 }

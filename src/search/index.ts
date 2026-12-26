@@ -101,6 +101,7 @@ interface Prepared {
   latin: { tokens: string[]; weight: number }[];
   deva: { tokens: string[]; weight: number }[];
   nameNorm: string;
+  localNorm: string;
 }
 
 const toks = (s: string) => s.split(" ").filter(Boolean);
@@ -114,6 +115,7 @@ function prepare(index: SearchIndex): Prepared[] {
     return {
       entry: e,
       nameNorm: normLatin(e.name),
+      localNorm: normDeva(e.localName),
       latin: [
         { tokens: toks(normLatin(e.name)), weight: 10 },
         { tokens: toks(normLatin(romanize(e.localName))), weight: 8 },
@@ -169,6 +171,7 @@ export function suggest(index: SearchIndex, query: string, lang: Lang, limit = 6
     }
     if (!all) continue;
     if (!deva && p.nameNorm.startsWith(q)) score += 15;
+    if (deva && p.localNorm.startsWith(q)) score += 15; // सयपत्री: Marigold before बोनान्जा सयपत्री
     scored.push({ e: p.entry, score });
   }
   scored.sort((a, b) => b.score - a.score || a.e.name.localeCompare(b.e.name));

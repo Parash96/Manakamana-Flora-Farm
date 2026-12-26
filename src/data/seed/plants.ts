@@ -205,6 +205,22 @@ export const PLANTS: SeedPlant[] = [
     care: { sunlight: "Full sun to light shade", water: "Keep soil lightly moist, water at the base", season: "Cool season", height: "30-60 cm" },
     basePrice: 30, imageQuery: "Callistephus chinensis", imageFile: "File:Callistephus - bud and flower.jpg", imageAlt: "Pink aster flower with purple and white asters behind",
   },
+  {
+    name: "Cineraria", localName: "सिनेरिया", scientificName: "Pericallis × hybrida",
+    category: "seasonal", subcategory: "winter",
+    shortDescription: "Dense domes of daisy flowers in blue, purple, pink and white.",
+    description: "Cineraria is a cool-season annual that covers itself in a dome of daisy-like flowers, often with a white eye, in vivid blue, purple, magenta, pink and white. It is one of the brightest winter flowers for shaded verandas, balconies and pots.",
+    care: { sunlight: "Bright light or partial shade, no harsh afternoon sun", water: "Keep soil evenly moist, never soggy", season: "Winter to early spring", height: "25-45 cm" },
+    basePrice: 30, imageQuery: "Pericallis hybrida cineraria flowers", imageFile: "File:Cineraria-2.JPG", imageAlt: "Purple cineraria flowers with white centres",
+  },
+  {
+    name: "Bonanza Marigold", localName: "बोनान्जा सयपत्री", scientificName: "Tagetes patula 'Bonanza'",
+    category: "seasonal", subcategory: "winter",
+    shortDescription: "Compact French marigold with large double blooms in orange, gold and red.",
+    description: "Bonanza is a compact French marigold that stays low and bushy and keeps flowering for months. Its large, fully double blooms come in orange, gold, yellow and red-and-gold bicolours. It is ideal for borders, pots and grow bags, and helps keep some garden pests away.",
+    care: { sunlight: "Full sun", water: "Water when the top soil is dry", season: "Autumn to spring", height: "20-30 cm" },
+    basePrice: 30, imageQuery: "Tagetes patula French marigold flower", imageFile: "File:French marigold garden 2009 G1.jpg", imageAlt: "Red and gold French marigold flower",
+  },
 
   // B) Seasonal flowers - summer
   {

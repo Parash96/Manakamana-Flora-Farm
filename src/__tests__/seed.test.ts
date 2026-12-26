@@ -5,7 +5,7 @@ import { PLANT_OPTIONS } from "@/data/types";
 
 const NAMES = [
   "Bougainvillea", "Hibiscus", "Jasmine", "Ixora", "Lavender", "Daylily", "Rosemary", "Rose", "Gardenia", "Plumeria",
-  "Marigold", "Petunia", "Pansy", "Calendula", "Dianthus", "Snapdragon", "Chrysanthemum", "Dahlia", "Verbena", "Gazania", "Godetia", "Aster",
+  "Marigold", "Petunia", "Pansy", "Calendula", "Dianthus", "Snapdragon", "Chrysanthemum", "Dahlia", "Verbena", "Gazania", "Godetia", "Aster", "Cineraria", "Bonanza Marigold",
   "Zinnia", "Cosmos", "Sunflower", "Portulaca", "Salvia", "Vinca",
   "Money Plant", "Snake Plant", "Areca Palm", "Monstera Deliciosa", "Peace Lily", "ZZ Plant", "Rubber Plant",
   "Fiddle Leaf Fig", "Croton", "Aglaonema", "Calathea", "Ferns", "Succulents & Cacti", "Bonsai",
@@ -18,15 +18,15 @@ describe("seed catalog", () => {
   const all = buildSeedProducts();
   const plants = all.filter((p) => p.category !== "supplies");
 
-  it("has exactly the 54 named plants", () => {
-    expect(NAMES).toHaveLength(54);
-    expect(plants).toHaveLength(54);
+  it("has exactly the 56 named plants", () => {
+    expect(NAMES).toHaveLength(56);
+    expect(plants).toHaveLength(56);
     expect(plants.map((p) => p.name).sort()).toEqual([...NAMES].sort());
   });
 
   it("splits categories as briefed", () => {
     const n = (c: string, s?: string) => plants.filter((p) => p.category === c && (!s || p.subcategory === s)).length;
-    expect([n("perennials"), n("seasonal", "winter"), n("seasonal", "summer"), n("indoor"), n("fruit")]).toEqual([10, 12, 6, 14, 12]);
+    expect([n("perennials"), n("seasonal", "winter"), n("seasonal", "summer"), n("indoor"), n("fruit")]).toEqual([10, 14, 6, 14, 12]);
   });
 
   it("plants have the four options priced by multipliers", () => {
